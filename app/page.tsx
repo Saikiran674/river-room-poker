@@ -93,21 +93,31 @@ export default function Home(){
  const pot=g?.ps.reduce((n:number,p:any)=>n+p.total,0)||0
  const quick=(f:number)=>A(String(Math.max(lim.min,Math.min(lim.max,Math.round(g.price+f*(pot+g.price-me.bet))))))
  const [showFrom,showAt]=useState(0)
+ const [reviewed,review]=useState<number|null>(null)
+ const [bank,showBank]=useState(false)
+ const resultDialog=useRef<HTMLDialogElement>(null)
+ const hasBank=me&&(!me.stack||g.pending?.length>0||g.loans?.length>0||me.notice)
+ const showing=!!g?.award && reviewed!==g.award.at
  useEffect(()=>{
-   if(g?.award){
-     showAt(Date.now())
-     document.querySelector('.award')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-   }else showAt(0)
+   showAt(g?.award?Date.now():0)
+   showBank(false)
+   if(g?.award){open('');aim('')}
  },[g?.award?.at])
+ useEffect(()=>{
+   const dialog=resultDialog.current
+   if(!dialog||!showing)return
+   dialog.showModal()
+   return ()=>dialog.close()
+ },[showing,g?.award?.at])
  const pause=g?.award&&!me.ready?showFrom?Math.max(0,Math.min(8,Math.ceil((showFrom+8000-now)/1000))):8:0
  const seated=g?.ps.filter((p:any)=>!p.left&&!p.away&&p.stack>0)||[]
  const waiting=seated.filter((p:any)=>!p.ready)
- useEffect(()=>{if(g && !g.award)window.scrollTo(0,0)},[g?.code,g?.hand,playing])
+ useEffect(()=>{if(g)window.scrollTo(0,0)},[g?.code,g?.hand,playing])
  return <><header><div className="brand"><img src="/favicon.svg?v=2" width="46" height="46" alt=""/><span>Chips With Chai</span></div>{g&&<button className="invite" aria-label={'Copy invite link for table '+code} onClick={invite}><Copy/>{copied?'Copied!':code}<span>Copy invite link</span></button>}<nav>{g&&<button title="Hand history and chip values" aria-label="Hand history and chip values" onClick={()=>open('history')}><History/></button>}<button aria-label="Hand rankings" onClick={()=>open('guide')}><BookOpen/><span>Hand rankings</span></button><button aria-label="Toggle sound" onClick={()=>S(!sound)}>{sound?<Volume2/>:<VolumeX/>}</button>{g&&<button aria-label="Leave table" onClick={()=>open('leave')}><LogOut/></button>}</nav></header>
  {!g?<main className="home"><Art/><div className="eyebrow">NO LIMIT TEXAS HOLD’EM</div><h1>Chips With <em>Chai</em></h1><p>Pour the chai. Deal the cards. Bring your friends.</p>
  <div className="actions"><button className="gold" onClick={()=>open('create')}><Plus/>Create table</button><button onClick={()=>open('join')}><Users/>Join table</button></div>
  <div className="meta"><Users/>2 to 10 players<i/><Coins/>Play chips only</div></main>:
- <main className={'game '+(playing||!g.hand?'fitTable ':'')+(playing?'live':'')}><ChipSymbols/>
+ <main className={'game fitTable '+(playing?'live ':'')+(g.ps.length<=5?'openRail':'fullRail')}><ChipSymbols/>
  <div className="tableTools"><Lounge key={'lounge'+g.code} g={g} prefs={prefs} update={update} target={target} aim={aim} send={(type:string,fields:any)=>send(type,code,g.seq,fields)}/>
  <button aria-label="Reactions" className="reactToggle" onClick={()=>open('react')}><Smile/><span>React</span></button></div>
  <div className="playfield"><section ref={felt} className={'felt oval '+(g.ps.length>6?'sideSeats ':'')+(g.ps.length>8?'crowded':'')}><div className="centerTable">{playing&&<div className="shoe" aria-hidden="true"><span className="card back"/></div>}<div className="small">{!g.hand?'Waiting room':('Hand '+g.hand+' · '+(!playing?'Result':({0:'Pre-flop',3:'Flop',4:'Turn',5:'River'} as any)[g.board.length]))} · Blinds {g.blind??5} / {2*(g.blind??5)}</div>
@@ -115,20 +125,39 @@ export default function Home(){
  {!g.hand?<><h2>{g.ps.length} of 10 seated</h2><p>Share the invite link. Deal when everyone’s ready.</p></>:<div className="cards">{Array.from({length:5},(_,i)=>g.board[i]?<Card key={i} c={g.board[i]} win={winCards.includes(g.board[i])}/>:<span key={i} className="slot"/>)}</div>}
  {g.paused&&<strong>Paused by host · {left}s left</strong>}
  </div>
- <div className="players">{g.ps.map((p:any,i:number)=>p.left&&!p.total&&!p.cards.length?null:<div data-seat={i} style={seatStyle(g,i)} className={'seat '+(p.won?'victor ':'')+(i===g.turn?'active ':'')+(p.fold?'fold':'')} key={i}>
+ <div className="players">{g.ps.map((p:any,i:number)=>p.left&&!p.total&&!p.cards.length?null:<div data-seat={i} style={seatStyle(g,i)} className={'seat '+(i===g.me?'mySeat ':'')+(p.won?'victor ':'')+(i===g.turn?'active ':'')+(p.fold?'fold':'')} key={i}>
  <Avatar p={p} active={playing&&g.turn===i} seconds={g.seconds||60} left={left} click={()=>{if(i!==g.me&&!p.left)aim(p.name)}}/>
  <div className="reactionSpot" role="status">{p.reaction&&<span key={p.reaction.at} aria-label={p.name+' reacted '+p.reaction.emoji}>{p.reaction.emoji}</span>}</div>
  <b title={p.name}>{p.won?'👑 ':''}{i===g.dealer&&<span className="dealerChip" title="Dealer">D</span>}{p.name}{i===g.me?' • You':''}</b><Chips kind="rack" amount={p.stack}/>
  {p.cards.map((c:string,j:number)=><Card key={j} c={c} win={p.won&&g.award?.winners.some((w:any)=>w.name===p.name&&w.five?.includes(c))}/>)}<div className="small">{playing&&g.sb===i?(p.status?'SB · ':'SB'):playing&&g.bb===i?(p.status?'BB · ':'BB'):''}{p.left?'Left':p.offline?'Offline':p.away&&!playing?'Sitting out':!playing&&!p.stack?'Out of chips':!playing&&g.hand>0&&p.ready?'✓ Ready':playing&&['Small blind','Big blind'].includes(p.status)?'Posted':p.status}</div>{p.bet>0&&<Chips kind="bet" amount={p.bet}/>}</div>)}</div></section></div>
 
- {g.award?<Award key={g.award.at} data={g.award}/>:g.result.map((s:string)=><strong key={s}>{s}</strong>)}
- {!playing&&<Loans g={g} busy={busy} send={(type,fields)=>send(type,code,g.seq,fields)}/>}
- {!playing&&g.hand>0&&<div className="readyPanel">
+ {g.award&&<>
+ <div className="resultBar">
+ <button className="gold" onClick={()=>{showBank(false);review(null)}}>Hand result</button>
+ <span>{seated.length-waiting.length} of {seated.length} ready</span>
+ {hasBank&&<button onClick={()=>{showBank(true);review(null)}}>Chip loans</button>}
+ </div>
+ {showing&&<dialog className={'resultScreen '+g.award.theme} ref={resultDialog} aria-label="Hand result" onCancel={e=>{e.preventDefault();review(g.award.at)}}>
+ <div className="resultFrame">
+ <div className="resultNav"><b>Hand {g.hand} · Results</b><button onClick={()=>review(g.award.at)}>View table <X/></button></div>
+ <div className="resultBody">
+ {bank&&hasBank?
+ <Loans g={g} busy={busy} send={(type,fields)=>send(type,code,g.seq,fields)}/>:
+ <Award key={g.award.at} data={g.award}/>}
+ </div>
+ <div className="readyPanel">
+ {err&&<p role="alert">{err}</p>}
+ {hasBank&&<button className="loanToggle" onClick={()=>showBank(!bank)}>{bank?'View winners':!me.stack?'Ask for chips':g.pending?.length?'Review loan request':'Chip loans'}</button>}
  {!me.away&&me.stack>0&&seated.length>=2&&<button className="gold" disabled={busy||me.ready||pause>0} onClick={()=>send('deal')}>{me.ready?'✓ Ready':pause>0?'Ready for next hand ('+pause+'s)':'Ready for next hand'}</button>}
  <div role="status"><b>{seated.length-waiting.length} of {seated.length} ready</b>
  <p>{seated.length<2?'Two players need chips to continue.':waiting.length?'Waiting for '+waiting.map((p:any)=>p===me?'you':p.name).join(', '):'Everyone is ready.'}</p></div>
  {me.ready&&g.canSkip&&<><p>Offline players can sit out this hand and rejoin next time.</p><button disabled={busy} onClick={()=>send('continue')}>Play with ready players</button></>}
- </div>}
+ </div>
+ </div>
+ </dialog>}
+ </>}
+ {!g.award&&<>
+ {!playing&&<Loans g={g} busy={busy} send={(type,fields)=>send(type,code,g.seq,fields)}/>}
  <div className={playing?"controls actionDock":"controls"}>{dealing?<div className="timer" role="status">{g.board.length?"Revealing cards…":"Dealing cards…"}</div>:<>{me.cards.length>0&&!me.fold&&<div className="hand"><Card c={me.cards[0]}/><Card c={me.cards[1]}/>{label([...me.cards,...g.board])}</div>}
  {playing&&g.paused?<div className="timer">Game paused</div>:playing?<><div className="timer"><Clock3/><span>{my?'Your turn':g.ps[g.turn].name+' to act'}</span> · {left}s</div>
  {my&&<div className="small">Stake {g.price} · In {me.bet}{g.price>me.bet?' · Match '+Math.min(me.stack,g.price-me.bet):''}</div>}
@@ -141,6 +170,7 @@ export default function Home(){
  {my&&lim.raise&&<div className="small">Min {lim.min} · Max {lim.max}</div>}</>:<>{g.hand>0?null:<button className="gold" disabled={busy||me.away||!me.stack||seated.length<2} onClick={()=>send('deal')}>Deal cards</button>}<p>{(g.start||1000).toLocaleString('en-US')} starting chips · No automatic refills</p></>}
  </>}{err&&<p role="alert">{err}</p>}
  </div>
+ </>}
 </main>}
  {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget)close()}}><section className={'dialog '+modal} role="dialog" aria-modal="true"><button className="x" aria-label="Close" onClick={close}><X/></button>
  {modal==='history'&&g?<><h2>Hand history</h2>{g.log.length?g.log.map((x:string,i:number)=><p key={i}>{x}</p>):<p>No moves yet.</p>}<h3>Chip values</h3><ChipKey/></>:modal==='react'&&g?<><h2>Reactions</h2><Reactions code={g.code} done={close}/><small>Tap a friend’s avatar to send a reaction directly.</small></>:modal==='guide'?<><h2>Hand rankings</h2><p>Strongest first. Make your best five using any of your two cards and the five shared cards.</p>{[...hands].reverse().map((h,i)=><div className="rank" key={h}><b>{h}</b><div>{samples[9-i].split(' ').map(c=><Card key={c} c={c}/>)}</div></div>)}</>:modal==='leave'?<><h2>Leave table?</h2><p>Your stack and loans stay with this browser at this table.</p><button className="gold" onClick={()=>send('leave')}>Leave table</button></>:<form onSubmit={e=>{e.preventDefault();send(modal)}}><h2>{modal==='join'?'Join table':'Create table'}</h2><label>Your nickname<input autoFocus required maxLength={16} value={name} placeholder="Enter a name" onChange={e=>N(e.target.value)}/></label><Identity prefs={prefs} update={update} entering creating={modal==='create'}/>{modal==='join'?<label>Table code<input required maxLength={7} value={code} placeholder="7-character code" onChange={e=>C(e.target.value.trim().toUpperCase())}/></label>:<><label>Small blind<input type="number" min="1" max="100" required value={blind} onChange={e=>setBlind(e.target.value)}/></label><p>Big blind · {Number(blind)*2} chips</p><label>Starting chips<input required type="number" min={Math.max(100,+blind*2)} max="10000" value={start} onChange={e=>stack(e.target.value)}/></label><label>Turn timer<select value={seconds} onChange={e=>clock(e.target.value)}>{[15,30,45,60,90,120].map(n=><option value={n} key={n}>{n} seconds</option>)}</select></label></>}<button className="gold" disabled={busy||!name.trim()||!prefs.gender}>{modal==='join'?'Join table':'Create table'}</button></form>}

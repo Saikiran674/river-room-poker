@@ -478,3 +478,96 @@ body:has(.game) .overlay{z-index:20}
  .fitTable .centerTable{width:56%}
  .fitTable .actionDock .moves button,.fitTable .actionDock .presets button{padding-inline:8px}
 }
+
+/* Results stay in the viewport. Long split pots and loans scroll inside the center only. */
+body:has(.resultScreen[open]){overflow:hidden}
+.resultScreen{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;padding:0;color:#fff5de;background:radial-gradient(ellipse at 50% 42%,#672e45f5,#170f1bf7 83%)}
+.resultScreen.jackpot{background:radial-gradient(ellipse at 50% 42%,#674518f5,#171410f7 83%)}
+.resultScreen::backdrop{backdrop-filter:blur(7px)}
+.resultFrame{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:1000px;height:100%;margin:auto;padding:clamp(10px,3vh,32px) 20px max(16px,env(safe-area-inset-bottom));text-align:center}
+.resultNav,.resultBar,.resultScreen .readyPanel{display:flex;align-items:center;justify-content:center;gap:12px}
+.resultNav{justify-content:space-between;color:#ffe0a4}
+.resultNav button,.resultBar button,.resultScreen .loanToggle{min-height:38px;padding:8px 13px;font-size:14px}
+.resultNav button,.resultScreen .loanToggle{background:#ffffff0b}
+.resultBody{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+.resultScreen .award{flex:none;flex-direction:column;margin:auto;width:100%;max-width:900px;gap:clamp(5px,1.6vh,18px);padding:12px 0;border:0;box-shadow:none;background:none;isolation:auto}
+.resultScreen .shower{position:fixed;z-index:0}
+.resultScreen .award>:not(.shower){position:relative}
+.resultScreen .awardArt{font-size:clamp(45px,11vh,112px)}
+.resultScreen .payout h2{font-size:clamp(36px,min(7vw,9vh),92px);letter-spacing:-.045em;margin:0 0 12px;text-wrap:balance}
+.resultScreen .bestFive .card{font-size:clamp(18px,min(3.8vh,6vw),36px);box-shadow:0 0 0 2px #f9ce72,0 6px 14px #0005}
+.resultScreen .prize{font-size:clamp(16px,2.7vh,26px)}
+.resultScreen .award .awardTitle{font-size:clamp(18px,3vh,30px)}
+.resultScreen .banter{margin:0;border:1px solid #ffe1ab33}
+.resultScreen .readyPanel{margin:0;flex-wrap:wrap;padding:15px 0 6px;border-top:1px solid #ffde962e}
+.resultScreen .readyPanel [role=status]{margin:0;font-size:14px;max-width:100%}
+.resultScreen .readyPanel p{margin:4px auto 0}
+.resultScreen .readyPanel button{margin:0}
+.resultScreen .awardText:has(.payout+.payout){display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.resultScreen .awardText:has(.payout+.payout) .payout{flex:1 1 260px;margin:0}
+.resultScreen .awardText:has(.payout+.payout) h2{font-size:clamp(24px,4vh,42px)}
+.resultScreen .awardText:has(.payout+.payout) .card{font-size:17px}
+.resultScreen .awardTitle{width:100%}
+@media(max-width:620px),(max-height:620px){
+ .resultFrame{padding:8px 12px max(9px,env(safe-area-inset-bottom))}
+ .resultNav,.resultBar{font-size:13px;gap:6px}
+ .resultScreen .readyPanel{gap:9px;padding-top:8px}
+ .resultScreen .readyPanel button,.resultBar button{min-height:37px;font-size:14px;padding:8px 10px}
+ .resultScreen .award{gap:5px;padding:6px 0}
+ .resultScreen .awardArt{font-size:clamp(34px,8vh,64px)}
+ .resultScreen .banter{font-size:13px;padding:7px 12px}
+ .resultScreen .payout h2{font-size:clamp(28px,9vw,46px);margin:4px auto 6px}
+ .resultScreen .bestFive{margin:5px auto}
+ .resultScreen .award .awardTitle{margin:6px auto}
+ .resultScreen .readyPanel [role=status]{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .resultScreen .award{display:grid;grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:auto auto;gap:4px}
+ .resultScreen .awardText{grid-column:2;grid-row:1/3}
+ .resultScreen .awardArt{grid-column:1;align-self:end}
+ .resultScreen .ribbon{grid-column:1;align-self:start;justify-content:center}
+ .resultScreen .ribbon:before,.resultScreen .ribbon:after{display:none}
+ .resultScreen .banter{grid-column:3;grid-row:1/3;flex-direction:column;text-align:center}
+ .resultScreen .payout h2{font-size:26px}
+ .resultScreen .prize{font-size:14px}
+ .resultScreen .award .awardTitle{font-size:16px}
+}
+
+/* Put the action controls on the bottom rail, flanking the local seat. */
+@media(min-width:1000px) and (min-height:590px){
+ .game.fitTable{max-width:min(94vw,1640px)}
+ .fitTable .felt.oval{max-height:850px}
+ .fitTable.openRail.live .playfield{padding-bottom:77px}
+ .fitTable.openRail.live .actionDock{display:grid;grid-template-columns:1fr 180px 1fr;grid-template-rows:auto auto auto;align-content:center;gap:5px 0;margin:-132px auto 0;width:100%;min-height:126px;padding:0;border:0;box-shadow:none;background:none;pointer-events:none;isolation:isolate}
+ .fitTable.openRail.live .actionDock:before,.fitTable.openRail.live .actionDock:after{content:'';display:block;position:absolute;inset:6px auto 6px 0;width:calc(50% - 92px);height:auto;margin:0;background:linear-gradient(135deg,#063c32fa,#03231ffb);border:1px solid #dbb76f80;border-radius:20px;box-shadow:0 6px 18px #001a1670;z-index:-1}
+ .fitTable.openRail.live .actionDock:after{left:auto;right:0}
+ .openRail.live .actionDock>*{pointer-events:auto;grid-column:1;margin:auto}
+ .openRail.live .actionDock .hand{grid-row:1}
+ .openRail.live .actionDock .hand .card{font-size:17px}
+ .openRail.live .actionDock .timer{grid-row:2}
+ .openRail.live .actionDock .small{grid-row:3}
+ .fitTable.openRail.live .actionDock .moves{grid-column:3;grid-row:1;margin:auto}
+ .openRail.live .actionDock .presets{grid-column:3;grid-row:2}
+ .openRail.live .actionDock .small:last-child{grid-column:3;grid-row:3}
+ .openRail.live .actionDock .moves button,.openRail.live .actionDock .moves input{padding:6px 10px;min-height:38px}
+ .openRail.live .actionDock .presets button{min-height:30px;padding:4px 12px}
+ .fitTable.openRail.live .actionDock:not(:has(.presets)) .moves{grid-row:1/4}
+ .openRail.live .actionDock:not(:has(.moves)):after{display:none}
+ .openRail.live .actionDock [role=alert]{grid-column:3;grid-row:3;background:#431c1a}
+ .fitTable.openRail.live .centerTable{top:47%}
+ .fitTable.openRail.live .mySeat{width:156px}
+ .fitTable.openRail.live .mySeat>b{padding-left:24px}
+ .fitTable.openRail.live .actionDock .moves input{width:76px}
+ .fitTable.openRail.live .actionDock .moves,.fitTable.openRail.live .raiseGroup{gap:6px}
+ .fitTable.openRail.live .actionDock .moves label{font-size:14px}
+ .fitTable.openRail.live .actionDock .timer span{max-width:210px}
+ .fitTable.openRail.live .actionDock .hand{gap:5px}
+ .fitTable.fullRail.live .actionDock{min-height:100px}
+}
+@media(min-width:1210px) and (min-height:590px){
+ .fitTable.fullRail.live .actionDock{min-height:72px;gap:10px}
+ .fitTable.fullRail.live .actionDock:has(.presets):before{display:none}
+ .fitTable.fullRail.live .actionDock .small:last-child{display:none}
+ .fitTable.fullRail.live .actionDock .hand{gap:5px}
+ .fitTable.fullRail.live .actionDock .moves{margin-left:0}
+}
