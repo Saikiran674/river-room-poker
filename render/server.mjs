@@ -44,5 +44,5 @@ const server = createServer(async (req, res) => {
   res.end(file.body)
 })
 server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
-  console.log('River Room listening on port', server.address().port)
+  console.log('Chips With Chai listening on port', server.address().port)
 })

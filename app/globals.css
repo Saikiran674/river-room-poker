@@ -265,3 +265,18 @@ body:has(.game) header{height:58px}
 .actionDock .moves input{width:62px;font-size:16px}
 .actionDock .small:last-child{display:none}
 }
+
+/* Chips With Chai */
+.brand{white-space:nowrap}
+.home h1 em{color:#f7c776}
+.home .eyebrow{letter-spacing:.21em}
+@media(max-width:620px){
+  header .brand{font-size:clamp(18px,5.4vw,24px);letter-spacing:-.045em}
+  .brand img{width:34px;height:34px}
+  header nav{gap:4px}
+  header nav button:first-child span{display:none}
+  .home h1{font-size:12.7vw}
+  .home .eyebrow{font-size:11px;gap:10px}
+  .home .eyebrow:before,.home .eyebrow:after{width:9vw}
+}
+.home p{text-wrap:balance}
