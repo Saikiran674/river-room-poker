@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {reactions} from './reactions.mjs'
 
-export function Reactions({code}:{code:string}){
+export function Reactions({code,done}:{code:string,done:()=>void}){
  const [pending,wait]=useState(false)
  const [error,feedback]=useState('')
  const [last,select]=useState('')
@@ -17,6 +17,7 @@ export function Reactions({code}:{code:string}){
        signal:AbortSignal.timeout(8000)})
      const result:any=await response.json()
      if(result.error)feedback(result.error)
+     else done()
    }catch{
      feedback('Could not send reaction. Try again.')
    }finally{

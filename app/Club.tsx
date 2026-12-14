@@ -23,10 +23,10 @@ const positions=[
  [[50,100],[3,50],[50,0],[97,50]],
  [[50,100],[3,54],[28,3],[72,3],[97,54]],
  [[32,98],[3,50],[32,2],[68,2],[97,50],[68,98]],
- [[50,100],[16,88],[3,43],[32,2],[68,2],[97,43],[84,88]],
- [[50,100],[18,91],[3,50],[18,9],[50,0],[82,9],[97,50],[82,91]],
- [[50,100],[19,94],[3,64],[6,28],[32,2],[68,2],[94,28],[97,64],[81,94]],
- [[50,100],[21,94],[3,68],[3,32],[21,6],[50,0],[79,6],[97,32],[97,68],[79,94]]
+ [[50,100],[23,94],[3,43],[32,2],[68,2],[97,43],[77,94]],
+ [[50,100],[23,94],[3,50],[23,6],[50,0],[77,6],[97,50],[77,94]],
+ [[50,100],[24,96],[3,64],[6,28],[32,2],[68,2],[94,28],[97,64],[76,96]],
+ [[50,100],[24,96],[3,68],[3,32],[24,4],[50,0],[76,4],[97,32],[97,68],[76,96]]
 ]
 export function seatStyle(g:any,i:number){
  const list=g.ps.map((p:any,j:number)=>j).filter((j:number)=>!g.ps[j].left||g.ps[j].cards.length)
@@ -34,7 +34,15 @@ export function seatStyle(g:any,i:number){
  const [x,y]=positions[Math.min(10,n)]?.[slot]||[50,50]
  const mobile=n<5?[[50,98],[50,2]]:null
  const [mx,my]=n===1?[50,98]:n===2?mobile![slot]:n===3?[[50,98],[19,6],[81,6]][slot]:n===4?[[76,96],[24,96],[24,4],[76,4]][slot]:n===5?[[50,99],[9,72],[22,5],[78,5],[91,72]][slot]:n===6?[[50,99],[9,74],[9,26],[50,1],[91,26],[91,74]][slot]:n===7?[[50,99],[9,74],[9,29],[26,4],[74,4],[91,29],[91,74]][slot]:n===8?[[74,96],[26,96],[9,72],[9,28],[26,4],[74,4],[91,28],[91,72]][slot]:n===9?[[74,96],[26,96],[7,75],[7,50],[7,25],[26,4],[74,4],[93,25],[93,75]][slot]:[[74,96],[26,96],[7,75],[7,50],[7,25],[26,4],[74,4],[93,25],[93,50],[93,75]][slot]||[50,50]
- return {'--sx':x+'%','--sy':y+'%','--mx':mx+'%','--my':my+'%'} as any
+ // A third seat on each end leaves room for the board on narrow screens.
+ const narrow = n===5?[[73,100],[27,100],[14,0],[50,0],[86,0]]:
+   n===6?[[50,100],[14,100],[14,0],[50,0],[86,0],[86,100]]:
+   n===7?[[50,100],[14,100],[0,50],[26,0],[74,0],[100,50],[86,100]]:
+   n===8?[[50,100],[14,100],[0,50],[14,0],[50,0],[86,0],[100,50],[86,100]]:
+   n===9?[[50,100],[14,100],[0,68],[0,32],[14,0],[50,0],[86,0],[100,50],[86,100]]:
+   n===10?[[50,100],[14,100],[0,68],[0,32],[14,0],[50,0],[86,0],[100,32],[100,68],[86,100]]:null
+ const [cx,cy]=narrow?.[slot]||[mx,my]
+ return {'--cx':cx+'%','--cy':cy+'%','--sx':x+'%','--sy':y+'%','--mx':mx+'%','--my':my+'%'} as any
 }
 export function Lounge({g,send,target,aim,prefs,update}:any){
  const [tab,panel]=useState(''),[msg,write]=useState(''),[error,E]=useState(''),[busy,B]=useState(false)
@@ -50,10 +58,10 @@ export function Lounge({g,send,target,aim,prefs,update}:any){
  }
  return <>
  <div className="tools"><Voice g={g}/>
- <button aria-expanded={active==='Chat'} onClick={()=>toggle('Chat')}><MessageCircle/>Chat{last&&read!==last&&<b>•</b>}</button>
- <button aria-expanded={active==='Standings'} onClick={()=>toggle('Standings')}><Trophy/>Scores</button>
- <button aria-expanded={active==='Table options'} onClick={()=>toggle('Table options')}><Settings/>Table</button>
- <button onClick={()=>send('sit',{})}>{me.away?'Sit in':g.turn>=0?'Sit out next':'Sit out'}</button>
+ <button aria-label="Chat" aria-expanded={active==='Chat'} onClick={()=>toggle('Chat')}><MessageCircle/><span>Chat</span>{last&&read!==last&&<b>•</b>}</button>
+ <button aria-label="Scores" aria-expanded={active==='Standings'} onClick={()=>toggle('Standings')}><Trophy/><span>Scores</span></button>
+ <button aria-label="Table" aria-expanded={active==='Table options'} onClick={()=>toggle('Table options')}><Settings/><span>Table</span></button>
+ <button onClick={()=>send('sit',{})}>{me.away?'Sit in':g.turn>=0?<>Sit out<span> next</span></>:'Sit out'}</button>
  {g.hostSeat===g.me&&g.turn>=0&&<button onClick={()=>send(g.paused?'resume':'pause',{})}>{g.paused?'Resume':'Pause'}</button>}</div>
  {active&&<aside className="drawer"><div className="bar"><b>{target?'Send to '+target:active}</b><button aria-label="Close panel" onClick={()=>{aim('');panel('');E('')}}>×</button></div>
  {target?<div className="toss">{throws.map(emoji=><button key={emoji} disabled={busy} onClick={()=>transmit('throw',{target,emoji})}>{emoji}</button>)}</div>:active==='Chat'?<>

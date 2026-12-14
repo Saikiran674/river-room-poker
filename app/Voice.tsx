@@ -100,8 +100,8 @@ export function Voice({g}:{g:any}){
   return()=>clearInterval(timer)
  },[session])
  const others=g.ps.filter((p:any,i:number)=>i!==g.me&&p.voice).length
- return <div className="audioBar">{!session?<button disabled={busy} onClick={start}><Mic/>{busy?'Joining…':'Join voice'}</button>:<>
- <button onClick={()=>{audio.current?.resume();mute(!muted)}}>{muted?<MicOff/>:<Mic/>}{muted?'Unmute':'Mute'}</button>
+ return <div className="audioBar">{!session?<button aria-label={busy?'Joining voice':'Join voice'} disabled={busy} onClick={start}><Mic/>{busy?'Joining…':'Join voice'}</button>:<>
+ <button aria-label={muted?'Unmute':'Mute'} onClick={()=>{audio.current?.resume();mute(!muted)}}>{muted?<MicOff/>:<Mic/>}{muted?'Unmute':'Mute'}</button>
  <span>{!others?'Waiting for friends':relayed&&count<others?'Voice relay':count===others?count+' connected':count+'/'+others+' connected · Retrying'}</span>
  <button title="Leave voice" aria-label="Leave voice" onClick={stop}><PhoneOff/></button></>}{msg&&<span role="alert">{msg}</span>}</div>
 }
