@@ -1,4 +1,4 @@
-# River Room Poker
+# Chips With Chai Poker
 
 Multiplayer Texas Hold’em for friends using play chips. Create a table, set the starting stack and turn timer, then share the invite link. Players can chat, use voice and reactions, and lend chips by mutual agreement.
 
