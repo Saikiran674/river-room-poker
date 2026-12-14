@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: river-room-poker
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && node test.mjs && npm run build:render
+    startCommand: npm run start:render
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24.x"

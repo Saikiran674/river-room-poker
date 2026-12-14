@@ -1,0 +1,48 @@
+import { createServer } from 'node:http'
+import { readFileSync, readdirSync } from 'node:fs'
+import { extname } from 'node:path'
+import { handleRequest } from '../app/api/handler.ts'
+import { openDatabase } from './database.mjs'
+
+const db = openDatabase(process.env.POKER_DB_PATH || ':memory:')
+const root = new URL('../dist/render/', import.meta.url)
+const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml' }
+const files = new Map()
+for (const file of readdirSync(root, { recursive: true })) {
+  const type = types[extname(file)]
+  if (type) files.set('/' + file, { type, body: readFileSync(new URL(file, root)) })
+}
+
+const server = createServer(async (req, res) => {
+  const path = req.url.split('?')[0]
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (path === '/healthz') return res.end('ok')
+  if (req.method === 'POST' && path === '/api') {
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('Content-Type', 'application/json')
+    if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+      return res.writeHead(415).end('{"error":"Expected JSON"}')
+    }
+    try {
+      const chunks = []
+      let size = 0
+      for await (const chunk of req) {
+        size += chunk.length
+        if (size > 131072) return res.writeHead(413).end('{"error":"Request too large"}')
+        chunks.push(chunk)
+      }
+      const request = new Request('http://localhost/api', { method: 'POST', body: Buffer.concat(chunks) })
+      const reply = await handleRequest(request, db)
+      return res.writeHead(reply.status).end(await reply.text())
+    } catch {
+      return res.writeHead(500).end('{"error":"Table unavailable. Please retry."}')
+    }
+  }
+  const file = files.get(path === '/' ? '/index.html' : path)
+  if (!file || !['GET','HEAD'].includes(req.method)) return res.writeHead(404).end()
+  res.setHeader('Content-Type', file.type + '; charset=utf-8')
+  res.end(file.body)
+})
+server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
+  console.log('River Room listening on port', server.address().port)
+})

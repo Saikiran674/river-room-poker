@@ -26,13 +26,10 @@ for(let n=2;n<=10;n++){
  }
 }
 console.log('720 hands passed')
-import {DatabaseSync} from 'node:sqlite'
-import {readFileSync} from 'node:fs'
-import {stripTypeScriptTypes} from 'node:module'
-let db=new DatabaseSync(':memory:')
-let env={DB:{prepare(s){let q=db.prepare(s),args=[];return {bind(...v){args=v;return this},first(){return q.get(...args)},run(){return {meta:q.run(...args)}}}}}}
-let code=stripTypeScriptTypes(readFileSync('app/api/route.ts','utf8')).replace(/^import .*$/gm,'').replace('export ','')
-let post=Function('env','room','move','view',code+';return POST')(env,room,move,view)
+import {openDatabase} from "./render/database.mjs"
+import {handleRequest} from "./app/api/handler.ts"
+const db = openDatabase()
+const post = req => handleRequest(req, db)
 let ids=[crypto.randomUUID(),crypto.randomUUID()],table
 async function request(n,type,seq=0){
  let data=await (await post({json:()=>({id:ids[n],type,gender:'Male',code:table,name:'guest'+n,seq})})).json()
