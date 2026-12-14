@@ -1,0 +1,127 @@
+'use client'
+import {useState,useEffect,useRef} from 'react'
+import {BookOpen,Plus,Users,Copy,X,LogOut,Volume2,VolumeX,Spade,Clock3,Coins} from 'lucide-react'
+import {Avatar,seatStyle,Lounge,Identity} from './Club'
+import {useEffects} from './effects'
+import {useDeal} from './useDeal'
+import Loans from './Loans'
+import {Award} from './Award'
+import {Reactions} from './Reactions'
+import {Chips,ChipSymbols,ChipKey} from './Chips'
+import {hands,label} from './game.mjs'
+const suits:any={s:'♠',h:'♥',c:'♣',d:'♦'}
+const samples=['Ad Jh 9c 6d 2s','Tc Td Ah 8s 5d','Jh Js 8c 8d 9d','6s 6h 6d Qs Jh','5s 6d 7c 8s 9h','Ah Kh 8h 5h 2h','7h 7d 7c 3h 3c','9d 9s 9h 9c Qh','8d 7d 6d 5d 4d','Ah Kh Qh Jh Th']
+function Card({c,win=false}:{c:string,win?:boolean}){return <span className={'card '+(win?'winning ':'')+(c==='?'?'back':'hd'.includes(c[1])?'red':'')}>{c!=='?'&&<>{c[0]==='T'?'10':c[0]}<b>{suits[c[1]]}</b></>}</span>}
+function Art(){
+ function stack(x:number,y:number,n:number,color:string){
+ return <g transform={`translate(${x} ${y})`}><ellipse rx="54" ry="21" fill="#001008" filter="url(#blur)"/>{Array.from({length:n},(_,i)=><g key={i} transform={`translate(0 ${-8*i})`}>
+ <rect x="-42" y="-8" width="84" height="9" fill={color}/><ellipse rx="42" ry="16" fill={color} stroke="#140d08"/>
+ <path d="M-40 -4v10 M-24 5v9 M5 7v9 M32 1v10" stroke="#eadab1" strokeWidth="7"/><ellipse rx="42" ry="16" cy="-8" fill={color} stroke="#170f0a"/>
+ <ellipse rx="37" ry="14" cy="-8" fill="none" stroke="#fff1cb" strokeWidth="7" strokeDasharray="11 16"/>
+ <ellipse rx="29" ry="10" cy="-8" fill={color} stroke="#e8c281" strokeWidth="1.5"/><text y="1" transform="scale(1 .55)" fontSize="29" fill="#ffe9bc">♠</text></g>)}</g>
+ }
+ return <svg className="art" viewBox="0 0 600 285" aria-label="Royal flush and poker chips" textAnchor="middle" fontFamily="Georgia,serif">
+ <defs><filter id="blur"><feGaussianBlur stdDeviation="7"/></filter><linearGradient id="paper" x2="0.4" y2="1"><stop stopColor="#fffdf1"/><stop offset="1" stopColor="#e7d6b4"/></linearGradient></defs>
+ <ellipse cx="300" cy="254" rx="239" ry="20" fill="#00160f" opacity=".7" filter="url(#blur)"/>
+ {['10','J','Q','K','A'].map((v,i)=><g key={v} transform={`rotate(${(i-2)*13} 300 425) translate(233 16)`}>
+ <rect x="-5" y="3" width="140" height="207" rx="12" opacity=".5" filter="url(#blur)"/>
+ <rect width="134" height="205" rx="11" fill="url(#paper)" stroke="#b99860" strokeWidth="1.5"/>
+ <rect x="6" y="6" width="122" height="193" rx="7" fill="none" stroke="#c69c5a"/>
+ {[0,180].map(d=><g key={d} transform={`rotate(${d} 67 102.5)`} fill="#142822"><text x="23" y="39" fontSize="33" letterSpacing="-2">{v}</text><text x="23" y="65" fontSize="29">♠</text></g>)}
+ <text x="68" y="142" fontSize="126" fill="#122b24">♠</text><path d="M68 92l7 13-7 13-7-13Z" fill="#deb369"/>
+ </g>)}
+ {stack(110,237,7,'#a53526')}{stack(169,251,3,'#183f38')}{stack(482,237,9,'#152e29')}{stack(430,252,5,'#b43929')}{stack(523,254,2,'#bd8530')}
+ </svg>
+}
+export default function Home(){
+ const [g,set]=useState<any>(null),[modal,open]=useState(''),[name,N]=useState(''),[code,C]=useState(''),[err,E]=useState(''),[busy,B]=useState(false),[sound,S]=useState(true),[now,T]=useState(0),[amt,A]=useState(''),[copied,K]=useState(false)
+ const [prefs,update]=useState({gender:'',theme:'auto',face:'🧑🏽',color:'#edb35e',sound:'Fanfare'})
+ const [start,stack]=useState('1000'),[seconds,clock]=useState('60'),[target,aim]=useState('')
+ const [blind,setBlind]=useState('5')
+ const lock=useRef(false),audio=useRef<AudioContext|null>(null),prev=useRef('')
+ function tone(){if(!sound)return;try{const ctx=audio.current??=new AudioContext(),o=ctx.createOscillator(),v=ctx.createGain();o.connect(v);v.connect(ctx.destination);o.frequency.value=630;v.gain.value=.075;v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.23);o.start();o.stop(ctx.currentTime+.25)}catch{}}
+ async function send(type:string,roomCode=code,seq=g?.seq,fields={}){
+ if(lock.current&&type==='poll')return
+ if(type!=='poll'){B(true);E('');tone()}
+ const version=++requests.current
+ lock.current=true
+ try{
+ let id=localStorage.riverId||crypto.randomUUID();localStorage.riverId=id
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
+ const d:any=await r.json();if(version!==requests.current)return
+ if(d.error){E(type==='poll'&&d.error.includes('Join this')?'':d.error);if(type==='poll'&&d.error.includes('Join this')){set(null);open('join')}return}
+ if(d.left){aim('');set(null);C('');history.replaceState(null,'','/');open('');return}
+ if(prev.current!==d.code+':'+d.seq){A(String(d.limits.min));if(d.turn===d.me)tone();prev.current=d.code+':'+d.seq}
+ set(d);T(Date.now());C(d.code)
+ if(['create','join','profile'].includes(type)){localStorage.riverLook=JSON.stringify({...prefs,gender:''});update({...prefs,gender:''})}
+ if(type!=='poll'){localStorage.riverName=name;history.replaceState(null,'','/?table='+d.code);open('')}
+ if(type==='poll')E(x=>x.startsWith('Reconnecting')?'':x)
+ }catch{E(type==='poll'?'Reconnecting…':'Could not reach the table. Try again.')}
+ finally{if(version===requests.current){lock.current=false;B(false)}}
+ }
+ const requests=useRef(0)
+ useEffect(()=>{try{if(localStorage.riverLook)update(v=>({...v,...JSON.parse(localStorage.riverLook),gender:''}))}catch{};N(localStorage.riverName||'');let c=new URLSearchParams(location.search).get('table');if(c){C(c);open('join');send('poll',c)}},[])
+ useEffect(()=>{if(!g){return}if(modal==='join')open('');const reconnect=()=>send('poll');window.addEventListener('online',reconnect);document.addEventListener('visibilitychange',reconnect);let t=setInterval(reconnect,1100),u=setInterval(()=>T(Date.now()),250);return()=>{clearInterval(t);clearInterval(u);window.removeEventListener('online',reconnect);document.removeEventListener('visibilitychange',reconnect)}},[g?.code,sound])
+ useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==='Escape')close()}window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc)},[])
+ function close(){open('');E('')}
+ async function invite(){let url=location.origin+'/?table='+code;try{await navigator.clipboard.writeText(url);K(true);setTimeout(()=>K(false),2200)}catch{prompt('Copy this invite link',url)}}
+ let me=g?.ps[g.me],my=g&&g.me===g.turn,playing=g&&g.turn>=0,lim=g?.limits
+ const {felt,dealing}=useDeal(g)
+ useEffects(g,audio,sound)
+ const left=playing?Math.max(0,Math.ceil((g.paused?g.remaining:g.until-now)/1000)):0
+ const winCards=g?.award?.winners.flatMap((w:any)=>w.five||[])||[]
+ const pot=g?.ps.reduce((n:number,p:any)=>n+p.total,0)||0
+ const quick=(f:number)=>A(String(Math.max(lim.min,Math.min(lim.max,Math.round(g.price+f*(pot+g.price-me.bet))))))
+ const [showFrom,showAt]=useState(0)
+ useEffect(()=>{
+   if(g?.award){
+     showAt(Date.now())
+     document.querySelector('.award')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+   }else showAt(0)
+ },[g?.award?.at])
+ const pause=g?.award&&!me.ready?showFrom?Math.max(0,Math.min(8,Math.ceil((showFrom+8000-now)/1000))):8:0
+ const seated=g?.ps.filter((p:any)=>!p.left&&!p.away&&p.stack>0)||[]
+ const waiting=seated.filter((p:any)=>!p.ready)
+ return <><header><div className="brand"><Spade fill="currentColor" size={29}/>River Room</div><nav><button onClick={()=>open('guide')}><BookOpen/>Hand rankings</button><button aria-label="Toggle sound" onClick={()=>S(!sound)}>{sound?<Volume2/>:<VolumeX/>}</button>{g&&<button aria-label="Leave table" onClick={()=>open('leave')}><LogOut/></button>}</nav></header>
+ {!g?<main className="home"><Art/><div className="eyebrow">NO LIMIT</div><h1>Texas Hold’em</h1><p>Start a private table and play poker with friends.</p>
+ <div className="actions"><button className="gold" onClick={()=>open('create')}><Plus/>Create table</button><button onClick={()=>open('join')}><Users/>Join table</button></div>
+ <div className="meta"><Users/>2 to 10 players<i/><Coins/>Play chips only</div></main>:
+ <main className="game"><ChipSymbols/><div className="bar"><div>Table <strong>{code}</strong></div><button onClick={invite}><Copy/>{copied?'Link copied':'Copy invite link'}</button></div>
+ <Lounge key={'lounge'+g.code} g={g} prefs={prefs} update={update} target={target} aim={aim} send={(type:string,fields:any)=>send(type,code,g.seq,fields)}/>
+ <Reactions code={g.code} key={g.code}/>
+ <div className="playfield"><section ref={felt} className={'felt oval '+(g.ps.length>8?'crowded':'')}><div className="centerTable">{playing&&<div className="shoe" aria-hidden="true"><span className="card back"/></div>}<div className="small">{!g.hand?'Waiting room':('Hand '+g.hand+' · '+(!playing?'Result':({0:'Pre-flop',3:'Flop',4:'Turn',5:'River'} as any)[g.board.length]))} · Blinds {g.blind??5} / {2*(g.blind??5)}</div>
+ {playing&&<Chips kind="pot" amount={g.ps.reduce((a:number,p:any)=>a+p.total,0)}/>}
+ {!g.hand?<><h2>{g.ps.length} of 10 seated</h2><p>Share the invite link. Deal when everyone’s ready.</p></>:<div className="cards">{Array.from({length:5},(_,i)=>g.board[i]?<Card key={i} c={g.board[i]} win={winCards.includes(g.board[i])}/>:<span key={i} className="slot"/>)}</div>}
+ {g.paused&&<strong>Paused by host · {left}s left</strong>}
+ </div>
+ <div className="players">{g.ps.map((p:any,i:number)=>p.left&&!p.total&&!p.cards.length?null:<div data-seat={i} style={seatStyle(g,i)} className={'seat '+(p.won?'victor ':'')+(i===g.turn?'active ':'')+(p.fold?'fold':'')} key={i}>
+ <Avatar p={p} active={playing&&g.turn===i} seconds={g.seconds||60} left={left} click={()=>{if(i!==g.me&&!p.left)aim(p.name)}}/>
+ <div className="reactionSpot" role="status">{p.reaction&&<span key={p.reaction.at} aria-label={p.name+' reacted '+p.reaction.emoji}>{p.reaction.emoji}</span>}</div>
+ <b title={p.name}>{p.won?'👑 ':''}{i===g.dealer&&<span className="dealerChip" title="Dealer">D</span>}{p.name}{i===g.me?' • You':''}</b><Chips kind="rack" amount={p.stack}/>
+ {p.cards.map((c:string,j:number)=><Card key={j} c={c} win={p.won&&g.award?.winners.some((w:any)=>w.name===p.name&&w.five?.includes(c))}/>)}<div className="small">{playing&&g.sb===i?'SB · ':playing&&g.bb===i?'BB · ':''}{p.left?'Left':p.offline?'Offline':p.away&&!playing?'Sitting out':!playing&&!p.stack?'Out of chips':!playing&&g.hand>0&&p.ready?'✓ Ready':playing&&['Small blind','Big blind'].includes(p.status)?'Posted':p.status}</div>{p.bet>0&&<Chips kind="bet" amount={p.bet}/>}</div>)}</div></section></div>
+ <small className="hint">Tap a friend’s avatar to send a reaction.</small>
+ {g.award?<Award key={g.award.at} data={g.award}/>:g.result.map((s:string)=><strong key={s}>{s}</strong>)}
+ {!playing&&<Loans g={g} busy={busy} send={(type,fields)=>send(type,code,g.seq,fields)}/>}
+ {!playing&&g.hand>0&&<div className="readyPanel">
+ {!me.away&&me.stack>0&&seated.length>=2&&<button className="gold" disabled={busy||me.ready||pause>0} onClick={()=>send('deal')}>{me.ready?'✓ Ready':pause>0?'Ready for next hand ('+pause+'s)':'Ready for next hand'}</button>}
+ <div role="status"><b>{seated.length-waiting.length} of {seated.length} ready</b>
+ <p>{seated.length<2?'Two players need chips to continue.':waiting.length?'Waiting for '+waiting.map((p:any)=>p===me?'you':p.name).join(', '):'Everyone is ready.'}</p></div>
+ {me.ready&&g.canSkip&&<><p>Offline players can sit out this hand and rejoin next time.</p><button disabled={busy} onClick={()=>send('continue')}>Play with ready players</button></>}
+ </div>}
+ <div className={my&&!g.paused?"controls actionDock":"controls"}>{dealing?<div className="timer" role="status">{g.board.length?"Revealing cards…":"Dealing cards…"}</div>:<>{me.cards.length>0&&!me.fold&&<div className="hand">Your hand <Card c={me.cards[0]}/><Card c={me.cards[1]}/>{label([...me.cards,...g.board])}</div>}
+ {playing&&g.paused?<div className="timer">Game paused</div>:playing?<><div className="timer"><Clock3/>{my?'Your turn':g.ps[g.turn].name+' to act'} · {left}s</div>
+ {my&&<div className="small">Current stake {g.price} · You put in {me.bet}{g.price>me.bet?' · Match for '+Math.min(me.stack,g.price-me.bet):''}</div>}
+ {me.cards.length>0&&!me.fold&&me.stack>0&&<div className="moves">
+ <button disabled={busy} onClick={()=>send('fold')}>Fold</button>
+ {my&&<button className="gold" disabled={busy} onClick={()=>send('call')}>{me.bet===g.price?'Check':'Match'}</button>}
+ {my&&lim.raise&&<div className="raiseGroup"><label>Raise to<input aria-label="Raise to" type="number" min={lim.min} max={lim.max} value={amt} onChange={e=>A(e.target.value)}/></label><button disabled={busy||!Number.isInteger(+amt)||+amt<lim.min||+amt>lim.max} onClick={()=>send('raise')}>Raise</button></div>}
+ </div>}
+ {my&&lim.raise&&<div className="presets"><button onClick={()=>quick(.5)}>½ pot</button><button onClick={()=>quick(1)}>Pot</button><button onClick={()=>A(String(lim.max))}>All in</button></div>}
+ {my&&lim.raise&&<div className="small">Minimum {lim.min} · Maximum {lim.max}</div>}</>:<>{g.hand>0?null:<button className="gold" disabled={busy||me.away||!me.stack||seated.length<2} onClick={()=>send('deal')}>Deal cards</button>}<p>{(g.start||1000).toLocaleString('en-US')} starting chips · No automatic refills</p></>}
+ </>}{err&&<p role="alert">{err}</p>}
+ </div>
+ {g.log.length>0&&<details><summary>Hand history · {g.log[0]}</summary>{g.log.slice(1).map((x:string,i:number)=><p key={i}>{x}</p>)}</details>}<ChipKey/></main>}
+ {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget)close()}}><section className={'dialog '+modal} role="dialog" aria-modal="true"><button className="x" aria-label="Close" onClick={close}><X/></button>
+ {modal==='guide'?<><h2>Hand rankings</h2><p>Strongest first. Make your best five using any of your two cards and the five shared cards.</p>{[...hands].reverse().map((h,i)=><div className="rank" key={h}><b>{h}</b><div>{samples[9-i].split(' ').map(c=><Card key={c} c={c}/>)}</div></div>)}</>:modal==='leave'?<><h2>Leave table?</h2><p>Your stack and loans stay with this browser at this table.</p><button className="gold" onClick={()=>send('leave')}>Leave table</button></>:<form onSubmit={e=>{e.preventDefault();send(modal)}}><h2>{modal==='join'?'Join table':'Create table'}</h2><label>Your nickname<input autoFocus required maxLength={16} value={name} placeholder="Enter a name" onChange={e=>N(e.target.value)}/></label><Identity prefs={prefs} update={update} entering creating={modal==='create'}/>{modal==='join'?<label>Table code<input required maxLength={7} value={code} placeholder="7-character code" onChange={e=>C(e.target.value.trim().toUpperCase())}/></label>:<><label>Small blind<input type="number" min="1" max="100" required value={blind} onChange={e=>setBlind(e.target.value)}/></label><p>Big blind · {Number(blind)*2} chips</p><label>Starting chips<input required type="number" min={Math.max(100,+blind*2)} max="10000" value={start} onChange={e=>stack(e.target.value)}/></label><label>Turn timer<select value={seconds} onChange={e=>clock(e.target.value)}>{[15,30,45,60,90,120].map(n=><option value={n} key={n}>{n} seconds</option>)}</select></label></>}<button className="gold" disabled={busy||!name.trim()||!prefs.gender}>{modal==='join'?'Join table':'Create table'}</button></form>}
+ {err&&modal!=='guide'&&<p role="alert">{err}</p>}</section></div>}</>
+}
