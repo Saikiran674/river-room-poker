@@ -27,7 +27,7 @@ export const Award=memo(function Award({data}:{data:AwardData}){
    </div>
    {data.roast&&<div className="banter">
      <span aria-hidden="true">😂</span>
-     <div><b>{data.roast.name}</b>, {data.roast.line.charAt(0).toLowerCase()+data.roast.line.slice(1)}</div>
+     <div><b>{data.roast.name}</b>, {data.roast.line}</div>
    </div>}
  </div>
 },(prev,next)=>prev.data.at===next.data.at)
