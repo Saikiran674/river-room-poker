@@ -3,7 +3,7 @@ services:
     name: river-room-poker
     runtime: node
     plan: free
-    buildCommand: npm ci --include=dev && node test.mjs && node night.test.mjs && node render/commentary.test.mjs && npm run build:render
+    buildCommand: npm ci --include=dev && node test.mjs && node night.test.mjs && node render/accounts.test.mjs && node render/commentary.test.mjs && npm run build:render
     startCommand: npm run start:render
     healthCheckPath: /healthz
     envVars:

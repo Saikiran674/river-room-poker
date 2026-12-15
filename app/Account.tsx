@@ -1,0 +1,653 @@
+import { useEffect, useState } from 'react'
+import { member, setToken } from './session'
+import { catalog } from './night/catalog.mjs'
+import { Identity } from './Club'
+import { UserRound, X } from 'lucide-react'
+import './account.css'
+
+export function useAccount() {
+  const [auth, init] = useState(null),
+    [data, set] = useState(null),
+    [error, fail] = useState(''),
+    [ready, done] = useState(false)
+  const [panel, show] = useState('')
+  useEffect(() => {
+    let closed = false,
+      sub
+    ;(async () => {
+      const cfg = await fetch('/api/config').then((r) => (r.ok ? r.json() : {}))
+      if (!cfg.url) return
+      const { createClient } = await import('@supabase/supabase-js')
+      const client = createClient(cfg.url, cfg.key, {
+        auth: { flowType: 'pkce', detectSessionInUrl: true },
+      })
+      if (closed) return
+      init({ client, cfg })
+      let current
+      async function changed(s) {
+        setToken(s?.access_token || '')
+        if (current === s?.user.id) return
+        current = s?.user.id
+        if (!s) {
+          set(null)
+          show('')
+          return
+        }
+        const profile = await member({ op: 'load' })
+        if (current !== s.user.id || closed) return
+        set(profile)
+        if (!profile.me) show('Profile')
+      }
+      const result = await client.auth.getSession()
+      if (result.error) throw result.error
+      await changed(result.data.session).catch((e) => {
+        fail(e.message)
+        show('Profile')
+      })
+      sub = client.auth.onAuthStateChange((event, s) => {
+        if (event === 'SIGNED_OUT' || (current && s && current !== s.user.id)) {
+          location.replace('/')
+          return
+        }
+        changed(s).catch((e) => fail(e.message))
+      }).data.subscription
+    })()
+      .catch((e) => fail(e.message))
+      .finally(() => done(true))
+    return () => {
+      closed = true
+      sub?.unsubscribe()
+    }
+  }, [])
+  useEffect(() => {
+    if (!data?.me) return
+    const tick = () => {
+      if (!document.hidden)
+        member({ op: panel ? 'load' : 'ping' })
+          .then((d) => set((old) => old && { ...old, ...d }))
+          .catch((e) => fail(e.message))
+    }
+    const timer = setInterval(tick, panel ? 12000 : 30000)
+    return () => clearInterval(timer)
+  }, [!!data?.me, panel])
+  return { auth, data, set, panel, show, error, fail, ready }
+}
+
+function Login({ auth, close }) {
+  const [mode, switchTo] = useState('Email'),
+    [email, address] = useState(''),
+    [phone, number] = useState(''),
+    [password, change] = useState(''),
+    [code, enter] = useState(''),
+    [sent, wait] = useState(false),
+    [busy, set] = useState(false),
+    [err, fail] = useState('')
+  const client = auth.client.auth,
+    sms = mode === 'Phone',
+    pwd = mode === 'Password'
+  async function submit(e) {
+    e.preventDefault()
+    set(true)
+    fail('')
+    try {
+      const dest = sms ? { phone: phone.trim() } : { email: email.trim() }
+      const result = pwd
+        ? await client.signInWithPassword({ ...dest, password })
+        : sent
+          ? await client.verifyOtp({
+              ...dest,
+              type: sms ? 'sms' : 'email',
+              token: code.trim(),
+            })
+          : await client.signInWithOtp({
+              ...dest,
+              options: {
+                shouldCreateUser: true,
+                emailRedirectTo: location.href.split('#')[0],
+              },
+            })
+      if (result.error) throw result.error
+      if (!pwd && !sent) wait(true)
+      else if (result.data.session) close()
+    } catch (e) {
+      fail(e.message)
+    } finally {
+      set(false)
+    }
+  }
+  return (
+    <>
+      <small>CHIPS WITH CHAI</small>
+      <h2>Sign in or join</h2>
+      <p>Keep your avatar, friends and match history across devices.</p>
+      {auth.cfg.google && (
+        <button
+          onClick={async () => {
+            const { error } = await client.signInWithOAuth({
+              provider: 'google',
+              options: { redirectTo: location.href.split('#')[0] },
+            })
+            if (error) fail(error.message)
+          }}
+        >
+          Continue with Google
+        </button>
+      )}
+      <div className="acctTabs">
+        {['Email', 'Password', ...(auth.cfg.phone ? ['Phone'] : [])].map(
+          (x) => (
+            <button
+              key={x}
+              aria-pressed={mode === x}
+              onClick={() => {
+                switchTo(x)
+                wait(false)
+                enter('')
+                fail('')
+              }}
+            >
+              {x}
+            </button>
+          ),
+        )}
+      </div>
+      <form onSubmit={submit}>
+        {sms ? (
+          <label>
+            Mobile with country code
+            <input
+              type="tel"
+              required
+              pattern="[+][0-9]{7,15}"
+              value={phone}
+              placeholder="+1…"
+              onChange={(e) => number(e.target.value)}
+              readOnly={sent}
+            />
+          </label>
+        ) : (
+          <label>
+            Email address
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => address(e.target.value)}
+              readOnly={sent}
+            />
+          </label>
+        )}
+        {pwd && (
+          <label>
+            Password
+            <input
+              required
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => change(e.target.value)}
+            />
+          </label>
+        )}
+        {sent && (
+          <label>
+            Enter the code sent to {sms ? phone : email}
+            <input
+              required
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              value={code}
+              onChange={(e) => enter(e.target.value)}
+            />
+          </label>
+        )}
+        <button className="gold" disabled={busy}>
+          {busy
+            ? 'Please wait…'
+            : pwd
+              ? 'Sign in'
+              : sent
+                ? 'Verify code'
+                : 'Send code'}
+        </button>
+        {pwd ? (
+          <button type="button" onClick={() => switchTo('Email')}>
+            Forgot password? Use an email code
+          </button>
+        ) : sent ? (
+          <button type="button" onClick={() => wait(false)}>
+            Change address or resend
+          </button>
+        ) : (
+          <small>New here? Verify your code to create an account.</small>
+        )}
+      </form>
+      {err && <p role="alert">{err}</p>}
+      <button onClick={close}>Continue as guest</button>
+    </>
+  )
+}
+function Editor({ me, run, auth }) {
+  const [form, patch] = useState(
+    me || {
+      handle: '',
+      bio: '',
+      gender: '',
+      face: '🧑🏽',
+      color: '#edb35e',
+      favorite: 'poker',
+    },
+  )
+  const [password, change] = useState(''),
+    [note, msg] = useState('')
+  return (
+    <>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          run('save', form)
+        }}
+      >
+        <label>
+          Username
+          <input
+            required
+            readOnly={!!me}
+            minLength={3}
+            maxLength={16}
+            pattern="[A-Za-z0-9_]{3,16}"
+            value={form.handle}
+            onChange={(e) =>
+              patch({ ...form, handle: e.target.value.toLowerCase() })
+            }
+          />
+        </label>
+        <small>
+          This is your permanent name at the table. Email and phone stay
+          private.
+        </small>
+        <Identity prefs={form} update={patch} entering />
+        <label>
+          About me
+          <input
+            maxLength={120}
+            value={form.bio}
+            onChange={(e) => patch({ ...form, bio: e.target.value })}
+          />
+        </label>
+        <label>
+          Favorite game
+          <select
+            value={form.favorite}
+            onChange={(e) => patch({ ...form, favorite: e.target.value })}
+          >
+            {Object.keys(catalog).map((k) => (
+              <option key={k} value={k}>
+                {catalog[k][0]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="gold" disabled={!form.gender}>
+          {me ? 'Save profile' : 'Create profile'}
+        </button>
+      </form>
+      {me && (
+        <details>
+          <summary>Set or reset password</summary>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const { error } = await auth.client.auth.updateUser({ password })
+              change('')
+              msg(error?.message || 'Password updated.')
+            }}
+          >
+            <input
+              aria-label="New password"
+              autoComplete="new-password"
+              type="password"
+              required
+              minLength={10}
+              placeholder="At least 10 characters"
+              value={password}
+              onChange={(e) => change(e.target.value)}
+            />
+            <button>Update password</button>
+            {note}
+          </form>
+        </details>
+      )}
+    </>
+  )
+}
+function Send({ label, action }) {
+  return (
+    <form
+      className="inlineAcct"
+      onSubmit={(e) => {
+        e.preventDefault()
+        action(e.currentTarget.elements.namedItem('entry').value.trim())
+        e.currentTarget.reset()
+      }}
+    >
+      <input
+        name="entry"
+        placeholder={label}
+        aria-label={label}
+        required
+        maxLength={280}
+      />
+      <button>Send</button>
+    </form>
+  )
+}
+export function Account({ account, room, join }) {
+  const { auth, data: d, panel, show, set, fail, error } = account
+  const [status, note] = useState('')
+  if (room && !d?.me) return null
+  if (!auth) return error ? <small>Account service unavailable</small> : null
+  const me = d?.me,
+    pending = me
+      ? d.invites.length +
+        d.friends.filter((f) => !f.outgoing && !f.accepted).length
+      : 0
+  const close = () => {
+    show('')
+    fail('')
+    note('')
+  }
+  async function run(op, extra = {}) {
+    fail('')
+    note('')
+    try {
+      const next = await member({ op, ...extra })
+      set(next)
+      if (op === 'save') {
+        close()
+        return
+      }
+      if (op === 'invite') note('Invite sent.')
+    } catch (e) {
+      fail(e.message)
+    }
+  }
+  const logout = async () => {
+    await auth.client.auth.signOut({ scope: 'local' })
+    location.replace('/')
+  }
+  const games = me ? d.games.reduce((n, x) => n + x.played, 0) : 0,
+    wins = me ? d.games.reduce((n, x) => n + x.wins, 0) : 0
+  return (
+    <>
+      <button
+        aria-label={me ? 'My account' : 'Sign in'}
+        className="acctBtn"
+        onClick={() => {
+          show(!me ? 'Profile' : room ? 'Friends' : 'Stats')
+          if (me) run('load')
+        }}
+      >
+        {me ? me.face : <UserRound />}
+        <span>{me ? me.handle : 'Sign in'}</span>
+        {pending > 0 && <strong>{pending}</strong>}
+      </button>
+      {panel && (
+        <div className="overlay acctOverlay">
+          <section
+            className="dialog acct"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Player account"
+          >
+            {(!d || me) && (
+              <button className="x" onClick={close} aria-label="Close account">
+                <X />
+              </button>
+            )}
+            {!d ? (
+              <Login auth={auth} close={close} />
+            ) : (
+              <>
+                <h2>
+                  {me ? me.face + ' @' + me.handle : 'Your player profile'}
+                </h2>
+                {me && (
+                  <div className="acctTabs">
+                    {[
+                      'Stats',
+                      'Friends',
+                      'Groups',
+                      'Profile',
+                      ...(d.staff ? ['Admin'] : []),
+                    ].map((k) => (
+                      <button
+                        key={k}
+                        aria-pressed={k === panel}
+                        onClick={() => {
+                          show(k)
+                          run('load')
+                        }}
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {d.news && <p>{d.news}</p>}
+                {!me || panel === 'Profile' ? (
+                  <Editor me={me} run={run} auth={auth} />
+                ) : panel === 'Stats' ? (
+                  <>
+                    <div className="numbers">
+                      {[
+                        [games, 'Games'],
+                        [wins, 'Wins'],
+                        [
+                          games ? Math.round((100 * wins) / games) + '%' : '–',
+                          'Win rate',
+                        ],
+                        [games * 5 + wins * 20, 'Stars'],
+                      ].map(([n, t]) => (
+                        <div key={t}>
+                          <strong>{n}</strong>
+                          {t}
+                        </div>
+                      ))}
+                    </div>
+                    <p>
+                      {wins >= 10
+                        ? '🏆 Ten wins'
+                        : wins
+                          ? '🥇 First win'
+                          : games
+                            ? '🎮 First match'
+                            : 'Play a game to earn your first badge.'}{' '}
+                      {d.games.length >= 3 && ' · 🌟 All-rounder'}
+                    </p>
+                    {d.games.map((x) => (
+                      <div className="entry" key={x.game}>
+                        {catalog[x.game][0]}{' '}
+                        <strong>
+                          {x.wins} wins / {x.played}
+                        </strong>
+                      </div>
+                    ))}
+                    <h3>Friends · Last 7 days</h3>
+                    {d.leaders.map((f) => (
+                      <div className="entry" key={f.handle}>
+                        {f.handle}
+                        <strong>{f.wins} wins</strong>
+                      </div>
+                    ))}
+                    <h3>Recent games</h3>
+                    {d.history.map((x, i) => (
+                      <div className="entry" key={i}>
+                        {new Date(+x.played).toLocaleDateString()} ·{' '}
+                        {catalog[x.game][0]} · {x.won ? 'Won' : 'Played'}
+                        {!room && (
+                          <button
+                            onClick={() => {
+                              close()
+                              join(x.room)
+                            }}
+                          >
+                            Rejoin
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </>
+                ) : panel === 'Friends' ? (
+                  <>
+                    <Send
+                      label="Friend’s username"
+                      action={(target) => run('request', { target })}
+                    />
+                    {d.invites.map((x) => (
+                      <div key={x.room} className="entry">
+                        {x.handle} invited you · {x.room}
+                        {!room && (
+                          <button
+                            onClick={() => {
+                              close()
+                              join(x.room)
+                            }}
+                          >
+                            Join
+                          </button>
+                        )}
+                        <button
+                          onClick={() => run('dismiss', { code: x.room })}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    ))}
+                    {d.friends.map((f) => (
+                      <div className="entry" key={f.handle}>
+                        <div>
+                          {f.avatar} {f.handle}{' '}
+                          <small>
+                            {f.accepted
+                              ? f.online
+                                ? '● Online'
+                                : 'Offline'
+                              : f.outgoing
+                                ? 'Requested'
+                                : 'Wants to connect'}
+                          </small>
+                          <p>{f.bio}</p>
+                        </div>
+                        {f.accepted && room && (
+                          <button
+                            onClick={() =>
+                              run('invite', { target: f.handle, code: room })
+                            }
+                          >
+                            Invite
+                          </button>
+                        )}
+                        {!f.accepted && !f.outgoing && (
+                          <button
+                            onClick={() => run('accept', { target: f.handle })}
+                          >
+                            Accept
+                          </button>
+                        )}
+                        <button
+                          onClick={() => run('remove', { target: f.handle })}
+                        >
+                          {f.accepted
+                            ? 'Remove'
+                            : f.outgoing
+                              ? 'Cancel'
+                              : 'Decline'}
+                        </button>
+                      </div>
+                    ))}
+                    <p>Open Friends inside a room to invite players.</p>
+                  </>
+                ) : panel === 'Groups' ? (
+                  <>
+                    <Send
+                      label="New group name"
+                      action={(title) => run('club', { title })}
+                    />
+                    {d.clubs.map((c) => (
+                      <details key={c.id}>
+                        <summary>
+                          {c.title} · {c.roster.length}
+                        </summary>
+                        <p>{c.roster.join(', ')}</p>
+                        {c.owner ? (
+                          <Send
+                            label="Add friend by username"
+                            action={(target) =>
+                              run('add', { target, club: c.id })
+                            }
+                          />
+                        ) : (
+                          <button
+                            onClick={() => run('leaveClub', { club: c.id })}
+                          >
+                            Leave group
+                          </button>
+                        )}
+                        {d.posts
+                          .filter((p) => p.club === c.id)
+                          .slice(0, 20)
+                          .reverse()
+                          .map((p, i) => (
+                            <p key={i}>
+                              <strong>{p.handle}</strong> {p.body}
+                            </p>
+                          ))}
+                        <Send
+                          label="Message group"
+                          action={(body) => run('post', { body, club: c.id })}
+                        />
+                      </details>
+                    ))}
+                  </>
+                ) : (
+                  d.staff && (
+                    <>
+                      <p>
+                        {d.staff.total} players · {d.staff.online} online ·{' '}
+                        {d.staff.rooms} active rooms
+                      </p>
+                      <p>
+                        {d.staff.daily} daily · {d.staff.monthly} monthly ·{' '}
+                        {d.staff.ai} AI attempts today on this server · Top game{' '}
+                        {d.staff.popular || '–'}
+                      </p>
+                      <Send
+                        label="Announcement"
+                        action={(body) => run('announce', { body })}
+                      />
+                      {['suspend', 'restore'].map((op) => (
+                        <Send
+                          key={op}
+                          label={op + ' username'}
+                          action={(target) =>
+                            confirm(op + ' @' + target + '?') &&
+                            run(op, { target })
+                          }
+                        />
+                      ))}
+                    </>
+                  )
+                )}
+                {!room && <button onClick={logout}>Sign out</button>}
+              </>
+            )}
+            {status && <p role="status">{status}</p>}
+            {error && <p role="alert">{error}</p>}
+          </section>
+        </div>
+      )}
+    </>
+  )
+}

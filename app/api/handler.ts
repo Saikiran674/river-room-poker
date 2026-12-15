@@ -6,11 +6,12 @@ async function hash(code:string,pin:string){
  const digest=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode(code),iterations:80000},key,256)
  return Array.from(new Uint8Array(digest)).join('.')
 }
-export async function handleRequest(req:Request,db:any,comment?:(db:any,code:string,g:any)=>Promise<void>){
+export async function handleRequest(req:Request,db:any,comment?:(db:any,code:string,g:any)=>Promise<void>,member?:any){
  const reply=(x:any)=>Response.json(x,{headers:{'Cache-Control':'private, no-store'}})
  try{
- const a:any=await req.json(),id=a.id
- if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))return reply({error:'Invalid session'})
+ const a:any=await req.json(),id=member?'member:'+member.uid:a.id
+ if(member&&['create','join','profile'].includes(a.type))Object.assign(a,{name:member.handle,gender:member.gender,face:member.avatar,color:member.color})
+ if(!member&&(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id)))return reply({error:'Invalid session'})
  if(a.type==="create") await db.prepare("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, data TEXT NOT NULL, rev INTEGER DEFAULT 0, updated INTEGER)").run()
  if(a.type==='create'){
  const code=Array.from(crypto.getRandomValues(new Uint8Array(7)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')

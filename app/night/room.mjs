@@ -16,7 +16,7 @@ export function setup(a) {
       : 'English',
   }
 }
-export function record(g, names, winners) {
+export function record(g, names, winners, ids) {
   g.matches = [
     {
       key: crypto.randomUUID(),
@@ -27,6 +27,9 @@ export function record(g, names, winners) {
     },
     ...(g.matches || []),
   ].slice(0, 80)
+  const {key,at,mode}=g.matches[0]
+  const players=ids.flatMap((id,i)=>String(id).startsWith('member:')?[{uid:id.slice(7),won:winners.includes(names[i])}]:[])
+  if(players.length)g.accountResult={key,at,mode,title:g.title||'',players}
 }
 export function night(g, p, a) {
   const host = p.id === g.host,
@@ -158,7 +161,7 @@ export function settle(g, r) {
       const q = g.ps.find((q) => q.id === r.players[i] && !q.left)
       if (q) q.stack = r.balance[i]
     })
-  record(g, r.names, winners)
+  record(g, r.names, winners,r.players)
   if (winners.length) {
     const target = r.names.find((n) => !winners.includes(n))
     r.commentary = {

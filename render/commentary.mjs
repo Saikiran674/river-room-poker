@@ -42,7 +42,9 @@ export function createCommentary(env, request=fetch) {
   const limit=Number(env.OPENAI_DAILY_LIMIT??100)
   if(!key||!Number.isSafeInteger(limit)||limit<=0)return undefined
   let day=-1,used=0,minute=[]
-  return async function comment(db,code,g) {
+  comment.usage=()=>day===Math.floor(Date.now()/86400000)?used:0
+  return comment
+  async function comment(db,code,g) {
     const now=Date.now(),today=Math.floor(now/86400000)
     if(today!==day){day=today;used=0}
     minute=minute.filter(t=>now-t<60000)

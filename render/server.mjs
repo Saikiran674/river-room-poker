@@ -1,3 +1,4 @@
+import { accounts, accountConfig, AccountError } from './accounts.mjs'
 import { Server } from 'socket.io'
 import { postgres } from './postgres.mjs'
 import { createServer } from 'node:http'
@@ -8,24 +9,47 @@ import { openDatabase } from './database.mjs'
 
 import { createCommentary } from './commentary.mjs'
 const comment = createCommentary(process.env)
-const db = process.env.DATABASE_URL ? await postgres(process.env.DATABASE_URL) : openDatabase(process.env.POKER_DB_PATH || ':memory:')
+const db = process.env.DATABASE_URL
+  ? await postgres(process.env.DATABASE_URL)
+  : openDatabase(process.env.POKER_DB_PATH || ':memory:')
+const config = accountConfig(process.env)
+if (config && !process.env.CHAI_MIGRATED) await db.installAccounts()
+if (config) await db.pool.query('SELECT uid FROM chai.members LIMIT 0')
+const club = config && accounts(db.pool, config, process.env.CHAI_ADMIN_ID)
 const root = new URL('../dist/render/', import.meta.url)
-const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml' }
+const types = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+}
 const files = new Map()
 for (const file of readdirSync(root, { recursive: true })) {
   const type = types[extname(file)]
-  if (type) files.set('/' + file, { type, body: readFileSync(new URL(file, root)) })
+  if (type)
+    files.set('/' + file, { type, body: readFileSync(new URL(file, root)) })
 }
 
 const server = createServer(async (req, res) => {
   const path = req.url.split('?')[0]
   res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (req.method === 'GET' && path === '/api/config')
+    return res
+      .writeHead(200, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+      })
+      .end(JSON.stringify(config || {}))
   if (req.method === 'GET' && path === '/api/banter') {
-    return res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'})
-      .end(JSON.stringify({available:!!comment}))
+    return res
+      .writeHead(200, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+      })
+      .end(JSON.stringify({ available: !!comment }))
   }
   if (path === '/healthz') return res.end('ok')
-  if (req.method === 'POST' && path === '/api') {
+  if (req.method === 'POST' && ['/api', '/api/account'].includes(path)) {
     res.setHeader('Cache-Control', 'private, no-store')
     res.setHeader('Content-Type', 'application/json')
     if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
@@ -36,34 +60,86 @@ const server = createServer(async (req, res) => {
       let size = 0
       for await (const chunk of req) {
         size += chunk.length
-        if (size > 131072) return res.writeHead(413).end('{"error":"Request too large"}')
+        if (size > 131072)
+          return res.writeHead(413).end('{"error":"Request too large"}')
         chunks.push(chunk)
       }
-      const request = new Request('http://localhost/api', { method: 'POST', body: Buffer.concat(chunks) })
-      const reply = await handleRequest(request, db, comment)
-      const body=await reply.text()
-      const {code,type}=JSON.parse(Buffer.concat(chunks).toString())
-      if(typeof code==='string'&&!['poll','audio','video','signal','voice'].includes(type)&&!JSON.parse(body).error)io.to('room:'+code).emit('refresh')
+      const who = await club?.identify(req.headers.authorization)
+      if (path === '/api/account') {
+        if (!club) throw new AccountError('Accounts unavailable')
+        const response = await club.action(
+          who,
+          JSON.parse(Buffer.concat(chunks).toString()),
+        )
+        if (response.staff) response.staff.ai = comment?.usage?.() || 0
+        return res.end(JSON.stringify(response))
+      }
+      if (who && !who.member)
+        throw new AccountError('Finish your profile first.')
+      const payload = JSON.parse(Buffer.concat(chunks).toString())
+      if (club && !who && ['create', 'join'].includes(payload.type)) {
+        const exists = await db.pool.query(
+          'SELECT 1 FROM chai.members WHERE handle=$1',
+          [
+            String(payload.name || '')
+              .trim()
+              .slice(0, 16)
+              .toLowerCase(),
+          ],
+        )
+        if (exists.rowCount)
+          throw new AccountError(
+            'That name belongs to an account. Sign in or use a different name.',
+          )
+      }
+      const request = new Request('http://localhost/api', {
+        method: 'POST',
+        body: Buffer.concat(chunks),
+      })
+      const reply = await handleRequest(request, db, comment, who?.member)
+      const body = await reply.text()
+      const { code, type } = payload
+      if (
+        typeof code === 'string' &&
+        !['poll', 'audio', 'video', 'signal', 'voice'].includes(type) &&
+        !JSON.parse(body).error
+      )
+        io.to('room:' + code).emit('refresh')
       return res.writeHead(reply.status).end(body)
-    } catch {
-      return res.writeHead(500).end('{"error":"Table unavailable. Please retry."}')
+    } catch (e) {
+      if (e instanceof AccountError)
+        return res.writeHead(403).end(JSON.stringify({ error: e.message }))
+      return res
+        .writeHead(500)
+        .end('{"error":"Table unavailable. Please retry."}')
     }
   }
   const file = files.get(path === '/' ? '/index.html' : path)
-  if (!file || !['GET','HEAD'].includes(req.method)) return res.writeHead(404).end()
+  if (!file || !['GET', 'HEAD'].includes(req.method))
+    return res.writeHead(404).end()
   res.setHeader('Content-Type', file.type + '; charset=utf-8')
   res.end(file.body)
 })
-const io=new Server(server,{transports:['websocket']})
-io.on('connection',async socket=>{
- try{
- const {code,id}=socket.handshake.auth
- if(typeof code==='string'&&typeof id==='string'){
- const row=await db.prepare('SELECT data FROM rooms WHERE code=?').bind(code).first()
- if(row&&JSON.parse(row.data).ps.some(p=>!p.left&&p.id===id))return socket.join('room:'+code)
- }
- }catch{}
- socket.disconnect(true)
+const io = new Server(server, { transports: ['websocket'] })
+io.on('connection', async (socket) => {
+  try {
+    const { code, id: guest, token } = socket.handshake.auth
+    const user = token ? await club?.identify('Bearer ' + token) : null
+    const id = user?.member
+      ? 'member:' + user.uid
+      : typeof guest === 'string' && /^[a-f0-9-]{36}$/.test(guest)
+        ? guest
+        : null
+    if (typeof code === 'string' && typeof id === 'string') {
+      const row = await db
+        .prepare('SELECT data FROM rooms WHERE code=?')
+        .bind(code)
+        .first()
+      if (row && JSON.parse(row.data).ps.some((p) => !p.left && p.id === id))
+        return socket.join('room:' + code)
+    }
+  } catch {}
+  socket.disconnect(true)
 })
 server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
   console.log('Chips With Chai listening on port', server.address().port)

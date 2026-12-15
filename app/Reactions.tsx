@@ -1,3 +1,4 @@
+import {headers} from './session'
 import {useState} from 'react'
 import {reactions} from './reactions.mjs'
 
@@ -12,7 +13,7 @@ export function Reactions({code,done}:{code:string,done:()=>void}){
    feedback('')
    const start=Date.now()
    try{
-     const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
+     const response=await fetch('/api',{method:'POST',headers:headers(),
        body:JSON.stringify({type:'react',code,id:localStorage.riverId,emoji}),
        signal:AbortSignal.timeout(8000)})
      const result:any=await response.json()

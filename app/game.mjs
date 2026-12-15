@@ -89,7 +89,7 @@ function advance(g,i){
    }].slice(-9)
  }
  settleAwards(g,paid,label,score)
- record(g,g.ps.filter(q=>q.cards.length).map(q=>q.name),g.award.winners.map(w=>w.name))
+ record(g,g.ps.filter(q=>q.cards.length).map(q=>q.name),g.award.winners.map(w=>w.name),g.ps.filter(q=>q.cards.length).map(q=>q.id))
  g.award.winners.forEach((w,k)=>{
    const p=[...paid.keys()][k]
    w.five=g.show?bestFive([...p.cards,...g.board],score):[]
@@ -213,7 +213,7 @@ function canSkip(g){
 export function view(g,id){
  let me=g.ps.findIndex(p=>p.id===id&&!p.left)
  check(me>=0,'Join this table to play.')
- let {pinHash,round,deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
+ let {accountResult,pinHash,round,deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
  const hostSeat=ps.findIndex(q=>q.id===host&&!q.left)
  const mine=ps[me].voice?.session
  const now=Date.now()

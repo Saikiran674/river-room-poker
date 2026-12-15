@@ -1,0 +1,90 @@
+header nav .acctBtn {
+  border: 1px solid #ffd47a80;
+  border-radius: 24px;
+  color: #ffda91;
+  min-height: 36px;
+  padding: 6px 14px;
+}
+body .acctOverlay,
+body:has(.game) .acctOverlay {
+  z-index: 100;
+  text-align: left;
+}
+.acctOverlay .acct {
+  width: min(520px, 96vw);
+  overflow-wrap: anywhere;
+}
+.acct h2 {
+  margin-bottom: 14px;
+}
+.acct .acctTabs,
+.acct .entry,
+.acct .numbers,
+.acct .inlineAcct {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.acct .entry {
+  border-top: 1px solid #fff2;
+  padding-top: 8px;
+  justify-content: space-between;
+}
+.acct .entry p {
+  margin: 0;
+  font-size: 13px;
+}
+.acct .acctTabs button,
+.acct .entry button,
+.acct .inlineAcct button {
+  width: auto;
+  font-size: 14px;
+  min-height: 34px;
+  padding: 8px 11px;
+  margin: 0;
+}
+.acct .acctTabs button[aria-pressed='true'] {
+  color: #ffe6a9;
+  background: #735e3655;
+  border-color: #e6b962;
+}
+.acct .inlineAcct input {
+  width: 100px;
+  flex: 1;
+  margin: 0;
+}
+.acct .numbers > div {
+  flex: 1;
+  padding: 14px 3px;
+  text-align: center;
+  font-size: 12px;
+  border: 1px solid #ffda913d;
+  border-radius: 12px;
+  background: #031e19;
+}
+.acct .numbers strong {
+  display: block;
+  font: bold 24px Georgia;
+  margin-bottom: 5px;
+}
+.acct details {
+  padding: 14px 0;
+  border-top: 1px solid #fff2;
+}
+.acct small {
+  color: #ecd9ab;
+}
+.acct button:not(.x) {
+  margin-block: 5px;
+}
+@media (max-width: 600px) {
+  header nav .acctBtn {
+    font-size: 13px;
+    padding: 5px;
+  }
+  .acct .numbers strong {
+    font-size: 18px;
+  }
+}
