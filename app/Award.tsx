@@ -1,6 +1,6 @@
 import {memo,useEffect,useState} from 'react'
 type Result={five?:string[],streak?:number,name:string,amount:number,hand:string}
-type AwardData={at:number,theme:string,praise:string,winners:Result[],roast:null|{name:string,line:string}}
+type AwardData={ai?:boolean,at:number,theme:string,praise:string,winners:Result[],roast:null|{name:string,line:string}}
 export const Award=memo(function Award({data}:{data:AwardData}){
  const gold=data.theme==='jackpot'
  const [burst,setBurst]=useState(true)
@@ -27,7 +27,7 @@ export const Award=memo(function Award({data}:{data:AwardData}){
    </div>
    {data.roast&&<div className="banter">
      <span aria-hidden="true">😂</span>
-     <div><b>{data.roast.name}</b>, {data.roast.line.charAt(0).toLowerCase()+data.roast.line.slice(1)}</div>
+     <div><b>{data.roast.name}</b>, {data.roast.line}</div>
    </div>}
  </div>
-},(prev,next)=>prev.data.at===next.data.at)
+},(prev,next)=>prev.data.at===next.data.at&&prev.data.ai===next.data.ai)

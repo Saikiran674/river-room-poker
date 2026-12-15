@@ -67,7 +67,7 @@ export default function Home(){
  lock.current=true
  try{
  let id=localStorage.riverId||crypto.randomUUID();localStorage.riverId=id
- const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{banter:prefs.banter,theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
  const d:any=await r.json();if(version!==requests.current)return
  if(d.error){E(type==='poll'&&d.error.includes('Join this')?'':d.error);if(type==='poll'&&d.error.includes('Join this')){set(null);open('join')}return}
  if(d.left){aim('');set(null);C('');history.replaceState(null,'','/');open('');return}
@@ -149,7 +149,7 @@ export default function Home(){
  </div>
  {showing&&<dialog className={'resultScreen '+g.award.theme} ref={resultDialog} aria-label="Hand result" onCancel={e=>{e.preventDefault();review(g.award.at)}}>
  <div className="resultFrame">
- <div className="resultNav"><b>Hand {g.hand} · Results</b><button onClick={()=>review(g.award.at)}>View table <X/></button></div>
+ <div className="resultNav"><b>Hand {g.hand} · {g.award.ai?"AI banter":g.award.pendingAI?"Chai brewing…":"Results"}</b><button onClick={()=>review(g.award.at)}>View table <X/></button></div>
  <div className="resultBody">
  {bank&&hasBank?
  <Loans g={g} busy={busy} send={(type,fields)=>send(type,code,g.seq,fields)}/>:

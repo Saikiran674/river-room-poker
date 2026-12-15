@@ -272,3 +272,32 @@ assert.equal(finish.award.winners[0].name,'B')
 assert.equal(finish.award.winners[0].sound,'Arcade')
 assert.equal(finish.award.theme,'flowers')
 console.log('Required gender and creator-only settings verified with a guest win')
+
+import {handBanter} from './app/banter.mjs'
+{
+ const winner={name:'Chai',total:10,stack:1000}
+ const loser={name:'Biscuit',fold:true,total:5,stack:995}
+ const guest={name:'Guest',fold:true,total:5,stack:995}
+ const paid=new Map([[winner,15]])
+ const g={ps:[winner,loser],blind:5,board:[],show:false}
+ const jokes=[],compliments=[]
+ for(let i=0;i<400;i++){
+   const {roast,praise}=handBanter(g,paid,()=>assert.fail('Folded cards are private'))
+   assert.equal(roast.name,loser.name)
+   assert(roast.line && !roast.line.includes('{winner}'))
+   assert(!jokes.slice(-32).includes(roast.line))
+   assert(praise&&!compliments.slice(-16).includes(praise))
+   jokes.push(roast.line)
+   compliments.push(praise)
+ }
+ g.ps.push(guest)
+ for(let i=0;i<50;i++){
+   const previous=g.banterMemory.last
+   const {roast}=handBanter(g,paid,label)
+   assert.notEqual(roast.name,previous)
+   assert.notEqual(roast.name,winner.name)
+ }
+ assert.equal(g.banterMemory.lines.length,32)
+ assert(!('banterMemory' in view(uncontested,0)))
+ console.log('Verified varied banter, rotating targets and private caption history')
+}

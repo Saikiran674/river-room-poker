@@ -1,5 +1,5 @@
 import {room,move,view} from '../game.mjs'
-export async function handleRequest(req:Request,db:any){
+export async function handleRequest(req:Request,db:any,comment?:(db:any,code:string,g:any)=>Promise<void>){
  const reply=(x:any)=>Response.json(x,{headers:{'Cache-Control':'private, no-store'}})
  try{
  const a:any=await req.json(),id=a.id
@@ -10,7 +10,8 @@ export async function handleRequest(req:Request,db:any){
  if(a.blind!==undefined&&(!Number.isInteger(a.blind)||a.blind<1||a.blind>100))return reply({error:'Choose a small blind from 1 to 100.'})
  const start=a.start??1000,seconds=a.seconds??60
  if(!Number.isInteger(start)||start<100||start>10000||start<2*(a.blind??5)||![15,30,45,60,90,120].includes(seconds))return reply({error:'Choose 100 to 10,000 chips, at least the big blind, and a valid timer.'})
- const g={...room(a),start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
+ const banter=comment&&["Friendly","Savage","No Mercy"].includes(a.banter)?a.banter:null
+ const g={...room(a),banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
  await db.prepare("INSERT INTO rooms(code,data,updated) VALUES(?,?,?)").bind(code,JSON.stringify(g),Date.now()).run()
  return reply({...view(g,id),code})
  }
@@ -19,6 +20,7 @@ export async function handleRequest(req:Request,db:any){
  const row=await db.prepare("SELECT data,rev FROM rooms WHERE code=?").bind(code).first()
  if(!row)return reply({error:'Table not found. Check the code.'})
  const g=JSON.parse(row.data)
+ const hadAward=!!g.award
  if(a.type==='audio'){
    const speaker=g.ps.find((q:any)=>!q.left&&q.id===id)
    const now=Date.now()
@@ -50,8 +52,11 @@ export async function handleRequest(req:Request,db:any){
    if(!owner||Date.now()-(owner.ping||0)>60000)g.host=id
  }
  if(expired||heartbeat||a.type!=='poll'){
+ const announce=comment&&g.banter&&!hadAward&&g.award
+ if(announce)g.award.pendingAI=true
  const result=await db.prepare("UPDATE rooms SET data=?,updated=?,rev=rev+1 WHERE code=? AND rev=?").bind(JSON.stringify(g),Date.now(),code,row.rev).run()
  if(!result.meta.changes)continue
+ if(announce&&comment)void comment(db,code,g).catch(()=>console.warn('Commentary update failed'))
  if(expired&&a.type!=='poll')continue
  }
  if(['react','voice','signal','chat','throw'].includes(a.type))return reply({ok:true})
