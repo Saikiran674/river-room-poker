@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { member, setToken } from './session'
 import { catalog } from './night/catalog.mjs'
 import { Identity } from './Club'
-import { UserRound, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import './account.css'
 
 export function useAccount() {
@@ -73,99 +73,132 @@ export function useAccount() {
   return { auth, data, set, panel, show, error, fail, ready }
 }
 
-function Login({ auth, close }) {
-  const [mode, switchTo] = useState('Email'),
-    [email, address] = useState(''),
-    [phone, number] = useState(''),
-    [password, change] = useState(''),
-    [code, enter] = useState(''),
-    [sent, wait] = useState(false),
-    [busy, set] = useState(false),
-    [err, fail] = useState('')
-  const client = auth.client.auth,
-    sms = mode === 'Phone',
-    pwd = mode === 'Password'
-  async function submit(e) {
-    e.preventDefault()
-    set(true)
+function Login({ auth, close, initial }) {
+  const [mode, setMode] = useState(initial)
+  const [email, address] = useState('')
+  const [password, change] = useState('')
+  const [repeat, confirm] = useState('')
+  const [code, enter] = useState('')
+  const [sent, wait] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, fail] = useState('')
+  const [notice, inform] = useState('')
+  const signup = mode === 'Sign up'
+  const reset = mode === 'Reset password'
+  const client = auth.client.auth
+  function open(next) {
+    setMode(next)
+    wait(false)
+    enter('')
+    change('')
+    confirm('')
     fail('')
+    inform('')
+  }
+  async function submit(e, resend = false) {
+    e.preventDefault()
+    if (busy) return
+    fail('')
+    inform('')
+    if (
+      !resend &&
+      ((signup && !sent) || (reset && sent)) &&
+      password !== repeat
+    ) {
+      fail('Passwords don’t match. Please enter the same password twice.')
+      return
+    }
+    setBusy(true)
+    const dest = email.trim()
+    const token = code.trim()
     try {
-      const dest = sms ? { phone: phone.trim() } : { email: email.trim() }
-      const result = pwd
-        ? await client.signInWithPassword({ ...dest, password })
-        : sent
-          ? await client.verifyOtp({
-              ...dest,
-              type: sms ? 'sms' : 'email',
-              token: code.trim(),
-            })
-          : await client.signInWithOtp({
-              ...dest,
-              options: {
-                shouldCreateUser: true,
-                emailRedirectTo: location.href.split('#')[0],
-              },
-            })
+      if (reset && sent && !resend) {
+        // Keep the recovery session separate until the password has been changed.
+        const { createClient } = await import('@supabase/supabase-js')
+        const temporary = createClient(auth.cfg.url, auth.cfg.key, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+            storageKey: 'chai-recovery',
+          },
+        }).auth
+        const verified = await temporary.verifyOtp({
+          email: dest,
+          token,
+          type: 'recovery',
+        })
+        if (verified.error) throw verified.error
+        try {
+          const updated = await temporary.updateUser({ password })
+          if (updated.error)
+            throw new Error(
+              updated.error.message + ' Request a new code to try again.',
+            )
+        } finally {
+          await temporary.signOut({ scope: 'local' }).catch(() => {})
+        }
+        open('Sign in')
+        inform('Password saved. Sign in with your new password.')
+        return
+      }
+      let result
+      if (reset) result = await client.resetPasswordForEmail(dest)
+      else if (!signup)
+        result = await client.signInWithPassword({ email: dest, password })
+      else if (resend)
+        result = await client.resend({ type: 'signup', email: dest })
+      else if (sent)
+        result = await client.verifyOtp({ email: dest, token, type: 'email' })
+      else result = await client.signUp({ email: dest, password })
       if (result.error) throw result.error
-      if (!pwd && !sent) wait(true)
-      else if (result.data.session) close()
-    } catch (e) {
-      fail(e.message)
+      if (result.data?.session) {
+        if (!signup) close()
+        return
+      }
+      if (signup && !sent && result.data?.user?.identities?.length === 0) {
+        fail('If you already have an account, sign in or use Forgot password.')
+        return
+      }
+      if (signup || reset) {
+        wait(true)
+        enter('')
+        if (signup) {
+          change('')
+          confirm('')
+        }
+        if (resend) inform('New code requested. Use the latest email.')
+      }
+    } catch (error) {
+      fail(
+        error.code === 'invalid_credentials'
+          ? 'Email or password is incorrect. If you joined using a code, choose Forgot password.'
+          : error.message,
+      )
     } finally {
-      set(false)
+      setBusy(false)
     }
   }
+  const newPassword = (signup && !sent) || (reset && sent)
   return (
     <>
       <small>CHIPS WITH CHAI</small>
-      <h2>Sign in or join</h2>
-      <p>Keep your avatar, friends and match history across devices.</p>
-      {auth.cfg.google && (
-        <button
-          onClick={async () => {
-            const { error } = await client.signInWithOAuth({
-              provider: 'google',
-              options: { redirectTo: location.href.split('#')[0] },
-            })
-            if (error) fail(error.message)
-          }}
-        >
-          Continue with Google
-        </button>
-      )}
-      <div className="acctTabs">
-        {['Email', 'Password', ...(auth.cfg.phone ? ['Phone'] : [])].map(
-          (x) => (
-            <button
-              key={x}
-              aria-pressed={mode === x}
-              onClick={() => {
-                switchTo(x)
-                wait(false)
-                enter('')
-                fail('')
-              }}
-            >
-              {x}
-            </button>
-          ),
-        )}
-      </div>
-      <form onSubmit={submit}>
-        {sms ? (
-          <label>
-            Mobile with country code
-            <input
-              type="tel"
-              required
-              pattern="[+][0-9]{7,15}"
-              value={phone}
-              placeholder="+1…"
-              onChange={(e) => number(e.target.value)}
-              readOnly={sent}
-            />
-          </label>
+      <h2>{sent && signup ? 'Check your email' : mode}</h2>
+      <p>
+        {sent ? (
+          <>
+            Enter the code sent to <strong>{email.trim()}</strong>.
+          </>
+        ) : signup ? (
+          'Create a player account to save your games and friends.'
+        ) : reset ? (
+          'We’ll email you a code to set or reset your password.'
         ) : (
+          'Welcome back. Pick up where you left off.'
+        )}
+      </p>
+      <form onSubmit={submit}>
+        {!sent && (
           <label>
             Email address
             <input
@@ -173,58 +206,103 @@ function Login({ auth, close }) {
               required
               autoComplete="email"
               value={email}
+              readOnly={busy}
               onChange={(e) => address(e.target.value)}
-              readOnly={sent}
-            />
-          </label>
-        )}
-        {pwd && (
-          <label>
-            Password
-            <input
-              required
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => change(e.target.value)}
             />
           </label>
         )}
         {sent && (
           <label>
-            Enter the code sent to {sms ? phone : email}
+            Verification code
             <input
+              key="code"
+              autoFocus
               required
               autoComplete="one-time-code"
               inputMode="numeric"
+              pattern="[0-9]+"
               value={code}
-              onChange={(e) => enter(e.target.value)}
+              readOnly={busy}
+              onChange={(e) => enter(e.target.value.trim())}
             />
           </label>
         )}
+        {(newPassword || mode === 'Sign in') && (
+          <label>
+            {reset ? 'New password' : 'Password'}
+            <input
+              required
+              type="password"
+              autoComplete={newPassword ? 'new-password' : 'current-password'}
+              minLength={newPassword ? 10 : undefined}
+              placeholder={newPassword ? 'At least 10 characters' : undefined}
+              value={password}
+              readOnly={busy}
+              onChange={(e) => change(e.target.value)}
+            />
+          </label>
+        )}
+        {newPassword && (
+          <label>
+            Confirm password
+            <input
+              required
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              value={repeat}
+              readOnly={busy}
+              onChange={(e) => confirm(e.target.value)}
+            />
+          </label>
+        )}
+        {err && <p role="alert">{err}</p>}
+        {notice && <p role="status">{notice}</p>}
         <button className="gold" disabled={busy}>
           {busy
             ? 'Please wait…'
-            : pwd
+            : mode === 'Sign in'
               ? 'Sign in'
-              : sent
-                ? 'Verify code'
-                : 'Send code'}
+              : !sent
+                ? 'Send code'
+                : signup
+                  ? 'Verify and create account'
+                  : 'Save password'}
         </button>
-        {pwd ? (
-          <button type="button" onClick={() => switchTo('Email')}>
-            Forgot password? Use an email code
+        <div className="authLinks">
+          {sent ? (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={(e) => submit(e, true)}
+              >
+                Resend code
+              </button>
+              <button type="button" disabled={busy} onClick={() => open(mode)}>
+                Change email
+              </button>
+            </>
+          ) : (
+            mode === 'Sign in' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => open('Reset password')}
+              >
+                Forgot password?
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => open(mode === 'Sign in' ? 'Sign up' : 'Sign in')}
+          >
+            {mode === 'Sign in' ? 'Sign up' : 'Back to sign in'}
           </button>
-        ) : sent ? (
-          <button type="button" onClick={() => wait(false)}>
-            Change address or resend
-          </button>
-        ) : (
-          <small>New here? Verify your code to create an account.</small>
-        )}
+        </div>
       </form>
-      {err && <p role="alert">{err}</p>}
-      <button onClick={close}>Continue as guest</button>
     </>
   )
 }
@@ -385,14 +463,25 @@ export function Account({ account, room, join }) {
         aria-label={me ? 'My account' : 'Sign in'}
         className="acctBtn"
         onClick={() => {
-          show(!me ? 'Profile' : room ? 'Friends' : 'Stats')
+          show(!me ? 'Sign in' : room ? 'Friends' : 'Stats')
           if (me) run('load')
         }}
       >
-        {me ? me.face : <UserRound />}
-        <span>{me ? me.handle : 'Sign in'}</span>
+        {me ? (
+          <>
+            {me.face}
+            <span>{me.handle}</span>
+          </>
+        ) : (
+          'Sign in'
+        )}
         {pending > 0 && <strong>{pending}</strong>}
       </button>
+      {!d && (
+        <button className="acctBtn signupBtn" onClick={() => show('Sign up')}>
+          Sign up
+        </button>
+      )}
       {panel && (
         <div className="overlay acctOverlay">
           <section
@@ -407,7 +496,11 @@ export function Account({ account, room, join }) {
               </button>
             )}
             {!d ? (
-              <Login auth={auth} close={close} />
+              <Login
+                auth={auth}
+                close={close}
+                initial={panel === 'Sign up' ? panel : 'Sign in'}
+              />
             ) : (
               <>
                 <h2>

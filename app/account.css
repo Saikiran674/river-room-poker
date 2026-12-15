@@ -88,3 +88,39 @@ body:has(.game) .acctOverlay {
     font-size: 18px;
   }
 }
+header nav .signupBtn {
+  background: #ffda91;
+  color: #062e26;
+}
+header nav .acctBtn {
+  white-space: nowrap;
+}
+.acct .authLinks {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.acct .authLinks button {
+  background: transparent;
+  border: 0;
+  color: #ffda91;
+  width: auto;
+  padding: 6px 2px;
+  font-size: 14px;
+}
+.acct [role='alert'] {
+  color: #ffc0a8;
+}
+@media (max-width: 395px) {
+  header:has(.signupBtn) .brand img {
+    display: none;
+  }
+  header:has(.signupBtn) {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  header:has(.signupBtn) .brand {
+    font-size: 16px;
+  }
+}
