@@ -12,7 +12,7 @@ export function saved() {
 export function useClub(g) {
   useEffect(() => {
     if (!g) return
-    const store = account.data?.me?{}:saved(),
+    const store = saved(),
       me = g.ps[g.me].name
     const group = {
       code: g.code,
@@ -141,7 +141,7 @@ export function Hub({ children, create, join, name,account }) {
           {Object.entries(catalog).map(([k, [title, icon, min, max]], i) => {
             const category = ['poker', 'rummy', 'teen'].includes(k)
               ? 1
-              : ['ludo', 'cricket'].includes(k)
+              : ['ludo', 'cricket', 'pool'].includes(k)
                 ? 2
                 : 3
             if (filter !== categories[0] && filter !== categories[category])

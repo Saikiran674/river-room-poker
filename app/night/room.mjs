@@ -1,3 +1,4 @@
+import { pool, poolStart } from './pool.mjs'
 import { catalog, valid } from './catalog.mjs'
 import { check, random } from './core.mjs'
 import { cricket, cricketStart, timeout } from './cricket/match.mjs'
@@ -128,6 +129,7 @@ export function night(g, p, a) {
     }
     ;(
       ({
+        pool: poolStart,
         ludo: ludoStart,
         cricket: cricketStart,
         rummy: rummyStart,
@@ -151,7 +153,7 @@ export function night(g, p, a) {
   check(i >= 0, 'Wait for the next round.')
   if (!['pick', 'guess', 'see', 'stroke'].includes(a.op))
     check(g.seq === a.seq, 'The game changed. Try again.')
-  ;(({ ludo, cricket, rummy, teen })[r.kind] || party)(r, i, a)
+  ;(({ pool, ludo, cricket, rummy, teen })[r.kind] || party)(r, i, a)
   if (r.done) settle(g, r)
 }
 export function settle(g, r) {
@@ -202,6 +204,7 @@ export function roundView(r, id) {
   const i = players.indexOf(id)
   return {
     ...safe,
+    ...(r.kind === "pool" && r.shot ? {elapsed: Date.now()-r.shot.at} : {}),
     i,
     submitted: picks?.[i] != null,
     top: pile?.at(-1),

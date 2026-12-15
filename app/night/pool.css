@@ -1,0 +1,341 @@
+.game.socialGame:has(.poolRoom) {
+  max-width: 1380px;
+  padding-bottom: 4px;
+}
+.poolRoom {
+  width: min(100%, max(540px, calc((100dvh - 330px) * 1.824)));
+  margin: 10px auto 0;
+  position: relative;
+}
+.poolScore,
+.poolInfo,
+.poolActions,
+.poolSeat,
+.poolTitle,
+.poolRack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.poolScore {
+  gap: 12px;
+  margin: 0 auto 10px;
+  max-width: 790px;
+}
+.poolSeat,
+.poolSeat:disabled {
+  flex: 1;
+  min-width: 0;
+  opacity: 1;
+  background: #031b1cba;
+  border: 1px solid #8cc4b450;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 5px 14px;
+  height: 66px;
+}
+.poolSeat:last-child {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.poolSeat.atCue {
+  border-color: #ffcf73;
+  box-shadow:
+    0 0 18px #efbe522b,
+    inset 0 0 20px #ffd78815;
+}
+.poolSeat > b,
+.poolTitle b {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #164b43;
+  font-size: 25px;
+  flex: none;
+}
+.poolSeat.atCue > b {
+  box-shadow: 0 0 0 2px #ffdb8b;
+}
+.poolSeat > span {
+  min-width: 0;
+}
+.poolSeat strong,
+.poolSeat small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.poolSeat strong {
+  font-size: 15px;
+  color: #fff6de;
+}
+.poolSeat small {
+  color: #b3d2cc;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.poolRack {
+  gap: 4px;
+  margin-top: 3px;
+}
+.poolRack i {
+  width: 13px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset -1px -2px 3px #0005,
+    0 0 0 1px #fff4;
+}
+.poolTitle {
+  gap: 9px;
+  font: italic bold 22px Georgia;
+}
+.poolTitle b {
+  background:
+    radial-gradient(circle, #fff9e1 0 34%, transparent 36%),
+    radial-gradient(at 35% 22%, #545765, #04060a 65%);
+  box-shadow: 0 4px 8px #0006;
+  color: #121520;
+  font: bold 17px Arial;
+}
+.poolCloth {
+  position: relative;
+}
+.poolCloth canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 996/546;
+  touch-action: none;
+  cursor: crosshair;
+  filter: drop-shadow(0 10px 8px #001510aa);
+  border-radius: 5% / 9%;
+}
+.poolCloth canvas.vertical {
+  aspect-ratio: 546/996;
+  border-radius: 9% / 5%;
+}
+.poolPanel {
+  margin: 8px auto 0;
+  padding: 4px 12px 11px;
+  border-radius: 18px;
+  border: 1px solid #9ec3a635;
+  background: #041e1bea;
+  max-width: 850px;
+}
+.poolInfo {
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 14px;
+  min-height: 34px;
+  margin-bottom: 3px;
+}
+.poolInfo button {
+  padding: 2px 0;
+  min-height: 30px;
+  background: none;
+  border: 0;
+  font-size: 12px;
+  gap: 4px;
+  color: #c4d9d4;
+}
+.poolInfo button svg {
+  width: 16px;
+}
+.poolPanel > .gold {
+  margin: auto;
+  min-width: 180px;
+}
+.poolActions {
+  gap: 7px;
+}
+.poolActions button,
+.poolPanel > .gold {
+  min-height: 42px;
+  padding: 8px 12px;
+}
+.poolActions .gold {
+  width: 25%;
+}
+.poolActions label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  margin: 0 8px;
+  font-size: 14px;
+}
+.poolActions output {
+  color: #ffd277;
+  min-width: 39px;
+  font-weight: bold;
+}
+.poolActions input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  border: none;
+  min-height: 34px;
+  margin: 0;
+}
+.poolActions input::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #5ed6bc, #ffc658 66%, #f36b55);
+  height: 9px;
+  border-radius: 9px;
+}
+.poolActions input::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 23px;
+  background: ivory;
+  border-radius: 5px;
+  margin-top: -7px;
+  box-shadow: 0 1px 4px black;
+}
+.poolActions input::-moz-range-track {
+  background: linear-gradient(90deg, #5ed6bc, #ffc658, #f36b55);
+  height: 9px;
+  border-radius: 9px;
+}
+.poolWin {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(88%, 440px);
+  height: fit-content;
+  max-height: 95%;
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid #ffcf73;
+  border-radius: 20px;
+  background: linear-gradient(150deg, #113f35, #041715);
+  box-shadow: 0 12px 45px #0009;
+  overflow-wrap: anywhere;
+}
+.poolWin h2 {
+  font: bold 32px Georgia;
+  margin: 12px 0;
+}
+.poolWin p {
+  margin: 9px auto;
+}
+.poolWin small {
+  letter-spacing: 3px;
+  color: #ffdc90;
+}
+@media (max-width: 760px) {
+  .poolTitle span,
+  .poolActions .gold svg {
+    display: none;
+  }
+  .poolScore {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .poolSeat,
+  .poolSeat:disabled {
+    gap: 6px;
+    padding: 4px 7px;
+    height: 58px;
+  }
+  .poolSeat > b,
+  .poolTitle b {
+    width: 28px;
+    height: 28px;
+    font-size: 18px;
+  }
+  .poolSeat strong {
+    font-size: 13px;
+  }
+  .poolRack {
+    gap: 2px;
+  }
+  .poolRack i {
+    width: 10px;
+  }
+  .poolActions {
+    gap: 4px;
+  }
+  .poolActions button {
+    padding: 5px;
+    min-width: 32px;
+    font-size: 13px;
+  }
+  .poolActions label {
+    flex-wrap: wrap;
+    gap: 0;
+    justify-content: space-between;
+    font-size: 12px;
+    margin: 0 3px;
+  }
+  .poolActions input {
+    flex: 0 0 100%;
+    min-height: 28px;
+  }
+  .poolInfo {
+    font-size: 12px;
+  }
+  .poolPanel {
+    padding: 3px 7px 8px;
+  }
+}
+@media (max-width: 649px) and (orientation: portrait) {
+  .poolRoom {
+    width: 100%;
+    margin-top: 5px;
+  }
+  .poolCloth {
+    width: min(100%, max(190px, calc((100dvh - 284px) * 0.548)));
+    margin: auto;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .poolRoom {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 34%;
+    gap: 6px;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .poolCloth {
+    grid-area: 1/1/3/2;
+    width: min(100%, max(350px, calc((100dvh - 112px) * 1.824)));
+    margin: auto;
+  }
+  .poolTitle,
+  .poolSeat > b,
+  .poolActions .gold svg {
+    display: none;
+  }
+  .poolScore,
+  .poolPanel {
+    margin: 0;
+    width: 100%;
+  }
+  .poolActions {
+    flex-wrap: wrap;
+  }
+  .poolActions label {
+    flex: 1 0 90%;
+    order: -1;
+  }
+  .poolActions .gold {
+    flex: 1;
+  }
+  .poolInfo {
+    flex-wrap: wrap;
+  }
+  .poolInfo strong {
+    order: -1;
+    width: 100%;
+  }
+}

@@ -1,4 +1,11 @@
 export const catalog = {
+  pool: [
+    '8-Ball Pool',
+    '🎱',
+    2,
+    2,
+    'Aim on the felt, set power and shoot. Pocket a ball or drive four balls to rails on the break. The 8 is spotted on the break. First legal pot after the break sets your group. Hit your group first, then pocket a ball or reach a rail. Fouls give ball in hand. Clear your group, tap a pocket and sink the 8 there to win. An early 8, wrong pocket or foul on a sunk 8 loses.',
+  ],
   ludo: [
     'Ludo',
     '🎲',

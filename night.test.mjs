@@ -239,3 +239,83 @@ assert.deepEqual(match.winners, [])
 console.log(
   'Cricket physics, sixes, fours, catches, leaves, timeout, chase and tie passed',
 )
+
+// Eight-ball. Test the shared room API as well as individual shot rulings.
+{
+  const { simulate, score, free, pool } = await import('./app/night/pool.mjs')
+  const table = start('pool', 3)
+  const game = table.round
+  const shot = { power: 98, angle: 0 }
+  assert.equal(game.balls.length, 16)
+  assert.equal(game.balls[8].x, 723.6)
+  assert.equal(view(table, '2').round.i, -1)
+  for (const i of [1, 2]) assert.throws(() => run(table, i, 'shoot', shot))
+  for (const power of [NaN, null, 0, 110, '10'])
+    assert.throws(() => run(table, 0, 'shoot', { ...shot, power }))
+  const frames = []
+  const sim = simulate(game.balls, 0, 98, frames)
+  assert(frames.length > 60 && sim.first && sim.rails.size > 0)
+  run(table, 0, 'shoot', shot)
+  assert.deepEqual(game.balls, sim.balls)
+  assert.throws(() =>
+    pool(game, game.turn, { op: 'shoot', value: shot }, game.shot.at + 1),
+  )
+  assert.deepEqual(view(table, '1').round.balls, game.balls)
+  assert(!free(game.balls, 0, 0))
+  const make = () => ({
+    turn: 0,
+    count: 1,
+    sides: ['', ''],
+    balls: [
+      { n: 0, x: 150, y: 225 },
+      { n: 1, x: 300, y: 225 },
+      ...Array(6).fill(null),
+      { n: 8, x: 450, y: 225 },
+      { n: 9, x: 600, y: 225 },
+      ...Array(6).fill(null),
+    ],
+  })
+  const rule = (r, first, ns, call = 2, rails = []) => {
+    score(
+      r,
+      0,
+      {
+        balls: r.balls.map((b) => (b && !ns.includes(b.n) ? b : null)),
+        first,
+        sunk: ns.map((n) => ({ n, hole: 2 })),
+        rails: new Set(rails),
+      },
+      call,
+    )
+    return r
+  }
+  const assigned = rule(make(), 1, [1])
+  assert.deepEqual(assigned.sides, ['Solids', 'Stripes'])
+  assert.equal(assigned.turn, 0)
+  assert.throws(() => pool(assigned, 0, { op: 'shoot', value: shot }))
+  assert.deepEqual(rule(structuredClone(assigned), 8, [8], 3).winners, [1])
+  assert.deepEqual(rule(structuredClone(assigned), 8, [8, 0]).winners, [1])
+  assert.deepEqual(rule(assigned, 8, [8]).winners, [0])
+  assert.deepEqual(rule(make(), 8, [8]).winners, [1])
+  assert(rule({ ...make(), count: 0 }, 1, [8]).balls[8])
+  assert(rule(make(), 1, []).hand)
+  assert(!rule(make(), 1, [], 2, [0]).hand)
+  assert(rule({ ...make(), sides: ['Solids', 'Stripes'] }, 9, [9]).hand)
+  const scratch = rule(make(), 1, [0])
+  assert(scratch.hand && scratch.turn === 1 && scratch.balls[0])
+  assert.throws(() =>
+    pool(scratch, 1, { op: 'shoot', value: { ...shot, x: 300, y: 225 } }),
+  )
+  const win = start('pool')
+  Object.assign(win.round, make(), { sides: ['Solids', 'Stripes'] })
+  win.round.balls[1] = null
+  win.round.balls[0] = { n: 0, x: 450, y: 300 }
+  run(win, 0, 'shoot', { angle: -Math.PI / 2, power: 30, call: 1 })
+  assert.deepEqual(win.round.winners, [0])
+  assert.deepEqual(win.matches[0].winners, ['Seat0'])
+  run(win, 0, 'start')
+  assert.equal(win.round.turn, 1)
+  console.log(
+    '8-ball break, physics, fouls, pocket calls, spectators, results and rematch passed',
+  )
+}
