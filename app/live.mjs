@@ -14,7 +14,7 @@ export function seatBots(g) {
   for (let j = 0; j < Math.max(1, catalog[g.mode][2] - 1); j++) {
     const name =
       names[j] +
-      (g.ps[0].name.toLowerCase() === names[j].toLowerCase() ? ' Bot' : '')
+      (g.ps[0].name.toLowerCase() === names[j].toLowerCase() ? ' ☕' : '')
     move(g, 'bot:' + j, {
       type: 'join',
       name,
@@ -25,8 +25,41 @@ export function seatBots(g) {
   }
 }
 export function prepareSolo(g, a) {
+  if (g.lastPlay?.hand !== g.hand) delete g.lastPlay
+  const r = g.round
+  const pokerTurn = g.ps[g.turn]?.bot
+  const timedTurn =
+    r &&
+    !r.done &&
+    r.players[r.turn]?.startsWith('bot:') &&
+    !['draw', 'act', 'racing', 'tambola'].includes(r.kind) &&
+    !(r.kind === 'cricket' && r.phase === 'bat') &&
+    !(r.kind === 'lie' && r.options)
+  // Store one deadline per decision. Polls, chat and reconnects don't reroll it.
+  if (g.paused || (!pokerTurn && !timedTurn)) delete g.think
+  else if (g.think?.seq !== g.seq) {
+    const now = Date.now()
+    const start = pokerTurn
+      ? now
+      : Math.max(now, r.readyAt || 0, r.shot ? r.shot.at + r.shot.duration : 0)
+    const delay = pokerTurn
+      ? 2900 +
+        random(1801) +
+        (a.type === 'deal' ? 1800 : 0) +
+        (g.price > g.ps[g.turn].bet ? 650 : 0)
+      : r.kind === 'rummy' && r.drawn
+        ? 1450 + random(901)
+        : 1950 + random(1401)
+    g.think = { seq: g.seq, until: start + delay }
+  }
   if (g.award && g.turn < 0) for (const p of g.ps) if (p.bot) p.ready = true
-  if (a.type === 'night' && a.op === 'start' && g.round && !g.round.practiceClue) clues(g.round)
+  if (
+    a.type === 'night' &&
+    a.op === 'start' &&
+    g.round &&
+    !g.round.practiceClue
+  )
+    clues(g.round)
 }
 function poker(g, p) {
   const [a, b] = p.cards.map((c) => ranks.indexOf(c[0]))
@@ -275,9 +308,32 @@ function action(r, i) {
 }
 export function playBot(g) {
   if (!g.solo || g.paused || g.ps[0]?.bot || g.ps[0]?.left) return false
+  if (g.think?.seq === g.seq && Date.now() < g.think.until) return false
   const p = g.ps[g.turn]
   if (p?.bot) {
-    move(g, p.id, { ...poker(g, p), seq: g.seq })
+    const decision = poker(g, p)
+    const street = { 0: 'Pre-flop', 3: 'Flop', 4: 'Turn', 5: 'River' }[
+      g.board.length
+    ]
+    const paid = Math.min(p.stack, (decision.n ?? g.price) - p.bet)
+    const action =
+      decision.type === 'fold'
+        ? 'Folded'
+        : decision.type === 'raise'
+          ? 'Raised to ' + decision.n
+          : paid
+            ? 'Matched ' + paid
+            : 'Checked'
+    g.lastPlay = {
+      hand: g.hand,
+      seq: g.seq,
+      street,
+      name: p.name,
+      action:
+        action +
+        (decision.type !== 'fold' && paid === p.stack ? ' · All in' : ''),
+    }
+    move(g, p.id, { ...decision, seq: g.seq })
     return true
   }
   const r = g.round
@@ -293,6 +349,25 @@ export function playBot(g) {
       phaseNo: r.phaseNo,
       ...a,
     })
+    if (!r.done && r.kind === 'rummy') {
+      const face = (c) =>
+        c === 'X'
+          ? 'Joker'
+          : (c[0] === 'T' ? '10' : c[0]) + '♠♥♦♣'['shdc'.indexOf(c[1])]
+      r.message =
+        r.names[i] +
+        (a.op === 'stock'
+          ? ' drew from the deck.'
+          : a.op === 'open'
+            ? ' picked up ' + face(r.pickup)
+            : ' discarded ' + face(r.pile.at(-1)))
+    }
+    if (!r.done && r.kind === 'teen' && ['play', 'double'].includes(a.op))
+      r.message =
+        r.names[i] +
+        (a.op === 'double' ? ' doubled to ' : ' played ') +
+        r.stake +
+        ' chips.'
     if (a.answer) r.message = r.names[i] + ' · ' + a.answer
     return true
   }

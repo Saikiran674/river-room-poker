@@ -581,7 +581,11 @@ export default function Arcade(props) {
                 <>
                   {r.turn >= 0 && (
                     <strong>
-                      {own ? 'Your turn' : names[r.turn] + ' to play'} ·{' '}
+                      {own
+                        ? 'Your turn'
+                        : names[r.turn] +
+                          (g.thinking ? ' is thinking…' : ' to play')}{' '}
+                      ·{' '}
                     </strong>
                   )}
                   {r.message}

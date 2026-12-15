@@ -427,7 +427,10 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
             ) : (
               r.turn >= 0 && (
                 <strong>
-                  {r.i === r.turn ? 'Your turn' : r.names[r.turn] + ' to play'}{' '}
+                  {r.i === r.turn
+                    ? 'Your turn'
+                    : r.names[r.turn] +
+                      (g.thinking ? ' is thinking…' : ' to play')}{' '}
                   ·{' '}
                 </strong>
               )

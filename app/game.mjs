@@ -213,11 +213,11 @@ function canSkip(g){
 export function view(g,id){
  let me=g.ps.findIndex(p=>p.id===id&&!p.left)
  check(me>=0,'Join this table to play.')
- let {quipMemory,quip,accountResult,pinHash,round,deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
+ let {think,quipMemory,quip,accountResult,pinHash,round,deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
  const hostSeat=ps.findIndex(q=>q.id===host&&!q.left)
  const mine=ps[me].voice?.session
  const now=Date.now()
- return {...data,round:roundView(round,id),hostSeat:hostSeat<0?ps.findIndex(q=>!q.left):hostSeat,signals:mine?(signals||[]).filter(s=>s.to===mine&&s.at>now-25000):[],...privateLoans(g,id),me,canSkip:g.turn<0&&g.hand>0&&canSkip(g),limits:limits(g,ps[me]),ps:ps.map(({id,seen,notice,...p},i)=>({...p,offline:idle({...p}),voice:p.voice?.at>now-18000&&!p.left?p.voice:undefined,toss:p.toss?.at>now-4500?p.toss:undefined,
+ return {...data,thinking:!!think,round:roundView(round,id),hostSeat:hostSeat<0?ps.findIndex(q=>!q.left):hostSeat,signals:mine?(signals||[]).filter(s=>s.to===mine&&s.at>now-25000):[],...privateLoans(g,id),me,canSkip:g.turn<0&&g.hand>0&&canSkip(g),limits:limits(g,ps[me]),ps:ps.map(({id,seen,notice,...p},i)=>({...p,offline:idle({...p}),voice:p.voice?.at>now-18000&&!p.left?p.voice:undefined,toss:p.toss?.at>now-4500?p.toss:undefined,
  borrowed:(loans||[]).filter(d=>d.to===id).reduce((n,d)=>n+d.amount,0),
  lent:(loans||[]).filter(d=>d.from===id).reduce((n,d)=>n+d.amount,0),notice:i===me?notice:undefined,reaction:p.reaction?.at>Date.now()-5500&&!p.left?p.reaction:undefined,cards:i===me||g.turn<0&&g.show&&live(p)?p.cards:p.cards.map(()=>'?')}))}
 }

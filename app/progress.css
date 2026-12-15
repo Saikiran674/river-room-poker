@@ -192,3 +192,102 @@
     display: none;
   }
 }
+
+/* Keep the last decision visible even as a new street resets bets. */
+.seatMove {
+  position: absolute;
+  left: calc(100% + 13px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(154px, calc(50vw - 92px));
+  pointer-events: none;
+  display: grid;
+  gap: 4px;
+  line-height: 1.25;
+}
+.seatMove:empty {
+  display: none;
+}
+.considering,
+.lastMove {
+  background: #052521f5;
+  color: #ffda8a;
+  border: 1px solid #c9a56699;
+  border-radius: 12px;
+  padding: 6px 5px;
+  font-size: 14px;
+  box-shadow: 0 4px 12px #00160e55;
+}
+.considering {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.considering i {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.lastMove {
+  color: #effff7;
+  border-color: #80dabc99;
+}
+.lastMove small {
+  display: block;
+  color: #87dfc4;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.closingMove {
+  color: #ffdb90;
+  font-weight: 700;
+  padding: 4px;
+}
+@media (max-width: 460px) {
+  .seatMove {
+    left: calc(100% + 6px);
+    width: calc(50vw - 68px);
+  }
+  .considering,
+  .lastMove {
+    font-size: 12px;
+    padding: 4px 1px;
+  }
+  .lastMove small {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .considering i {
+    animation: thinkBounce 1.05s infinite ease-in-out;
+  }
+  .considering i:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .considering i:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  .lastMove {
+    animation: actionArrive 0.6s ease-out;
+  }
+}
+@keyframes thinkBounce {
+  0%,
+  60%,
+  100% {
+    opacity: 0.38;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes actionArrive {
+  from {
+    background: #288269;
+    transform: translateX(-7px);
+  }
+}

@@ -34,6 +34,7 @@ for (const mode of Object.keys(catalog)) {
   const start = { type: 'night', op: 'start', seq: g.seq }
   move(g, user, start)
   prepareSolo(g, start)
+  if (g.think) g.think.until = 0
   const r = g.round
   if (mode === 'tambola') {
     for (let n = 0; n < 90 && !r.done; n++) {
@@ -95,8 +96,33 @@ let state = await api({ type: 'deal', code, seq: 0 })
 assert(!state.liveBanter && !state.quip)
 state = await api({ type: 'call', code, seq: state.seq })
 assert.equal(state.turn, 1)
-const poll = await api({ type: 'poll', code })
-assert(poll.seq > state.seq)
+assert(state.thinking && !state.think)
+const now = Date.now
+try {
+  let time = now()
+  Date.now = () => time
+  for (let j = 0; j < 4; j++) {
+    const early = await api({ type: 'poll', code })
+    assert.equal(early.seq, state.seq)
+    assert(early.thinking)
+    time += 550
+  }
+  time += 3500
+  const poll = await api({ type: 'poll', code })
+  assert(poll.seq > state.seq)
+  assert.equal(poll.lastPlay.street, 'Pre-flop')
+  assert.match(poll.lastPlay.action, /Checked|Raised to/)
+  if (poll.thinking) {
+    const same = await api({ type: 'poll', code })
+    assert.deepEqual(same.lastPlay, poll.lastPlay)
+    time += 5500
+    const flop = await api({ type: 'poll', code })
+    assert.equal(flop.lastPlay.street, 'Flop')
+    assert(!flop.thinking)
+  }
+} finally {
+  Date.now = now
+}
 console.log(
   'Practice seats and game actions passed across the catalog, including private access and polling.',
 )

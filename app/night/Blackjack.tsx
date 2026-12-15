@@ -362,7 +362,7 @@ export default function Blackjack({
               {mine
                 ? 'Your turn' +
                   (r.lanes[i].length > 1 ? ' · Hand ' + (r.index + 1) : '')
-                : names[r.turn] + ' to play'}
+                : names[r.turn] + (g.thinking ? ' is thinking…' : ' to play')}
             </strong>
             {mine ? (
               choices(r, i).map((op) => {

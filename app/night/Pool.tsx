@@ -307,7 +307,9 @@ export default function Pool({
   const message =
     err ||
     (lobby
-      ? 'Invite a friend to play'
+      ? g.solo
+        ? 'Chintu is ready'
+        : 'Invite a friend to play'
       : rolling
         ? 'Balls in motion'
         : result
@@ -325,7 +327,7 @@ export default function Pool({
                   : 'Your turn · ' + r.message
             : (r.i < 0 ? 'Watching · ' : '') +
               names[turn] +
-              ' to shoot · ' +
+              (g.thinking ? ' is lining up a shot · ' : ' to shoot · ') +
               r.message)
   return (
     <section className="poolRoom">
