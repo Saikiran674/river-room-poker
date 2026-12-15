@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
+const Cricket = lazy(() => import('./cricket/Cricket'))
 import { catalog } from './catalog.mjs'
 import { Ludo, Sketch } from './Board'
 import Loans from '../Loans'
@@ -152,39 +153,6 @@ function Actions({ r, act, Card }) {
     ))
   if (r.kind === 'ludo') return <Ludo r={r} act={act} />
   if (['teen', 'rummy'].includes(r.kind)) return <Hand {...{ r, act, Card }} />
-  if (r.kind === 'cricket')
-    return (
-      <>
-        <div className="rowN">
-          {r.names.map((name, j) => (
-            <div className="scoreN" key={name}>
-              {name} {r.bat === j ? '🏏' : ''}
-              <h2>{r.runs[j]}</h2>
-              {r.balls[j]} / 12 balls
-            </div>
-          ))}
-        </div>
-        {r.innings === 2 && <p>Target · {r.runs[1 - r.bat] + 1}</p>}
-        {play && (
-          <div className="rowN">
-            {r.bat === undefined ? (
-              own && buttons(['bat', 'bowl'])
-            ) : r.submitted ? (
-              'Locked in · waiting for opponent'
-            ) : (
-              <>
-                <strong>{r.bat === r.i ? 'Bat' : 'Bowl'}</strong>
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <button key={n} onClick={() => act('pick', n)}>
-                    {n}
-                  </button>
-                ))}
-              </>
-            )}
-          </div>
-        )}
-      </>
-    )
   if (['draw', 'act'].includes(r.kind))
     return (
       <>
@@ -300,7 +268,10 @@ function Actions({ r, act, Card }) {
     </>
   )
 }
-export function Night({ g, act, Card, busy, err, aim, send }) {
+export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
+  const [overs, format] = useState(2),
+    [lives, wickets] = useState(2)
+  const cricket = g.mode === 'cricket'
   const r = g.round,
     host = g.hostSeat === g.me,
     [title, icon, min, max, help] = catalog[g.mode]
@@ -315,7 +286,7 @@ export function Night({ g, act, Card, busy, err, aim, send }) {
     .slice(0, max)
   const c = r?.commentary
   return (
-    <section className="nightN">
+    <section className={cricket && r ? 'nightN matchN' : 'nightN'}>
       <small>
         {g.title || 'GAME NIGHT'} · {min}
         {min !== max ? ' – ' + max : ''} PLAYERS
@@ -394,16 +365,42 @@ export function Night({ g, act, Card, busy, err, aim, send }) {
             )}
             {r.message}
           </div>
-          <Actions key={r.id} {...{ r, act, Card }} />
+          {cricket ? (
+            <Suspense fallback={<p>Opening stadium…</p>}>
+              <Cricket key={r.id} {...{ r, act, soundOn }} />
+            </Suspense>
+          ) : (
+            <Actions key={r.id} {...{ r, act, Card }} />
+          )}
         </>
       )}
       <div className="rowN">
+        {cricket && host && (!r || r.done) && (
+          <>
+            <label>
+              Overs{' '}
+              <select value={overs} onChange={(e) => format(+e.target.value)}>
+                {[1, 2, 5].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Wickets{' '}
+              <select value={lives} onChange={(e) => wickets(+e.target.value)}>
+                {[1, 2, 3, 5].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         {!r || r.done ? (
           host ? (
             <button
               className="gold"
               disabled={busy || active.length < min || !!g.proposal}
-              onClick={() => act('start')}
+              onClick={() => act('start', undefined, { overs, lives })}
             >
               {active.length < min
                 ? 'Waiting for ' + (min - active.length) + ' more'

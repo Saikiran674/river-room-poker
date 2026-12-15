@@ -1,6 +1,7 @@
 import { catalog, valid } from './catalog.mjs'
 import { check, random } from './core.mjs'
-import { cricket, ludo, cricketStart, ludoStart } from './board.mjs'
+import { cricket, cricketStart, timeout } from './cricket/match.mjs'
+import { ludo, ludoStart } from './board.mjs'
 import { rummy, teen, rummyStart, teenStart } from './cards.mjs'
 import { party, partyStart } from './party.mjs'
 import { idle } from '../social.mjs'
@@ -130,6 +131,10 @@ export function night(g, p, a) {
         teen: teenStart,
       })[g.mode] || partyStart
     )(round)
+    if (g.mode === 'cricket') {
+      round.overs = [1, 2, 5].includes(a.overs) ? a.overs : 2
+      round.lives = [1, 2, 3, 5].includes(a.lives) ? a.lives : 2
+    }
     delete round.previous
     return
   }
@@ -230,4 +235,11 @@ export function depart(g, p) {
     teen(r, i, { op: 'pack' }, true)
     if (r.done) settle(g, r)
   }
+}
+
+export function advanceClock(g) {
+  if (!timeout(g.round)) return false
+  if (g.round.done) settle(g, g.round)
+  g.seq++
+  return true
 }

@@ -9,7 +9,7 @@ The host selects Games between rounds and proposes a switch. A majority of onlin
 - Ludo supports two to four players. Six starts a pawn. Stars and starts are safe. Capturing or finishing earns another roll. No blockades.
 - Indian Rummy supports two to six players with two decks, printed jokers and cut-rank wild cards. First valid declaration wins. Runs must include a natural card. There is no points penalty for a failed declaration.
 - Teen Patti supports two to ten players. House rules allow blind or seen play, doubling, packing and a two-player show. No sideshows. Highest sequence is AKQ, then A23. A zero balance, 40 plays or a pot of 100 boots triggers showdown.
-- Hand Cricket uses one wicket or twelve balls per side. Pick independently. A tie ends the match.
+- Cricket uses a WebGL 2 stadium and two human players. Select overs and wickets before starting. Aim the delivery on the pitch pad and set pace and spin. The batter chooses direction and drive or loft, then taps the field or presses Space as the ball reaches the gold line. The server computes runs, catches and wickets, with automated fielding and running. Swing timing is measured on the client for latency tolerance and is intended for casual games.
 - Texas Hold’em keeps the original blind, timer and lending rules.
 - Mafia starts at five players. Night actions and day votes are private. Ties eliminate nobody. Silence at night and after elimination is by agreement.
 - Draw & Guess sends strokes when lifted. Dumb Charades uses optional camera. Filmi Trivia, Two Truths & a Lie, Truth or Dare and Most Likely To run one prompt per round.

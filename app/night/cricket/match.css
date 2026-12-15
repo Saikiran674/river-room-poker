@@ -1,0 +1,227 @@
+.nightN.matchN {
+  padding: 6px 0;
+  width: min(100%, 1050px);
+}
+.matchN > .rowN,
+.matchN > .statusN,
+.matchN > h2 {
+  margin: 5px auto;
+}
+.matchN > .rowN button:not(.gold) {
+  padding: 4px 9px;
+  min-height: 26px;
+}
+.matchN > .statusN {
+  padding: 5px;
+  font-size: 14px;
+}
+.matchN > details,
+.matchN > h2 {
+  display: inline-block;
+  font-size: 16px;
+  margin: 4px 10px;
+  vertical-align: middle;
+}
+.matchN > small {
+  display: none;
+}
+.cric {
+  overflow: hidden;
+  border: 1px solid #e5c17566;
+  border-radius: 16px;
+  background: #071f26;
+  padding: 0 0 10px;
+  box-shadow: 0 14px 32px #041e2170;
+}
+.cric .scoreboard,
+.pitchControls,
+.segments,
+.feed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cric .scoreboard {
+  background: #101f32;
+  font-size: 14px;
+}
+.scoreboard > div {
+  flex: 1;
+  padding: 9px 6px;
+  background: #193755;
+  border-left: 5px solid #27a5ff;
+}
+.scoreboard > div:nth-child(2) {
+  border-color: #ff6e42;
+}
+.scoreboard .striking {
+  background: #225178;
+}
+.scoreboard strong {
+  font-size: 19px;
+  margin: 0 8px;
+}
+.scoreboard > span {
+  margin-right: 16px;
+  color: #fbd692;
+  font-weight: bold;
+}
+.cric .arena {
+  position: relative;
+  height: clamp(270px, calc(100dvh - 416px), 560px);
+  max-height: 58vw;
+  touch-action: none;
+  user-select: none;
+}
+.scene,
+.scene canvas {
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+.cric .arena > p,
+.callout,
+.feed,
+.delivery,
+.timing {
+  position: absolute;
+  pointer-events: none;
+}
+.feed,
+.delivery {
+  top: 12px;
+  color: white;
+  font-size: 13px;
+  font-weight: bold;
+}
+.feed {
+  left: 14px;
+  gap: 4px;
+}
+.delivery {
+  right: 12px;
+  background: #041831d9;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+.feed span {
+  display: grid;
+  place-content: center;
+  background: #142d44;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+}
+.feed .hit4,
+.feed .hit6 {
+  background: #147750;
+}
+.feed .hitW {
+  background: #cb3842;
+}
+.callout {
+  right: 6%;
+  top: 18%;
+  font: italic bold clamp(22px, 3.4vw, 48px) Georgia;
+  color: #fff9ce;
+  text-shadow: 0 3px 6px #092d38;
+}
+.callout small {
+  display: block;
+  font: 700 15px Arial;
+}
+.timing {
+  left: 16%;
+  bottom: 14px;
+  width: 68%;
+  height: 14px;
+  background: linear-gradient(
+    to right,
+    #051b34ce 79%,
+    #ffca54 79% 96%,
+    #051b34ce 96%
+  );
+  border: 2px solid white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.timing div {
+  height: 100%;
+  background: #3ce5da;
+  box-shadow: 3px 0 white;
+}
+.pitchControls {
+  gap: clamp(10px, 2vw, 30px);
+  padding: 8px 4px;
+  font-weight: bold;
+  font-size: 14px;
+  min-height: 78px;
+}
+.pitchControls input {
+  display: block;
+  min-height: 24px;
+  padding: 0;
+  accent-color: #ffcb6a;
+  width: clamp(100px, 16vw, 200px);
+}
+.cric small {
+  font-size: 12px;
+  color: #ccdbdf;
+}
+.segments {
+  gap: 2px;
+  margin-top: 4px;
+}
+.segments button {
+  border-radius: 7px;
+  font-size: 13px;
+  padding: 7px 9px;
+  min-height: 35px;
+}
+.segments button[aria-pressed='true'] {
+  background: #167566;
+}
+.cric .pitchPad {
+  display: block;
+  margin: 4px auto 0;
+  position: relative;
+  width: 106px;
+  height: 58px;
+  background: linear-gradient(
+    90deg,
+    #99693b 48%,
+    #fff4c88c 49% 51%,
+    #99693b 52%
+  );
+  border-radius: 4px;
+  touch-action: none;
+}
+.pitchPad span {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 3px solid #50ffe4;
+  transform: translate(-50%, -50%);
+}
+@media (max-width: 640px) {
+  .cric .arena {
+    max-height: none;
+    height: 280px;
+  }
+  .scoreboard > span {
+    width: 100%;
+    padding-bottom: 6px;
+  }
+  .scoreboard small {
+    display: block;
+  }
+  .matchN .cric .pitchControls {
+    gap: 10px;
+  }
+  .cric .swing {
+    width: 90%;
+  }
+}

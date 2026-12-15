@@ -1,3 +1,10 @@
+import {
+  outcome,
+  delivery,
+  timeout,
+  cricket,
+  position,
+} from './app/night/cricket/match.mjs'
 import assert from 'node:assert/strict'
 import { room, move, view } from './app/game.mjs'
 import { compare, declare } from './app/night/cards.mjs'
@@ -36,13 +43,38 @@ for (let i = 1; i < 3; i++) run(g, i, 'vote', true, { key: g.proposal.key })
 run(g, 0, 'start')
 const r = g.round
 run(g, r.turn, 'bat')
-run(g, r.bat, 'pick', 5)
-assert.equal(view(g, String(1 - r.bat)).round.picks, undefined)
-assert.throws(() => run(g, r.bat, 'pick', 3))
-run(g, 1 - r.bat, 'pick', 5)
-run(g, 0, 'pick', 6)
-run(g, 1, 'pick', 3)
+const bowl = { line: 0, length: 1, pace: 140, spin: 0 }
+r.lives = 1
+const first = r.bat
+assert.throws(() => run(g, first, 'deliver', bowl))
+assert.throws(() => run(g, 1 - first, 'deliver', { ...bowl, pace: 180 }))
+run(g, 1 - first, 'deliver', bowl)
+assert.throws(() =>
+  run(g, first, 'swing', { time: r.flight.contact, aim: 12, loft: true }),
+)
+assert.equal(timeout(r, r.flight.at + 3000), false)
+assert(timeout(r, r.flight.at + 7600))
+assert.equal(r.wickets[first], 1)
+assert.equal(r.bat, 1 - first)
+r.last.at = Date.now() - 2500
+run(g, first, 'deliver', bowl)
+r.flight.at -= 3000
+run(g, r.bat, 'swing', { time: r.flight.contact, aim: 10, loft: true })
+assert.equal(r.runs[r.bat], 6)
 assert(r.done && r.winners[0] === r.bat)
+const straight = delivery(0, 4, 120, 0),
+  spin = delivery(0, 4, 120, 1)
+assert(
+  position(straight, straight.contact)[0] < position(spin, spin.contact)[0],
+)
+assert.equal(
+  outcome(straight, { time: straight.contact, aim: 12, loft: false }).runs,
+  4,
+)
+assert.equal(
+  outcome(straight, { time: straight.contact - 370, aim: 0, loft: false }).runs,
+  0,
+)
 assert.equal(g.matches.length, 2)
 const cards = 'As 2s 3s 4d 5d 6d 7d Jh Js Jd 9c 9d X'.split(' ')
 assert(declare(cards, 'K'))
@@ -166,4 +198,44 @@ assert(
 )
 console.log(
   'Game night engines, voting, private state, passwords, chips and mocked commentary passed',
+)
+assert.equal(
+  outcome(straight, { time: straight.contact + 100, aim: -10.5, loft: true })
+    .label,
+  'Caught!',
+)
+// Two full overs of deliberate leaves outside the stumps, then a tied match.
+const match = {
+  kind: 'cricket',
+  names: ['One', 'Two'],
+  phase: 'toss',
+  turn: 0,
+  delivery: 0,
+  runs: [0, 0],
+  wickets: [0, 0],
+  balls: [0, 0],
+  innings: 1,
+  history: [],
+  lives: 2,
+  overs: 1,
+}
+cricket(match, 0, { op: 'bowl', ball: 0 })
+for (let j = 0; j < 12; j++) {
+  const now = j * 10000
+  cricket(
+    match,
+    match.turn,
+    { op: 'deliver', ball: j, value: { ...bowl, line: 0.44 } },
+    now,
+  )
+  assert.throws(() =>
+    cricket(match, match.turn, { op: 'leaveBall', ball: j + 1 }, now + 1),
+  )
+  cricket(match, match.turn, { op: 'leaveBall', ball: j + 1 }, now + 3000)
+}
+assert(match.done)
+assert.deepEqual(match.balls, [6, 6])
+assert.deepEqual(match.winners, [])
+console.log(
+  'Cricket physics, sixes, fours, catches, leaves, timeout, chase and tie passed',
 )

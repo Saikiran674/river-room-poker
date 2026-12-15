@@ -21,11 +21,11 @@ export const catalog = {
     'Boot equals the small blind. Play blind or see your cards and pay twice the stake. Pack to fold. Show heads up. Automatic showdown at zero chips, 40 turns or 100 boots.',
   ],
   cricket: [
-    'Hand Cricket',
+    'Cricket',
     '🏏',
     2,
     2,
-    'Win the toss and choose bat or bowl. Both pick 1 to 6 secretly. Equal numbers mean out, otherwise the batter scores their number. One wicket or 12 balls each.',
+    'Pick a landing spot, speed and spin to bowl. Aim with the arrows and tap Swing or Space as the ball reaches the gold line. Loft a shot to clear the rope, or drive through gaps. Fielders can catch airborne shots.',
   ],
   poker: ['Poker', '♠️', 2, 10, 'No-limit Texas Hold’em with play chips.'],
   mafia: [

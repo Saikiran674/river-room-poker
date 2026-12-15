@@ -1,3 +1,4 @@
+import {advanceClock} from '../night/room.mjs'
 import {room,move,view} from '../game.mjs'
 async function hash(code:string,pin:string){
  const bytes=new TextEncoder()
@@ -51,6 +52,7 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  }
  let expired=!g.paused&&g.turn>=0&&Date.now()>g.until
  if(expired){const p=g.ps[g.turn];move(g,p.id,{type:p.bet===g.price?'call':'fold',seq:g.seq})}
+ if(!expired&&g.ps.some((q:any)=>q.id===id&&!q.left))expired=advanceClock(g)
  if(!expired&&a.type!=='poll')move(g,id,a)
  const reviewing=g.ps.find((p:any)=>p.id===id&&!p.left)
  const heartbeat=reviewing&&Date.now()-(reviewing.ping||0)>15000
