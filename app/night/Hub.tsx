@@ -1,3 +1,4 @@
+import Cover from './Covers'
 import { useState, useEffect } from 'react'
 import { ArrowUpRight, Users, Plus } from 'lucide-react'
 import { catalog } from './catalog.mjs'
@@ -43,10 +44,10 @@ export function useClub(g) {
     g?.ps.map((p) => p.name).join('|'),
   ])
 }
-export function Hub({ children, create, join, name,account }) {
+export function Hub({ children, create, join, name, account }) {
   const [filter, set] = useState('All games'),
     [selected, select] = useState(''),
-    store = account.data?.me?{}:saved(),
+    store = account.data?.me ? {} : saved(),
     history = store.history || []
   const records = history.filter((m) => !selected || m.group === selected)
   const people = [...new Set(records.flatMap((m) => m.names))]
@@ -62,15 +63,22 @@ export function Hub({ children, create, join, name,account }) {
     <main className="hub">
       <section className="hero">
         <div>
-          <small>{account.data?.me?'WELCOME BACK · '+account.data.me.handle.toUpperCase():'PRIVATE GAME NIGHTS'}</small>
-          {account.data?.news&&<p>{account.data.news}</p>}
+          <small>
+            {account.data?.me
+              ? 'WELCOME BACK · ' + account.data.me.handle.toUpperCase()
+              : 'PRIVATE GAME NIGHTS'}
+          </small>
+          {account.data?.news && <p>{account.data.news}</p>}
           <h1>
             Chai’s ready.
             <br /> <em>Who’s playing?</em>
           </h1>
           <p>One room for every game. Bring your friends and stay on voice.</p>
           <div className="rowN">
-            <button className="gold" onClick={() => create(account.data?.me?.favorite||'poker')}>
+            <button
+              className="gold"
+              onClick={() => create(account.data?.me?.favorite || 'poker')}
+            >
               <Plus />
               Create room
             </button>
@@ -82,9 +90,34 @@ export function Hub({ children, create, join, name,account }) {
         </div>
         {children}
       </section>
+      {account.data?.me && (
+        <div className="onlineRail">
+          <b>● Friends online</b>
+          {account.data.friends
+            .filter((f) => f.accepted && f.online)
+            .map((f) => (
+              <span key={f.handle}>
+                {f.avatar} {f.handle}
+              </span>
+            ))}
+          <button
+            onClick={() => document.querySelector('.presenceChai')?.click()}
+          >
+            <Users /> Friends
+          </button>
+        </div>
+      )}
       <div className="tabsN">
         {categories.map((x) => (
-          <button key={x} aria-pressed={x === filter} onClick={() => x==='My groups'&&account.data?.me?account.show('Groups'):set(x)}>
+          <button
+            key={x}
+            aria-pressed={x === filter}
+            onClick={() =>
+              x === 'My groups' && account.data?.me
+                ? account.show('Groups')
+                : set(x)
+            }
+          >
             {x}
           </button>
         ))}
@@ -141,29 +174,22 @@ export function Hub({ children, create, join, name,account }) {
           {Object.entries(catalog).map(([k, [title, icon, min, max]], i) => {
             const category = ['poker', 'rummy', 'teen', 'blackjack'].includes(k)
               ? 1
-              : ['ludo', 'cricket', 'pool'].includes(k)
+              : [
+                    'ludo',
+                    'cricket',
+                    'pool',
+                    'racing',
+                    'bowling',
+                    'chess',
+                    'snakes',
+                  ].includes(k)
                 ? 2
                 : 3
             if (filter !== categories[0] && filter !== categories[category])
               return null
             return (
-              <button
-                key={k}
-                style={
-                  {
-                    '--tint': [
-                      '#36878a',
-                      '#a34353',
-                      '#a77330',
-                      '#50669e',
-                      '#597652',
-                      '#86598b',
-                    ][i % 6],
-                  } as any
-                }
-                onClick={() => create(k)}
-              >
-                <span className="stamp">{icon}</span>
+              <button key={k} onClick={() => create(k)}>
+                <Cover mode={k} />
                 <ArrowUpRight />
                 <b>{title}</b>
                 <span>

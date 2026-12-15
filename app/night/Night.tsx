@@ -1,3 +1,4 @@
+const Arcade = lazy(() => import('./Arcade'))
 import { useState, lazy, Suspense } from 'react'
 const Blackjack = lazy(() => import('./Blackjack'))
 const Pool = lazy(() => import('./Pool'))
@@ -287,6 +288,29 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
         (g.mode !== 'blackjack' || p.stack > 0),
     )
     .slice(0, max)
+  if (['chess', 'snakes', 'racing', 'tambola', 'bowling'].includes(g.mode))
+    return (
+      <Suspense fallback={<p>Opening game…</p>}>
+        <Arcade
+          key={r?.id || 'lobby'}
+          {...{
+            g,
+            r,
+            host,
+            act,
+            busy,
+            aim,
+            err,
+            soundOn,
+            help,
+            active,
+            title,
+            min,
+            max,
+          }}
+        />
+      </Suspense>
+    )
   if (g.mode === 'blackjack')
     return (
       <Suspense fallback={<p>Setting the table…</p>}>

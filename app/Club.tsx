@@ -5,6 +5,7 @@ import {post,Voice} from './Voice'
 import {MessageCircle,Trophy,Settings,Send,Mic,MicOff} from 'lucide-react'
 
 export function Identity({prefs,update,entering=false,creating=false,registered=false}:{prefs:any,update:any,entering?:boolean,creating?:boolean,registered?:boolean}){
+ const [pack,swap]=useState(faces.indexOf(prefs.face)>11?1:0)
  const [available,setAvailable]=useState(false)
  useEffect(()=>{
    if(!creating)return
@@ -17,7 +18,8 @@ export function Identity({prefs,update,entering=false,creating=false,registered=
  {entering&&<><label>Gender<select required value={prefs.gender||''} onChange={e=>update({...prefs,gender:e.target.value,face:faces[e.target.value==='Male'?0:1]})}>
  <option value="" disabled>Select gender</option><option value="Male">Male</option><option value="Female">Female</option></select></label>
  <small>Only your avatar is shared. Pick any look.</small></>}
- {!registered&&<><div className="swatches">{faces.map(face=><button key={face} type="button" aria-pressed={prefs.face===face} style={{background:prefs.face===face?prefs.color:undefined}} onClick={()=>update({...prefs,face})}>{face}</button>)}</div>
+ {!registered&&<><div className="lookChai"><b style={{background:prefs.color}}>{prefs.face||'🧑🏽'}</b><button type="button" aria-pressed={!pack} onClick={()=>swap(0)}>Classic</button><button type="button" aria-pressed={!!pack} onClick={()=>swap(1)}>Arcade</button><button type="button" onClick={()=>update({...prefs,face:faces[pack*12+Math.floor(Math.random()*12)],color:palette[Math.floor(Math.random()*palette.length)]})}>Shuffle</button></div>
+ <div className="swatches">{faces.slice(pack*12,pack*12+12).map(face=><button key={face} type="button" aria-pressed={prefs.face===face} style={{background:prefs.face===face?prefs.color:undefined}} onClick={()=>update({...prefs,face})}>{face}</button>)}</div>
  <div className="swatches">{palette.map(color=><button key={color} type="button" aria-label={'Avatar color '+color} aria-pressed={prefs.color===color} style={{background:color}} onClick={()=>update({...prefs,color})}>{prefs.color===color?'✓':''}</button>)}</div>
  </>}
  {creating&&<>

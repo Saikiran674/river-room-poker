@@ -372,3 +372,99 @@
     box-shadow: 0 0 12px #ff5c4688;
   }
 }
+body:has(.hub) {
+  background:
+    radial-gradient(ellipse at 60% 0%, #17463e, transparent 65%),
+    #061b1b fixed;
+}
+.hub .hero {
+  padding: clamp(28px, 4.2vh, 60px) 0;
+}
+.hub .hero h1 {
+  letter-spacing: -0.046em;
+  line-height: 1.02;
+}
+.hub .hero p {
+  color: #c0d7cd;
+  line-height: 1.45;
+}
+.hub .hero .art {
+  animation: floatChai 6s ease-in-out infinite alternate;
+}
+@keyframes floatChai {
+  to {
+    transform: translateY(-7px);
+  }
+}
+.hub .shelf button {
+  display: block;
+  padding: 0 0 15px;
+  background: linear-gradient(130deg, #173834, #0b2526);
+  border: 1px solid #b2dfcb30;
+  border-radius: 18px;
+  box-shadow: 0 9px 14px #0002;
+}
+.hub .shelf button:is(:hover, :focus-visible) {
+  border-color: #ffda91;
+  box-shadow: 0 12px 25px #0005;
+}
+.hub .shelf button:after {
+  display: none;
+}
+.shelf canvas {
+  width: 100%;
+  display: block;
+  border-bottom: 1px solid #fff2;
+}
+.hub .shelf b,
+.hub .shelf span {
+  display: block;
+  margin: 12px 14px 0;
+}
+.hub .shelf span {
+  margin-top: 4px;
+  color: #b7cec4;
+  font-size: 13px;
+}
+.hub .shelf button svg {
+  top: auto;
+  bottom: 19px;
+  color: #f3cb85;
+}
+.onlineRail {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  overflow: auto;
+  white-space: nowrap;
+  padding: 8px 0;
+}
+.onlineRail b {
+  color: #8df3bf;
+}
+.onlineRail button {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 5px 10px;
+}
+@media (max-width: 660px) {
+  .hub .shelf button svg {
+    display: none;
+  }
+  .hub .shelf b {
+    font-size: 17px;
+  }
+  .hub .shelf b,
+  .hub .shelf span {
+    margin-left: 9px;
+    margin-right: 4px;
+  }
+  .hub .shelf span {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub .hero .art {
+    animation: none;
+  }
+}

@@ -1,0 +1,504 @@
+body:has(.arcA) {
+  background: radial-gradient(ellipse at 50% 40%, #1b5056, #091b26 65%, #07151b)
+    fixed;
+}
+body:has(.bowlingA),
+body:has(.racingA) {
+  background: radial-gradient(ellipse at 50% 40%, #512057, #14102b 66%, #0b0b21)
+    fixed;
+}
+.arcA {
+  margin: auto;
+  width: min(1050px, 96vw);
+  text-align: center;
+  --side: min(64dvh, 94vw, 650px);
+  padding-bottom: 12px;
+}
+.arcA
+  :is(.headA, .playersA, .statusA, .stageA, .aPanel, .driveA > div, .callA) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.arcA button {
+  min-height: 34px;
+  padding: 7px 13px;
+  font-size: 14px;
+}
+.headA h2 {
+  font: italic bold 25px Georgia;
+  margin: 6px 8px;
+}
+.playersA button {
+  border: 1px solid #fff2;
+  background: #080f20a8;
+  border-radius: 30px;
+  padding: 4px 10px 4px 5px;
+}
+.playersA i {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  color: #111;
+  font-style: normal;
+}
+.playersA button.active {
+  box-shadow: 0 0 20px #f6cc7844;
+  border-color: #ffd884;
+}
+.statusA {
+  margin: 7px auto 10px;
+  min-height: 20px;
+  font-size: 14px;
+}
+.statusA:empty {
+  display: none;
+}
+.waitA,
+.aPanel,
+.tambA {
+  padding: 18px;
+  background: #061323bd;
+  border: 1px solid #e4d1a437;
+  border-radius: 19px;
+  box-shadow: 0 15px 40px #0003;
+}
+.waitA {
+  margin: 5vh auto;
+  max-width: 500px;
+  display: grid;
+  gap: 22px;
+  padding: 38px;
+  line-height: 1.6;
+}
+.arcA .stageA {
+  gap: 24px;
+  margin-top: 10px;
+}
+.arcA .aPanel {
+  width: 230px;
+  flex-direction: column;
+  gap: 16px;
+  line-height: 1.4;
+}
+.aBoard {
+  width: var(--side);
+  height: var(--side);
+  position: relative;
+  box-shadow:
+    0 0 0 4px #433139,
+    0 0 0 6px #ecc67f,
+    0 18px 42px #0008;
+  overflow: hidden;
+  border-radius: 8px;
+  container-type: inline-size;
+}
+.chessBoard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+}
+.arcA .chessBoard > button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  background: #f4dfb9;
+  border-radius: 0;
+  transform: none;
+  color: #432d21;
+  line-height: 1;
+}
+.arcA .chessBoard .dark {
+  background: #428387;
+  color: #fff7dd;
+}
+.chessBoard button:is(.recent, .chosen) {
+  box-shadow: inset 0 0 0 100px #f8b41370;
+}
+.arcA .chessBoard button.check {
+  background: #ff6262;
+}
+.chessBoard span {
+  font:
+    10.4cqw/1 'DejaVu Sans',
+    serif;
+  color: #1b2439;
+  filter: drop-shadow(0 2px 1px #0005);
+  animation: popA 0.22s ease;
+}
+.chessBoard .w {
+  color: #fffdf4;
+  -webkit-text-stroke: 0.25cqw #32263c;
+}
+.chessBoard :is(i, small) {
+  position: absolute;
+  font: bold 2cqw Arial;
+  left: 3%;
+  top: 3%;
+}
+.chessBoard small {
+  inset: auto 4% 2% auto;
+}
+.legal:after {
+  content: '';
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: #132e41a3;
+}
+.legal:has(span):after {
+  width: 90%;
+  height: 90%;
+  border: 3px solid #fa6637;
+  background: transparent;
+}
+.promote {
+  position: absolute;
+  inset: 0;
+  background: #000b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.aCell {
+  position: absolute;
+  width: 10%;
+  height: 10%;
+  text-align: left;
+  padding: 0.55%;
+  font: bold 2.65cqw Georgia;
+  border: 1px solid #ffffff1a;
+}
+.snakesBoard svg,
+.alleyA svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 2px #0005);
+}
+.pawnA {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition:
+    left 0.15s,
+    top 0.15s;
+  border: 2px solid white;
+  box-shadow:
+    0 3px 0 #312643,
+    0 6px 8px #000a;
+  font: bold 3cqw Arial;
+  color: #141124;
+  border-radius: 50%;
+  width: 6%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.dieA {
+  font: 92px/1 serif;
+  animation: diceA 0.55s ease-out;
+  color: #ffda88;
+}
+@keyframes diceA {
+  from {
+    transform: rotate(-300deg) scale(0.45);
+  }
+}
+@keyframes popA {
+  from {
+    transform: translateY(-7px) scale(0.7);
+  }
+}
+.tambA {
+  width: min(94vw, 620px);
+  background: linear-gradient(120deg, #1c5e61, #0b303b);
+}
+.callA {
+  text-align: left;
+  line-height: 1.7;
+}
+.callA b {
+  font: bold 32px/66px Georgia;
+  color: #48221e;
+  background: radial-gradient(circle at 30% 25%, #fffde1, #ffcf58 59%, #955023);
+  box-shadow: 0 4px 9px #0006;
+  border-radius: 50%;
+  width: 66px;
+  text-align: center;
+  animation: popA 0.38s;
+}
+.ticketA,
+.numbersA {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  margin: 14px auto;
+  gap: 2px;
+}
+.ticketA {
+  background: #bc8748;
+  border: 6px solid #ffdb92;
+  border-radius: 9px;
+}
+.arcA .ticketA button {
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: #fff2d1;
+  color: #302336;
+  font: bold clamp(18px, 3.6vh, 30px) Georgia;
+  border-radius: 0;
+  aspect-ratio: 1.23;
+}
+.arcA .ticketA .inkA {
+  background: radial-gradient(circle, #b81a55 52%, #ffeed0 55%);
+  color: white;
+  animation: popA 0.2s;
+}
+.tambA input {
+  min-height: 0;
+  accent-color: #ffc25d;
+  width: auto;
+}
+.numbersA {
+  grid-template-columns: repeat(15, 1fr);
+  font-size: 13px;
+  color: #b1d5d6;
+  line-height: 1.6;
+}
+.numbersA .lit {
+  background: #ffcf83;
+  color: #211737;
+  border-radius: 10px;
+}
+.awardsA div {
+  display: grid;
+  gap: 2px;
+}
+.alleyA {
+  width: min(48dvh, 85vw);
+  height: min(64dvh, 99vw);
+  position: relative;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, #ffffff08 0 2px, transparent 2px 10%),
+    linear-gradient(#211537, #88348d 17%, #301c52 18%, #0e0a24);
+  border-radius: 20px;
+  box-shadow:
+    0 0 45px #ff5dff29,
+    inset 0 0 0 2px #ab67dc;
+}
+.neonA {
+  padding: 5%;
+  font: italic 900 2.4vh Arial;
+  color: white;
+  text-shadow:
+    0 0 8px #ff57a5,
+    0 0 16px #ff57a5;
+  letter-spacing: 3px;
+}
+.pinA {
+  position: absolute;
+  transform: translate(-50%, -98%);
+  width: 5%;
+  height: 10%;
+  background:
+    linear-gradient(90deg, #0005, transparent 39%, #0003),
+    linear-gradient(
+      white 22%,
+      #f23c55 22% 30%,
+      white 30% 34%,
+      #f23c55 34% 42%,
+      white 42%
+    );
+  clip-path: polygon(
+    32% 0,
+    68% 0,
+    80% 10%,
+    66% 32%,
+    98% 70%,
+    82% 100%,
+    18% 100%,
+    2% 70%,
+    34% 32%,
+    20% 10%
+  );
+}
+.fallen {
+  animation: fallA 0.46s forwards;
+}
+@keyframes fallA {
+  to {
+    transform: translate(var(--dir), -160%) rotate(137deg);
+    opacity: 0;
+  }
+}
+.orbA {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  top: 94%;
+  transform: translate(-50%, -80%);
+  background:
+    radial-gradient(circle at 42% 23%, black 4%, transparent 5%),
+    radial-gradient(circle at 55% 30%, black 4%, transparent 5%),
+    radial-gradient(circle at 39% 40%, black 4%, transparent 5%),
+    radial-gradient(
+      circle at 32% 22%,
+      #ffddfc,
+      #923efa 29%,
+      #321580 67%,
+      #160b33
+    );
+  box-shadow: 0 8px 10px #0006;
+}
+.bowlA label,
+.bowlA progress {
+  width: 100%;
+  accent-color: #ffcb67;
+}
+.bowlA input {
+  min-height: 20px;
+  width: 100%;
+  padding: 0;
+  accent-color: #d780fe;
+}
+.scoreA {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.scoreA span {
+  border: 1px solid #fff3;
+  padding: 3px;
+  font-size: 13px;
+}
+.driveA {
+  width: min(100%, 95dvh);
+  margin: auto;
+}
+.driveA canvas {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid #fa94ee7a;
+}
+.driveA button {
+  user-select: none;
+  touch-action: none;
+  width: 26%;
+  padding: 13px;
+}
+.driveA > div {
+  margin: 8px 0;
+}
+.driveA small {
+  color: #e4c8ea;
+}
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .arcA {
+    --side: min(91vw, 55dvh);
+  }
+  .arcA .stageA {
+    gap: 14px;
+  }
+  .arcA .aPanel {
+    width: 95%;
+    flex-direction: row;
+    padding: 9px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .aPanel p {
+    margin: 0;
+  }
+  .dieA {
+    font-size: 43px;
+  }
+  .headA h2 {
+    font-size: 19px;
+  }
+  .playersA button {
+    font-size: 12px;
+  }
+  .bowlA label {
+    width: 29%;
+  }
+  .bowlA progress {
+    width: 45%;
+  }
+  .awardsA div {
+    font-size: 11px;
+  }
+  .tambA {
+    padding: 9px;
+  }
+  .alleyA {
+    height: min(45dvh, 95vw);
+    width: min(40dvh, 90vw);
+  }
+  .driveA button {
+    min-height: 64px;
+  }
+  .numbersA {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcA * {
+    animation-duration: 0.01s !important;
+    transition: none !important;
+  }
+}
+.arcA i {
+  margin: 0;
+}
+.arcA .pinA {
+  border-radius: 0;
+}
+.chessBoard button i {
+  width: auto;
+  height: auto;
+  background: none;
+}
+.tambA label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tambA input {
+  margin: 0;
+}
+.neonA {
+  padding: 2%;
+  font-size: min(2.2dvh, 4vw);
+}
+.playersA button {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 801px) and (max-height: 690px) {
+  .arcA {
+    --side: calc(100dvh - 210px);
+  }
+  .driveA {
+    width: calc((100dvh - 308px) * 1.82);
+  }
+  .alleyA {
+    height: calc(100dvh - 212px);
+  }
+  .bowlA label input {
+    margin: 0;
+  }
+  .arcA .bowlA {
+    gap: 8px;
+  }
+}

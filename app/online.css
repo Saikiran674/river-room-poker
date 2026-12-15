@@ -1,0 +1,174 @@
+nav .presenceChai {
+  border-radius: 24px;
+  color: #a6fdd6;
+  border: 1px solid #71ebb855;
+  background: #123c32;
+  position: relative;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.presenceChai i {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  color: #101b22;
+  background: #ffc86a;
+  border-radius: 16px;
+  font: 700 12px/18px Arial;
+  width: 18px;
+}
+.onlineShade,
+.popChai {
+  position: fixed;
+  inset: 0;
+  background: #03141499;
+  z-index: 12000;
+}
+.popChai,
+.socialChai {
+  position: fixed;
+  inset: 12px 12px auto auto;
+  border: 1px solid #b7dacc50;
+  border-radius: 20px;
+  box-shadow: 0 22px 68px #00181499;
+  background: linear-gradient(125deg, #164d45, #092d2b 80%);
+  color: #fff5d9;
+  width: min(355px, 95vw);
+  padding: 19px;
+  max-height: 92dvh;
+  overflow: auto;
+  animation: arriveChai 0.24s ease-out;
+}
+.popChai {
+  top: 65px;
+}
+@keyframes arriveChai {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+}
+.socialChai h2 {
+  font: bold 24px Georgia;
+  margin: 4px 0 18px;
+}
+.socialChai form,
+.noticeChai div,
+.buddyChai,
+.lookChai {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.socialChai form input {
+  min-width: 0;
+  width: 100%;
+}
+.socialChai form {
+  margin-bottom: 14px;
+}
+.socialChai button,
+.popChai button {
+  font-size: 14px;
+  min-height: 35px;
+  padding: 8px 12px;
+}
+.buddyChai,
+.socialChai .noticeChai {
+  border-top: 1px solid #fffbce2a;
+  padding: 12px 0;
+  margin-top: 8px;
+}
+.buddyChai b {
+  font-size: 25px;
+}
+.buddyChai div {
+  flex: 1;
+}
+.buddyChai small {
+  display: block;
+  color: #c0d5ce;
+}
+.lookChai {
+  padding: 9px 0;
+}
+.lookChai b,
+.buddyChai b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  background: #143834;
+}
+.lookChai b {
+  width: 62px;
+  height: 62px;
+  font-size: 38px;
+  box-shadow:
+    0 0 0 2px #133b34,
+    0 0 0 4px #ffd997;
+}
+.lookChai button {
+  min-height: 34px;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+body.focusChai header > :not(nav),
+body.focusChai header nav button:not([aria-label='Exit fullscreen']) {
+  display: none;
+}
+body.focusChai header {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 50;
+}
+@media (max-width: 1050px) {
+  body:has(.game) header .brand span,
+  nav .presenceChai span {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  header:has(.presenceChai) .brand span,
+  body:has(.game) header .brand {
+    display: none;
+  }
+  body:has(.game) header nav .presenceChai {
+    width: auto;
+    padding: 4px;
+  }
+  body:has(.game) header .invite {
+    font-size: 12px;
+    gap: 2px;
+    padding: 2px 5px;
+  }
+  body:has(.game) header nav {
+    gap: 1px;
+  }
+  body:has(.game) header nav button:not(.presenceChai) {
+    width: 29px;
+  }
+  body:has(.game) header .acctBtn strong {
+    display: none;
+  }
+  .popChai {
+    top: 50px;
+    right: 2.5vw;
+  }
+}
+nav button.presenceChai i {
+  height: 18px;
+  margin: 0;
+  top: -4px;
+  right: -3px;
+}
+.lookChai {
+  flex-wrap: wrap;
+}
+.lookChai button[aria-pressed='true'] {
+  color: #ffd68a;
+  border-color: #ffcf77;
+}

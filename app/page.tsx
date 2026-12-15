@@ -1,5 +1,6 @@
 'use client'
 import {io} from 'socket.io-client'
+import Online,{Full} from './Online'
 import {Account,useAccount} from './Account'
 import {headers,access} from './session'
 import {Hub,Menu,Vote,useClub} from './night/Hub'
@@ -135,7 +136,7 @@ export default function Home(){
  const seated=g?.ps.filter((p:any)=>!p.left&&!p.away&&p.stack>0)||[]
  const waiting=seated.filter((p:any)=>!p.ready)
  useEffect(()=>{if(g)window.scrollTo(0,0)},[g?.code,g?.hand,playing])
- return <><header><div className="brand"><img src="/favicon.svg?v=2" width="46" height="46" alt=""/><span>Chips With Chai</span></div>{g&&<button className="invite" aria-label={'Copy invite link for table '+code} onClick={invite}><Copy/>{copied?'Copied!':code}<span>Copy invite link</span></button>}<nav><Account account={account} room={g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&!other&&<button title="Hand history and chip values" aria-label="Hand history and chip values" onClick={()=>open('history')}><History/></button>} {g&&<button aria-label="Games" onClick={()=>open('games')}><Gamepad2/><span>Games</span></button>}{!other&&g&&<button aria-label="Hand rankings"  onClick={()=>open('guide')}><BookOpen/><span>Hand rankings</span></button>}<button aria-label="Toggle sound" onClick={()=>S(!sound)}>{sound?<Volume2/>:<VolumeX/>}</button>{g&&<button aria-label="Leave table" onClick={()=>open('leave')}><LogOut/></button>}</nav></header>
+ return <><header><div className="brand"><img src="/favicon.svg?v=2" width="46" height="46" alt=""/><span>Chips With Chai</span></div>{g&&<button className="invite" aria-label={'Copy invite link for table '+code} onClick={invite}><Copy/>{copied?'Copied!':code}<span>Copy invite link</span></button>}<nav><Online account={account} room={g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&<Full/>}<Account account={account} room={g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&!other&&<button title="Hand history and chip values" aria-label="Hand history and chip values" onClick={()=>open('history')}><History/></button>} {g&&<button aria-label="Games" onClick={()=>open('games')}><Gamepad2/><span>Games</span></button>}{!other&&g&&<button aria-label="Hand rankings"  onClick={()=>open('guide')}><BookOpen/><span>Hand rankings</span></button>}<button aria-label="Toggle sound" onClick={()=>S(!sound)}>{sound?<Volume2/>:<VolumeX/>}</button>{g&&<button aria-label="Leave table" onClick={()=>open('leave')}><LogOut/></button>}</nav></header>
  {!g?<Hub account={account} name={name} create={(k,t='')=>{password('');rename(t);choose(k);open('create')}} join={c=>{password('');C(c);open('join')}}><Art/></Hub>:
  <main data-prompt={promptTurn?(urgent?'urgent':'turn'):undefined} className={other?'game socialGame':'game fitTable '+(playing?'live ':'')+(g.ps.length<=5?'openRail':'fullRail')}><ChipSymbols/>
  <span className="turnAnnouncement" role="status" aria-atomic="true">{promptTurn?(urgent?'Your turn. Ten seconds or less remaining.':'Your turn to play.') : ''}</span>

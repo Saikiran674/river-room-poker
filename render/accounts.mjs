@@ -220,7 +220,7 @@ export function accounts(
       }
     }
     const invites = await rows(
-      'SELECT m.handle,i.room FROM chai.invites i JOIN chai.members m ON m.uid=i.sender WHERE recipient=$1 AND created>$2 ORDER BY created DESC LIMIT 20',
+      `SELECT m.handle,i.room,i.created,r.data::json->>'mode' AS mode FROM chai.invites i JOIN chai.members m ON m.uid=i.sender JOIN rooms r ON r.code=i.room WHERE recipient=$1 AND created>$2 AND NOT m.suspended ORDER BY created DESC LIMIT 20`,
       uid,
       now - 3600000,
     )

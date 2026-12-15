@@ -401,3 +401,83 @@ console.log(
   assert((english(-1) - 225) * (english(1) - 225) < 0)
   console.log('Blackjack, shot timer and cue spin checks passed')
 }
+{
+  const { advanceClock } = await import('./app/night/room.mjs')
+  const checkmate = start('chess')
+  const play = (i, from, to) =>
+    run(checkmate, i, 'move', { from, to, promotion: 'q' })
+  assert.throws(() => play(1, 'e7', 'e5'))
+  assert.throws(() => play(0, 'e2', 'e6'))
+  play(0, 'f2', 'f3')
+  play(1, 'e7', 'e5')
+  play(0, 'g2', 'g4')
+  play(1, 'd8', 'h4')
+  assert.deepEqual(checkmate.round.winners, [1])
+  run(checkmate, 0, 'start')
+  assert.equal(checkmate.round.white, 1)
+  const tambola = start('tambola', 10)
+  for (const ticket of tambola.round.hands) {
+    assert.equal(new Set(ticket.filter(Boolean)).size, 15)
+    for (let row = 0; row < 3; row++)
+      assert.equal(ticket.slice(row * 9, row * 9 + 9).filter(Boolean).length, 5)
+    for (let j = 0; j < 9; j++) {
+      const col = [ticket[j], ticket[j + 9], ticket[j + 18]].filter(Boolean)
+      assert(
+        col.length > 0 &&
+          col.every(
+            (v, i) =>
+              Math.min(8, Math.floor(v / 10)) === j && (!i || v > col[i - 1]),
+          ),
+      )
+    }
+  }
+  const ticketView = view(tambola, '2').round
+  assert(!ticketView.hands && !ticketView.stock)
+  assert.deepEqual(ticketView.cards, tambola.round.hands[2])
+  while (!tambola.round.done) {
+    tambola.round.deadline = 1
+    assert(advanceClock(tambola))
+  }
+  assert.equal(Object.keys(tambola.round.prizes).length, 5)
+  assert.equal(new Set(tambola.round.called).size, tambola.round.called.length)
+  for (const i of tambola.round.winners)
+    assert(
+      tambola.round.hands[i].every(
+        (v) => !v || tambola.round.called.includes(v),
+      ),
+    )
+  const snake = start('snakes', 4)
+  for (let j = 0; j < 6000 && !snake.round.done; j++) {
+    snake.round.readyAt = 0
+    run(snake, snake.round.turn, 'roll')
+  }
+  assert(snake.round.done && snake.round.spots.includes(100))
+  const { scorecard, throwBall } = await import('./app/night/sports.mjs')
+  assert.equal(scorecard([...Array(9).fill([5, 5]), [5, 5, 5]]), 150)
+  const bowling = start('bowling', 2)
+  const shot = { x: 0.2, aim: 0, hook: 0, power: 100 }
+  assert.equal(
+    throwBall(bowling.round.pins, { ...shot, x: 1, aim: 1 }).length,
+    0,
+  )
+  assert.throws(() => run(bowling, 0, 'bowl', { ...shot, power: 999 }))
+  for (let j = 0; j < 40 && !bowling.round.done; j++) {
+    bowling.round.readyAt = 0
+    run(bowling, bowling.round.turn, 'bowl', shot)
+  }
+  assert.deepEqual(bowling.round.scores, [300, 300])
+  assert.deepEqual(bowling.round.winners, [0, 1])
+  const race = start('racing')
+  const drive = (i, keys) => run(race, i, 'drive', { at: 0, keys })
+  assert.throws(() => drive(0, '111'))
+  race.round.go = Date.now() - 88000
+  drive(0, '11111')
+  drive(0, '11111')
+  assert.equal(race.round.cars[0].t, 5)
+  drive(0, '1'.repeat(1750))
+  drive(1, '5'.repeat(1750))
+  race.round.deadline = 1
+  assert(advanceClock(race))
+  assert.deepEqual(race.round.winners, [0])
+  console.log('Chess, Tambola, Snakes & Ladders, Bowling and Racing passed')
+}

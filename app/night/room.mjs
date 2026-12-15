@@ -1,3 +1,4 @@
+import { begin, arcade, arcadeTick } from './arcade.mjs'
 import {
   blackjackStart,
   blackjack,
@@ -147,6 +148,11 @@ export function night(g, p, a) {
     ;(
       ({
         pool: poolStart,
+        chess: begin,
+        racing: begin,
+        tambola: begin,
+        bowling: begin,
+        snakes: begin,
         blackjack: blackjackStart,
         ludo: ludoStart,
         cricket: cricketStart,
@@ -173,11 +179,25 @@ export function night(g, p, a) {
   const i = r.players.indexOf(p.id)
   check(i >= 0, 'Wait for the next round.')
   if (
+    !(r.kind === 'racing' && a.op === 'drive') &&
     !(r.kind === 'blackjack' && a.op === 'wager') &&
     !['pick', 'guess', 'see', 'stroke'].includes(a.op)
   )
     check(g.seq === a.seq, 'The game changed. Try again.')
-  ;(({ blackjack, pool, ludo, cricket, rummy, teen })[r.kind] || party)(r, i, a)
+  ;(
+    ({
+      chess: arcade,
+      racing: arcade,
+      bowling: arcade,
+      snakes: arcade,
+      blackjack,
+      pool,
+      ludo,
+      cricket,
+      rummy,
+      teen,
+    })[r.kind] || party
+  )(r, i, a)
   if (r.done) settle(g, r)
 }
 export function settle(g, r) {
@@ -244,6 +264,8 @@ export function roundView(r, id) {
   const i = players.indexOf(id)
   return {
     ...safe,
+    ...(r.go ? { raceAge: Date.now() - r.go } : {}),
+    ...(r.readyAt ? { wait: Math.max(0, r.readyAt - Date.now()) } : {}),
     ...(r.deadline ? { timeLeft: Math.max(0, r.deadline - Date.now()) } : {}),
     ...(r.kind === 'pool' && r.shot ? { elapsed: Date.now() - r.shot.at } : {}),
     i,
@@ -295,7 +317,10 @@ export function depart(g, p) {
 
 export function advanceClock(g) {
   const r = g.round
-  if (r && !r.done && ['pool', 'blackjack'].includes(r.kind)) {
+  if (r && !r.done && ['racing', 'tambola'].includes(r.kind)) {
+    if (Date.now() < r.deadline) return false
+    arcadeTick(r)
+  } else if (r && !r.done && ['pool', 'blackjack'].includes(r.kind)) {
     if (r.kind === 'pool' && !r.deadline) {
       r.seconds = g.seconds || 60
       r.deadline = Date.now() + r.seconds * 1000

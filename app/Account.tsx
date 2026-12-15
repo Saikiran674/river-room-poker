@@ -61,14 +61,26 @@ export function useAccount() {
   }, [])
   useEffect(() => {
     if (!data?.me) return
+    let pending = false,
+      closed = false
     const tick = () => {
+      if (pending || closed) return
+      pending = !document.hidden
       if (!document.hidden)
         member({ op: panel ? 'load' : 'ping' })
-          .then((d) => set((old) => old && { ...old, ...d }))
+          .then((d) => !closed && set((old) => old && { ...old, ...d }))
+          .finally(() => {
+            pending = false
+          })
           .catch((e) => fail(e.message))
     }
-    const timer = setInterval(tick, panel ? 12000 : 30000)
-    return () => clearInterval(timer)
+    document.addEventListener('visibilitychange', tick)
+    const timer = setInterval(tick, panel ? 8000 : 4500)
+    return () => {
+      closed = true
+      document.removeEventListener('visibilitychange', tick)
+      clearInterval(timer)
+    }
   }, [!!data?.me, panel])
   return { auth, data, set, panel, show, error, fail, ready }
 }

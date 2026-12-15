@@ -1,6 +1,6 @@
 export const throws=['🍅','🥚','💐','😘','🍻','🤣']
-export const faces=['👨🏽','👩🏽','🧑🏽','👨🏻‍🦱','👩🏾‍🦱','🧑🏻‍🦰','🧔🏾','👩🏼','🧑🏿','🤠','😎','🦊']
-export const palette=['#edb35e','#70c5f3','#f290aa','#a792fa','#68d7af','#ff895e']
+export const faces=['👨🏽','👩🏽','🧑🏽','👨🏻‍🦱','👩🏾‍🦱','🧑🏻‍🦰','🧔🏾','👩🏼','🧑🏿','🤠','😎','🦊','👨🏽‍🚀','👩🏽‍🚀','🥷','🧙‍♀️','🦁','🐼','🐯','🐸','🐵','🐲','🦄','🤖']
+export const palette=['#edb35e','#70c5f3','#f290aa','#a792fa','#68d7af','#ff895e','#ffc4b4','#59e0e8','#ffe664','#db8cff','#bded73','#ff647e']
 export const sounds=['Fanfare','Chimes','Arcade','Silent']
 function ok(x,msg='Action unavailable'){if(!x)throw Error(msg)}
 export function profile(a){
