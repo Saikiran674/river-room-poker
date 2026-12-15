@@ -38,7 +38,7 @@ export function record(g, names, winners, ids) {
       ? [{ uid: id.slice(7), won: winners.includes(names[i]) }]
       : [],
   )
-  if (players.length)
+  if (!g.solo && players.length)
     g.accountResult = { key, at, mode, title: g.title || '', players }
 }
 export function night(g, p, a) {
@@ -165,6 +165,13 @@ export function night(g, p, a) {
     return
   }
   check(live && r.id === a.round)
+  if (g.solo && r.practiceClue && host && a.op === 'reveal') {
+    r.done = true
+    r.winners = []
+    r.turn = -1
+    r.message = 'Answer · ' + r.secret
+    return
+  }
   if (a.op === 'abort') {
     check(
       host && !['teen', 'blackjack'].includes(r.kind),

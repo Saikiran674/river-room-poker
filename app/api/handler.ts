@@ -1,4 +1,4 @@
-import {liveMove} from '../live.mjs'
+import {seatBots,playBot,prepareSolo} from '../live.mjs'
 import {advanceClock} from '../night/room.mjs'
 import {room,move,view} from '../game.mjs'
 async function hash(code:string,pin:string){
@@ -7,7 +7,7 @@ async function hash(code:string,pin:string){
  const digest=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode(code),iterations:80000},key,256)
  return Array.from(new Uint8Array(digest)).join('.')
 }
-export async function handleRequest(req:Request,db:any,comment?:((db:any,code:string,g:any)=>Promise<void>) & {live?:(db:any,code:string,g:any,event:any)=>Promise<void>},member?:any){
+export async function handleRequest(req:Request,db:any,comment?:(db:any,code:string,g:any)=>Promise<void>,member?:any){
  const reply=(x:any)=>Response.json(x,{headers:{'Cache-Control':'private, no-store'}})
  try{
  const a:any=await req.json(),id=member?'member:'+member.uid:a.id
@@ -20,7 +20,8 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  const start=a.start??1000,seconds=a.seconds??60
  if(!Number.isInteger(start)||start<100||start>10000||start<2*(a.blind??5)||![15,30,45,60,90,120].includes(seconds))return reply({error:'Choose 100 to 10,000 chips, at least the big blind, and a valid timer.'})
  const banter=comment&&["Friendly","Savage","No Mercy"].includes(a.banter)?a.banter:null
- const g={...room(a),liveBanter:!!(banter&&a.liveBanter===true&&comment?.live),pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
+ const g={...room(a),solo:a.solo===true,pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
+ if(g.solo)seatBots(g)
  await db.prepare("INSERT INTO rooms(code,data,updated) VALUES(?,?,?)").bind(code,JSON.stringify(g),Date.now()).run()
  return reply({...view(g,id),code})
  }
@@ -29,14 +30,13 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  const row=await db.prepare("SELECT data,rev FROM rooms WHERE code=?").bind(code).first()
  if(!row)return reply({error:'Table not found. Check the code.'})
  const g=JSON.parse(row.data)
- // Discard language-specific joke history in older rooms, preserving cooldowns.
- if(g.language && g.language!=='English'){
-   delete g.language
-   delete g.quip
-   delete g.previousLines
-   if(g.quipMemory)g.quipMemory.lines=[]
- }
+ if(g.solo&&g.ps[0]?.id!==id)return reply({error:'This is a solo practice room.'})
+ if(g.solo&&a.type==='night'&&a.op==='propose')return reply({error:'Start a new practice room to change games.'})
+ if(g.language && g.language!=='English')delete g.previousLines
+ delete g.language;delete g.liveBanter;delete g.quip;delete g.quipMemory
  if(a.type==='join'&&g.pinHash&&!g.ps.some((q:any)=>q.id===id&&!q.left)&&(!a.pin||await hash(code,a.pin)!==g.pinHash))return reply({error:'Enter the room password.'})
+ const prior=g.award||g.round?.commentary
+ if(prior?.pendingAI&&Date.now()-prior.at>9000)delete prior.pendingAI
  const hadAward=!!g.award||!!g.round?.commentary
  if(a.type==='audio'||a.type==='video'){
    const video=a.type==='video'
@@ -63,7 +63,10 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  if(expired){const p=g.ps[g.turn];move(g,p.id,{type:p.bet===g.price?'call':'fold',seq:g.seq})}
  if(!expired&&g.ps.some((q:any)=>q.id===id&&!q.left))expired=advanceClock(g)
  if(!expired&&a.type!=='poll')move(g,id,a)
- const event=!expired&&a.type!=='poll'&&g.liveBanter?liveMove(g,id,a):null
+ if(g.solo){
+   if(!expired&&a.type==='poll')expired=playBot(g)
+   if(expired||a.type!=='poll')prepareSolo(g,a)
+ }
  const reviewing=g.ps.find((p:any)=>p.id===id&&!p.left)
  const heartbeat=reviewing&&Date.now()-(reviewing.ping||0)>15000
  if(heartbeat){
@@ -76,7 +79,6 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  if(announce)announce.pendingAI=true
  const result=await db.prepare("UPDATE rooms SET data=?,updated=?,rev=rev+1 WHERE code=? AND rev=?").bind(JSON.stringify(g),Date.now(),code,row.rev).run()
  if(!result.meta.changes)continue
- if(event&&comment?.live)void comment.live(db,code,g,event).catch(()=>console.warn('Live banter update failed'))
  if(announce&&comment)void comment(db,code,g).catch(()=>console.warn('Commentary update failed'))
  if(expired&&a.type!=='poll')continue
  }

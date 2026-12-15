@@ -12,6 +12,7 @@ const ask = async (url, opts) => {
   const body = JSON.parse(opts.body)
   assert.equal(body.store, false)
   assert.equal(body.text.format.strict, true)
+  assert.equal(body.text.format.schema.required.length, 1)
   messages.push(JSON.parse(body.input))
   return new Promise((resolve) => release.push(resolve))
 }
@@ -113,84 +114,4 @@ assert(!(await act(0, 'poll')).award.pendingAI)
 console.log(
   'Verified shared AI request, privacy, fallback, limits, hand history, and late responses',
 )
-
-{
-  const { liveMove } = await import('../app/live.mjs')
-  const calls = []
-  const gameAI = createCommentary(
-    { OPENAI_API_KEY: 'mock', OPENAI_DAILY_LIMIT: 2 },
-    async (_, opts) => {
-      const body = JSON.parse(opts.body)
-      calls.push(body)
-      const line =
-        calls.length === 1 ? 'Even your check needed an interval?' : 'తెలుగు'
-      return Response.json({
-        status: 'completed',
-        output: [
-          {
-            type: 'message',
-            content: [{ type: 'output_text', text: JSON.stringify({ line }) }],
-          },
-        ],
-      })
-    },
-  )
-  const dispatchMove = async (g, a) => {
-    const event = liveMove(g, g.ps[0].id, a, 0)
-    assert(event)
-    db.prepare('UPDATE rooms SET data=? WHERE code=?')
-      .bind(JSON.stringify(g), code)
-      .run()
-    await gameAI.live(db, code, g, event)
-    return JSON.parse(
-      db.prepare('SELECT data FROM rooms WHERE code=?').bind(code).first().data,
-    )
-  }
-  const raw = JSON.parse(
-    db.prepare('SELECT data FROM rooms WHERE code=?').bind(code).first().data,
-  )
-  Object.assign(raw, {
-    language: 'Telugu',
-    turn: 1,
-    liveBanter: true,
-    award: null,
-    movesThisHand: [
-      { action: 'Check', street: 'flop', bet: 0, elapsed: 7, id: ids[0] },
-    ],
-  })
-  const poker = await dispatchMove(raw, { type: 'call' })
-  assert.equal(poker.quip.ai, true)
-  assert.equal(poker.quip.player, raw.ps[0].name)
-  assert.equal(liveMove(poker, ids[0], { type: 'call' }, 0), undefined)
-  assert(!JSON.stringify(await act(0, 'poll')).includes('quipMemory'))
-  poker.mode = 'rummy'
-  poker.turn = -1
-  poker.round = {
-    id: 'sample',
-    kind: 'rummy',
-    hands: [['secret-hand']],
-    stock: ['secret-draw'],
-    pile: ['Jh'],
-  }
-  poker.quipMemory.at = 0
-  const rummy = await dispatchMove(poker, { type: 'night', op: 'discard' })
-  assert(!rummy.quip.ai)
-  assert.match(rummy.quip.line, /farewell|resolution|Decluttering/)
-  assert(!/[\u0c00-\u0c7f]/.test(rummy.quip.line))
-  assert.equal(JSON.parse(calls[1].input).discardRank, 'J')
-  for (const body of calls) {
-    assert(body.instructions.includes('English only'))
-    assert.equal(body.store, false)
-    for (const secret of ['secret-', ...ids, 'Nickname', 'private-chat'])
-      assert(!body.input.includes(secret))
-  }
-  rummy.quipMemory.at = 0
-  const limited = await dispatchMove(rummy, { type: 'night', op: 'stock' })
-  assert(limited.quip.line && !limited.quip.ai)
-  assert.equal(calls.length, 2)
-  limited.liveBanter = false
-  assert(!liveMove(limited, ids[0], { type: 'night', op: 'open' }, 0))
-  console.log(
-    'Live Poker and Rummy move privacy, English fallback in legacy rooms, cooldown and request ceiling passed',
-  )
-}
+assert.equal(comment.live, undefined)

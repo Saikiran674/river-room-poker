@@ -592,7 +592,13 @@ export default function Arcade(props) {
           <div className="stageA">
             <Game {...props} own={own} anim={anim} />
           </div>
-          {done && r.commentary && <p>{r.commentary.praise}</p>}
+          {done && r.commentary && !r.commentary.pendingAI && (
+            <p>
+              {r.commentary.roast
+                ? r.commentary.roast.name + ', ' + r.commentary.roast.line
+                : r.commentary.praise}
+            </p>
+          )}
         </>
       )}
       {err && <p role="alert">{err}</p>}

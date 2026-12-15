@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Trophy, X } from 'lucide-react'
+import { Trophy } from 'lucide-react'
 import { member } from './session'
 import { progress } from './xp.mjs'
 import './progress.css'
@@ -71,26 +71,4 @@ export function useReward(account, g) {
     }
   }, [key, g?.code, user])
   return reward
-}
-export function ChaiMic({ quip }) {
-  const [hidden, hide] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => hide(true), Math.max(0, quip.remaining))
-    return () => clearTimeout(t)
-  }, [quip.key])
-  if (hidden) return null
-  return (
-    <aside className="chaiMic" role="status">
-      <div>
-        <b>☕ Chai Mama {quip.ai ? '· AI' : ''}</b>
-        <span>{quip.action}</span>
-      </div>
-      <p>
-        <strong>{quip.player}</strong>, {quip.line}
-      </p>
-      <button aria-label="Dismiss commentary" onClick={() => hide(true)}>
-        <X size={15} />
-      </button>
-    </aside>
-  )
 }

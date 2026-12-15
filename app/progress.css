@@ -68,73 +68,6 @@
   font-size: 14px;
   padding: 5px 0;
 }
-.chaiMic {
-  position: fixed;
-  z-index: 11;
-  left: 12px;
-  top: 112px;
-  width: min(302px, calc(100vw - 24px));
-  border: 1px solid #eec06ca6;
-  border-radius: 16px;
-  background: linear-gradient(130deg, #163837fa, #102427fa);
-  padding: 11px 34px 11px 14px;
-  box-shadow: 0 8px 25px #0004;
-  text-align: left;
-  pointer-events: none;
-  animation: micIn 0.22s ease-out;
-  overflow-wrap: anywhere;
-}
-.chaiMic b {
-  font: italic bold 16px Georgia;
-  color: #ffdb8d;
-}
-.chaiMic span {
-  font: 700 11px Arial;
-  color: #94e2c0;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-left: 10px;
-}
-.chaiMic p {
-  font: 15px/1.36 Arial;
-  margin: 6px 0 0;
-  color: #f5f6e9;
-}
-.chaiMic button {
-  position: absolute;
-  top: 4px;
-  right: 3px;
-  min-height: 28px;
-  border: none;
-  background: transparent;
-  pointer-events: auto;
-  padding: 5px;
-}
-@keyframes micIn {
-  from {
-    transform: translateY(-8px);
-    opacity: 0;
-  }
-}
-@media (max-width: 1180px) {
-  .chaiMic {
-    top: 5px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(520px, calc(100vw - 12px));
-    padding: 7px 31px 7px 10px;
-  }
-  .chaiMic p {
-    font-size: 13px;
-    margin-top: 2px;
-  }
-  .chaiMic b {
-    font-size: 14px;
-  }
-  .chaiMic {
-    animation: none;
-  }
-}
 .commentOptions {
   border: 1px solid #e3bd7855;
   border-radius: 15px;
@@ -168,53 +101,6 @@
 .roomSubmit button.gold {
   width: 100%;
 }
-.chaiSpace > small {
-  display: none;
-}
-.chaiMic {
-  pointer-events: auto;
-}
-@media (max-width: 1180px) and (min-height: 735px) {
-  .chaiSpace {
-    height: 60px;
-    display: grid;
-    place-items: center;
-    align-self: stretch;
-  }
-  .chaiSpace > small {
-    display: block;
-    color: #dbce9f;
-  }
-  .chaiSpace .chaiMic {
-    position: relative;
-    top: auto;
-    left: auto;
-    transform: none;
-    padding: 5px 30px 5px 10px;
-    line-height: 1.12;
-  }
-  .chaiMic div,
-  .chaiMic p {
-    display: inline;
-    margin-right: 5px;
-  }
-  .chaiMic span {
-    display: none;
-  }
-}
-@media (max-width: 1180px) and (max-height: 734px) {
-  .chaiSpace {
-    position: absolute;
-  }
-  .chaiMic div {
-    display: none;
-  }
-  .chaiMic {
-    top: 2px;
-    padding: 4px 32px 4px 10px;
-  }
-}
-
 .rummyMode .nightN .handN {
   padding: 20px 6px 10px;
   border-radius: 16px;
@@ -271,5 +157,38 @@
   }
   .rummyMode .nightN {
     padding-bottom: 16px;
+  }
+}
+.opponent {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e6c27b55;
+  border-radius: 16px;
+  background: #041e1d;
+  margin: 12px 0;
+}
+.dialog .opponent button {
+  flex: 1;
+  padding: 10px 3px;
+  font-size: 14px;
+  color: #d4e6df;
+  border: none;
+  background: transparent;
+  margin: 0;
+}
+.dialog .opponent button[aria-pressed='true'] {
+  background: linear-gradient(#ffdf99, #edb35e);
+  color: #182b23;
+  box-shadow: 0 2px 5px #0004;
+}
+.botHint,
+.soloLabel {
+  color: #f8d999;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .soloLabel {
+    display: none;
   }
 }

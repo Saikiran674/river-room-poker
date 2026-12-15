@@ -1,112 +1,300 @@
-// All inputs here describe a completed public action. Never pass a hand to the model.
-const jokes = {
-  Raise: [
-    'That raise came with its own interval fight.',
-    'Raised like the landlord after one coat of paint.',
-    'That raise needs its own chair at the table.',
-  ],
-  Match: [
-    'Matched faster than the family group forwards good morning.',
-    'Matching chips like socks on laundry day.',
-    'Same order again? Even the waiter saw that coming.',
-  ],
-  Check: [
-    'Even the security guard checks less often.',
-    'Checked like a manager checking in on a Friday.',
-    'That check had the energy of a cancelled meeting.',
-  ],
-  Fold: [
-    'Folded faster than a plastic chair after a wedding.',
-    'That exit was smoother than leaving a family function.',
-    'Folded like the last dosa on the tawa.',
-  ],
-  open: [
-    'One person’s discard is apparently your shopping list.',
-    'Straight to the clearance rack again?',
-    'Picked that up like a free sample at the mall.',
-  ],
-  stock: [
-    'Mystery parcel ordered. Returns look complicated.',
-    'Another blind date with the deck.',
-    'Picked the surprise box like a game show finalist.',
-  ],
-  discard: [
-    'There goes another card without a farewell speech.',
-    'That card lasted less than a New Year resolution.',
-    'Decluttering one card at a time.',
-  ],
-}
-export function liveMove(g, id, a, coin = Math.random()) {
-  if (!g.liveBanter || !g.banter) return
-  const r = g.round,
-    poker = g.mode === 'poker'
-  if (poker ? g.turn < 0 : g.mode !== 'rummy' || !r || r.done) {
-    delete g.quip
-    return
+// Practice opponents act through the normal game rules, one move per poll.
+import { move, limits, score, ranks } from './game.mjs'
+import { catalog } from './night/catalog.mjs'
+import { random } from './night/core.mjs'
+import { total } from './night/blackjack.mjs'
+import { declare } from './night/cards.mjs'
+import { gate, step, lengthM } from './night/drive.mjs'
+import { group, cleared, pockets, free, R } from './night/pool.mjs'
+import { Chess } from 'chess.js'
+import { clues, partyMove } from './practice-party.mjs'
+
+export function seatBots(g) {
+  const names = ['Chintu', 'Bunty', 'Chutki', 'Golu']
+  for (let j = 0; j < Math.max(1, catalog[g.mode][2] - 1); j++) {
+    const name =
+      names[j] +
+      (g.ps[0].name.toLowerCase() === names[j].toLowerCase() ? ' Bot' : '')
+    move(g, 'bot:' + j, {
+      type: 'join',
+      name,
+      gender: 'Male',
+      face: ['🤖', '🐼', '🦊', '🐯'][j],
+    })
+    Object.assign(g.ps.at(-1), { bot: true, ping: 0 })
   }
+}
+export function prepareSolo(g, a) {
+  if (g.award && g.turn < 0) for (const p of g.ps) if (p.bot) p.ready = true
+  if (a.type === 'night' && a.op === 'start' && g.round && !g.round.practiceClue) clues(g.round)
+}
+function poker(g, p) {
+  const [a, b] = p.cards.map((c) => ranks.indexOf(c[0]))
+  const strength = g.board.length
+    ? Math.floor(score([...p.cards, ...g.board]) / 16 ** 5)
+    : a === b
+      ? 2
+      : a + b >= 17
+        ? 1
+        : 0
+  const due = g.price - p.bet,
+    { raise, min, max } = limits(g, p)
+  const risk = due / (g.ps.reduce((s, q) => s + q.total, 0) + due)
+  if (due > g.blind && strength < 2 && random(100) < risk * 150 - strength * 28)
+    return { type: 'fold' }
   if (
-    poker
-      ? !['call', 'raise', 'fold'].includes(a.type)
-      : a.type !== 'night' || !['stock', 'open', 'discard'].includes(a.op)
+    raise &&
+    random(100) < 8 + Math.min(38, strength * 12) &&
+    (min <= p.stack / 3 || strength >= 3)
   )
-    return
-  const hand = poker ? 'p' + g.hand : r.id,
-    now = Date.now()
-  const m = poker ? g.movesThisHand.at(-1) : null
-  const action = poker ? m?.action : a.op
-  if (!jokes[action]) return
-  const history = (g.quipMemory ??= { lines: [], at: 0 })
-  if (history.hand !== hand) {
-    history.hand = hand
-    history.count = 0
-    history.moves = 0
-    delete g.quip
-  }
-  history.moves++
-  if (history.count >= (poker ? 1 : 3) || now - history.at < 18000) return
-  const special =
-    action === 'Raise' || action === 'open' || m?.allIn || m?.elapsed > 10
-  if (coin > (special ? 0.86 : 0.43) && history.moves < (poker ? 4 : 5)) return
-  const pool = jokes[action]
-  const recent = pool.filter((s) => !history.lines.includes(s))
-  const choices = recent.length ? recent : pool
-  const fallback = choices[Math.floor(Math.random() * choices.length)]
-  const facts = poker
-    ? {
-        game: 'Poker',
-        action,
-        street: m.street,
-        chips: m.bet,
-        seconds: m.elapsed,
-        allIn: m.allIn,
-        blind: g.blind,
-      }
-    : {
-        game: 'Indian Rummy',
-        action,
-        move: history.moves,
-        ...(action === 'discard' ? { discardRank: r.pile.at(-1)[0] } : {}),
-        closedDeckRemaining: r.stock.length,
-      }
-  history.count++
-  history.at = now
-  const key = crypto.randomUUID()
-  g.quip = {
-    key,
-    hand,
-    at: now,
-    player: g.ps.find((p) => p.id === id).name,
-    action,
-    pending: true,
-  }
-  return { key, facts, fallback }
+    return { type: 'raise', n: Math.min(max, min + random(3) * g.blind) }
+  return { type: 'call' }
 }
-export function liveActive(g) {
-  return (
-    g.quip &&
-    Date.now() - g.quip.at < 14000 &&
-    (g.mode === 'poker'
-      ? g.turn >= 0 && g.quip.hand === 'p' + g.hand
-      : g.mode === 'rummy' && !g.round?.done && g.quip.hand === g.round?.id)
-  )
+function rummy(r, i) {
+  const hand = r.hands[i]
+  function fit(c) {
+    if (c === 'X' || c[0] === r.wild) return 100
+    return hand.reduce((n, k) => {
+      if (k === 'X' || c === k) return n
+      const d = Math.abs(ranks.indexOf(c[0]) - ranks.indexOf(k[0]))
+      return (
+        n +
+        (d === 0
+          ? 3
+          : c[1] !== k[1]
+            ? 0
+            : d === 1 || d === 12
+              ? 4
+              : d === 2
+                ? 2
+                : 0)
+      )
+    }, 0)
+  }
+  if (!r.drawn)
+    return {
+      op:
+        r.pile.length &&
+        (fit(r.pile.at(-1)) >= 6 || (!r.stock.length && r.pile.length === 1))
+          ? 'open'
+          : 'stock',
+    }
+  const order = hand
+    .map((c, j) => ({ j, v: fit(c) + Math.random() }))
+    .filter((x) => hand[x.j] !== r.pickup)
+    .sort((a, b) => a.v - b.v)
+  const value = order[0].j
+  return {
+    op: declare(
+      hand.filter((_, j) => j !== value),
+      r.wild,
+    )
+      ? 'declare'
+      : 'discard',
+    value,
+  }
+}
+function chess(r) {
+  const board = new Chess(r.fen),
+    cost = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+  const options = board
+    .moves({ verbose: true })
+    .filter((m) => !m.promotion || m.promotion === 'q')
+  const ranked = options.map((m) => {
+    board.move(m)
+    const danger = Math.max(
+      0,
+      ...board.moves({ verbose: true }).map((x) => cost[x.captured] || 0),
+    )
+    board.undo()
+    const rating =
+      (cost[m.captured] || 0) -
+      danger +
+      (m.promotion ? 8 : 0) +
+      (m.san.includes('#') ? 100 : m.san.includes('+') ? 0.6 : 0) +
+      (/[c-f][3-6]/.test(m.to) ? 0.3 : 0) +
+      Math.random()
+    return { rating, from: m.from, to: m.to, promotion: 'q' }
+  })
+  return { op: 'move', value: ranked.sort((a, b) => b.rating - a.rating)[0] }
+}
+function shoot(r, i) {
+  if (r.shot && Date.now() < r.shot.at + r.shot.duration + 450) return
+  let cue = r.balls[0]
+  if (r.hand) {
+    for (let x = 180; x < 850; x += 45)
+      for (let y = 45; y < 430; y += 45)
+        if (free(r.balls, x, y)) {
+          cue = { x, y }
+          break
+        }
+  }
+  const { x, y } = cue,
+    side = r.sides[i],
+    black = cleared(r.balls, side)
+  if (!r.count) return { op: 'shoot', value: { x, y, angle: 0, power: 97 } }
+  const options = []
+  const blocked = (u, v, skip) =>
+    r.balls.some((b) => {
+      if (!b || !b.n || b === skip) return false
+      const dx = v.x - u.x,
+        dy = v.y - u.y,
+        t = ((b.x - u.x) * dx + (b.y - u.y) * dy) / (dx * dx + dy * dy)
+      return (
+        t > 0 &&
+        t < 1 &&
+        Math.hypot(b.x - u.x - t * dx, b.y - u.y - t * dy) < 2 * R
+      )
+    })
+  for (const b of r.balls) {
+    if (
+      !b ||
+      !b.n ||
+      (black ? b.n !== 8 : b.n === 8 || (side && group(b.n) !== side))
+    )
+      continue
+    for (const [call, [px, py]] of pockets.entries()) {
+      const d = Math.hypot(px - b.x, py - b.y),
+        dx = (px - b.x) / d,
+        dy = (py - b.y) / d
+      const ghost = { x: b.x - 2 * R * dx, y: b.y - 2 * R * dy }
+      const l = Math.hypot(ghost.x - x, ghost.y - y),
+        cos = ((ghost.x - x) * dx + (ghost.y - y) * dy) / (l || 1)
+      const penalty =
+        (blocked(cue, ghost, b) ? 3 : 0) +
+        (blocked(b, { x: px, y: py }, b) ? 1 : 0)
+      const target = cos < 0.28 ? b : ghost
+      options.push({
+        rank: cos - penalty - (l + d) / 1400,
+        call,
+        angle: Math.atan2(target.y - y, target.x - x),
+      })
+    }
+  }
+  const best = options.sort((a, b) => b.rank - a.rank)[0]
+  return {
+    op: 'shoot',
+    value: {
+      x,
+      y,
+      call: best.call,
+      angle: best.angle + (Math.random() - 0.5) * 0.026,
+      power: 54 + random(22),
+    },
+  }
+}
+function drive(r, i) {
+  const car = { ...r.cars[i] },
+    at = car.t
+  if (car.d >= lengthM) return
+  let keys = ''
+  const until = Math.min(1800, Math.floor((Date.now() - r.go) / 50))
+  while (car.t < until && car.d < lengthM) {
+    const o = gate(Math.max(0, Math.ceil((car.d - 79.99999) / 75)), r.seed)
+    const goal = o.turbo ? o.x : o.x === 0 ? 0.55 : 0
+    const key = Math.abs(car.x - goal) < 0.08 ? 1 : goal > car.x ? 2 : 0
+    step(car, key, r.seed)
+    keys += key
+  }
+  if (keys) return { op: 'drive', value: { at, keys } }
+}
+function cricket(r) {
+  const ball = r.delivery
+  if (r.phase === 'toss') return { op: random(2) ? 'bat' : 'bowl', ball }
+  if (r.phase === 'bowl') {
+    if (r.last && Date.now() - r.last.at < 1900) return
+    return {
+      op: 'deliver',
+      ball,
+      value: {
+        line: (random(81) - 40) / 100,
+        length: 1 + random(60) / 10,
+        pace: 95 + random(51),
+        spin: random(3) - 1,
+      },
+    }
+  }
+  if (Date.now() - r.flight.at < r.flight.contact + 110) return
+  return {
+    op: 'swing',
+    ball,
+    value: {
+      time: r.flight.contact + random(205) - 102,
+      aim: random(141) - 70,
+      loft: !!random(2),
+    },
+  }
+}
+function action(r, i) {
+  if (r.kind === 'racing') return drive(r, i)
+  if (r.kind === 'blackjack' && r.stage === 'bets')
+    return r.stake[i] === null
+      ? { op: 'wager', value: Math.min(20, r.balance[i]) }
+      : null
+  if (r.picks) return partyMove(r, i)
+  if (r.turn !== i || r.readyAt > Date.now()) return
+  switch (r.kind) {
+    case 'rummy':
+      return rummy(r, i)
+    case 'pool':
+      return shoot(r, i)
+    case 'chess':
+      return chess(r)
+    case 'cricket':
+      return cricket(r)
+    case 'bowling':
+      return {
+        op: 'bowl',
+        value: {
+          x: 0,
+          aim: (random(90) - 45) / 100,
+          hook: (random(40) - 20) / 100,
+          power: 70 + random(31),
+        },
+      }
+    case 'snakes':
+      return { op: 'roll' }
+    case 'ludo':
+      return r.die
+        ? { op: 'move', value: r.legal[random(r.legal.length)] }
+        : { op: 'roll' }
+    case 'blackjack':
+      return { op: total(r.lanes[i][r.index].cards) < 17 ? 'hit' : 'stand' }
+    case 'teen':
+      return {
+        op:
+          r.balance[i] < r.stake
+            ? 'pack'
+            : r.steps >= 4
+              ? 'show'
+              : r.balance[i] >= r.stake * 2 && !random(5)
+                ? 'double'
+                : 'play',
+      }
+  }
+}
+export function playBot(g) {
+  if (!g.solo || g.paused || g.ps[0]?.bot || g.ps[0]?.left) return false
+  const p = g.ps[g.turn]
+  if (p?.bot) {
+    move(g, p.id, { ...poker(g, p), seq: g.seq })
+    return true
+  }
+  const r = g.round
+  if (!r || r.done) return false
+  for (const [i, id] of r.players.entries()) {
+    if (!id.startsWith('bot:')) continue
+    const a = action(r, i)
+    if (!a) continue
+    move(g, id, {
+      type: 'night',
+      seq: g.seq,
+      round: r.id,
+      phaseNo: r.phaseNo,
+      ...a,
+    })
+    if (a.answer) r.message = r.names[i] + ' · ' + a.answer
+    return true
+  }
+  return false
 }

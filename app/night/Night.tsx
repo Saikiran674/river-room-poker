@@ -168,6 +168,10 @@ function Actions({ r, act, Card }) {
   if (['draw', 'act'].includes(r.kind))
     return (
       <>
+        {r.rebus && <h2>{r.rebus}</h2>}
+        {r.practiceClue && play && (
+          <button onClick={() => act('reveal')}>Reveal answer</button>
+        )}
         {r.clue && <h2>{r.clue}</h2>}
         {r.kind === 'draw' && <Sketch r={r} act={act} />}
         {play &&
@@ -404,7 +408,11 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
                   <p>
                     ☕ Chai Mama{' '}
                     {c.ai ? '· AI' : c.pendingAI ? '· brewing…' : ''} ·{' '}
-                    {c.praise} {c.roast && c.roast.name + ', ' + c.roast.line}
+                    {c.pendingAI
+                      ? ''
+                      : c.roast
+                        ? c.roast.name + ', ' + c.roast.line
+                        : c.praise}
                     {c.next && (
                       <>
                         <br />

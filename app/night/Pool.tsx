@@ -370,8 +370,10 @@ export default function Pool({
             <small>🏆 RACK WINNER</small>
             <h2>{names[r.winners[0]]} wins!</h2>
             <strong>{r.message}</strong>
-            <p>{r.commentary?.praise}</p>
-            {r.commentary?.roast && (
+            {!r.commentary?.pendingAI && !r.commentary?.roast && (
+              <p>{r.commentary?.praise}</p>
+            )}
+            {!r.commentary?.pendingAI && r.commentary?.roast && (
               <p>
                 {r.commentary.roast.name}, {r.commentary.roast.line}
               </p>

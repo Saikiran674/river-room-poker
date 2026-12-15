@@ -1,6 +1,6 @@
 import {memo,useEffect,useState} from 'react'
 type Result={five?:string[],streak?:number,name:string,amount:number,hand:string}
-type AwardData={ai?:boolean,at:number,theme:string,praise:string,winners:Result[],roast:null|{name:string,line:string}}
+type AwardData={pendingAI?:boolean,ai?:boolean,at:number,theme:string,praise:string,winners:Result[],roast:null|{name:string,line:string}}
 export const Award=memo(function Award({data}:{data:AwardData}){
  const gold=data.theme==='jackpot'
  const [burst,setBurst]=useState(true)
@@ -23,11 +23,11 @@ export const Award=memo(function Award({data}:{data:AwardData}){
        {w.five?.length===5&&<div className="bestFive">{w.five.map(c=><span key={c} className={"card winning "+("hd".includes(c[1])?"red":"")}>{c[0]==="T"?"10":c[0]}<b>{"♠♥♦♣"["shdc".indexOf(c[1])]}</b></span>)}</div>}
        <div className="prize"><span>{w.amount.toLocaleString('en-US')} chips</span> · {w.hand}</div>
      </div>)}
-     <div className="awardTitle">{data.praise}</div>
+     {!data.pendingAI&&!data.roast&&<div className="awardTitle">{data.praise}</div>}
    </div>
-   {data.roast&&<div className="banter">
+   {!data.pendingAI&&data.roast&&<div className="banter">
      <span aria-hidden="true">😂</span>
      <div><b>{data.roast.name}</b>, {data.roast.line}</div>
    </div>}
  </div>
-},(prev,next)=>prev.data.at===next.data.at&&prev.data.ai===next.data.ai)
+},(prev,next)=>prev.data.at===next.data.at&&prev.data.ai===next.data.ai&&prev.data.pendingAI===next.data.pendingAI)
