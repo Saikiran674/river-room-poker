@@ -34,3 +34,13 @@ npm run start:render
 ```
 
 Open http://localhost:10000. The server uses PORT when supplied and exposes /healthz.
+
+## Optional AI banter on Render
+
+In the Render web service, open **Environment** and add a server variable named `OPENAI_API_KEY` with a project key. Never commit the key or use a client-side Vite variable. Save and deploy between games. Without a key, classic captions remain available and the AI selector stays hidden.
+
+When creating a table, choose **AI banter** and select Friendly, Savage or No Mercy. Off uses local captions. With a key configured, **any visitor who creates a table can enable paid calls on your account**. Set `OPENAI_DAILY_LIMIT` to 0 to disable AI. The default is 100 attempts per UTC day, with at most 6 per rolling minute across the server. Counters are in memory and reset on process restart. They do not enforce a billing cap.
+
+The Render server makes at most one OpenAI Responses API request per completed AI-enabled hand using GPT-4.1 mini with storage disabled. It sends public board and winning cards, anonymous betting and timing information, up to eight previous hand summaries and five prior generated caption pairs. It substitutes nicknames locally and excludes room codes, session identifiers, chat, voice, private loan records and hidden cards. The game shows local captions immediately and replaces them for everyone when the response arrives. Failed requests, timeouts and limit hits keep the local lines.
+
+Run `node render/commentary.test.mjs` to test with a mock provider. No API account or paid requests are required.
