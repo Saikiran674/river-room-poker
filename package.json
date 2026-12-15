@@ -6,7 +6,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build:render": "vite build render --config render/vite.config.mjs",
+    "build:render": "node render/install-ca.mjs && vite build render --config render/vite.config.mjs",
     "start:render": "node render/server.mjs",
     "install:ci": "node scripts/install-ci.mjs",
     "dev": "node scripts/run-framework.mjs dev",

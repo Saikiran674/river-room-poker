@@ -1,8 +1,9 @@
+import { poolUrl } from "./pooler-ca.mjs"
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
 export async function postgres(
   connectionString,
-  db = new pg.Pool({ connectionString, max: 8 }),
+  db = new pg.Pool({ connectionString: poolUrl(connectionString), max: 8 }),
 ) {
   if (!process.env.CHAI_MIGRATED) {
     await db.query(
