@@ -1,3 +1,4 @@
+import {liveMove} from '../live.mjs'
 import {advanceClock} from '../night/room.mjs'
 import {room,move,view} from '../game.mjs'
 async function hash(code:string,pin:string){
@@ -6,7 +7,7 @@ async function hash(code:string,pin:string){
  const digest=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode(code),iterations:80000},key,256)
  return Array.from(new Uint8Array(digest)).join('.')
 }
-export async function handleRequest(req:Request,db:any,comment?:(db:any,code:string,g:any)=>Promise<void>,member?:any){
+export async function handleRequest(req:Request,db:any,comment?:((db:any,code:string,g:any)=>Promise<void>) & {live?:(db:any,code:string,g:any,event:any)=>Promise<void>},member?:any){
  const reply=(x:any)=>Response.json(x,{headers:{'Cache-Control':'private, no-store'}})
  try{
  const a:any=await req.json(),id=member?'member:'+member.uid:a.id
@@ -19,7 +20,7 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  const start=a.start??1000,seconds=a.seconds??60
  if(!Number.isInteger(start)||start<100||start>10000||start<2*(a.blind??5)||![15,30,45,60,90,120].includes(seconds))return reply({error:'Choose 100 to 10,000 chips, at least the big blind, and a valid timer.'})
  const banter=comment&&["Friendly","Savage","No Mercy"].includes(a.banter)?a.banter:null
- const g={...room(a),pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
+ const g={...room(a),liveBanter:!!(banter&&a.liveBanter===true&&comment?.live),pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
  await db.prepare("INSERT INTO rooms(code,data,updated) VALUES(?,?,?)").bind(code,JSON.stringify(g),Date.now()).run()
  return reply({...view(g,id),code})
  }
@@ -55,6 +56,7 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  if(expired){const p=g.ps[g.turn];move(g,p.id,{type:p.bet===g.price?'call':'fold',seq:g.seq})}
  if(!expired&&g.ps.some((q:any)=>q.id===id&&!q.left))expired=advanceClock(g)
  if(!expired&&a.type!=='poll')move(g,id,a)
+ const event=!expired&&a.type!=='poll'&&g.liveBanter?liveMove(g,id,a):null
  const reviewing=g.ps.find((p:any)=>p.id===id&&!p.left)
  const heartbeat=reviewing&&Date.now()-(reviewing.ping||0)>15000
  if(heartbeat){
@@ -67,6 +69,7 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  if(announce)announce.pendingAI=true
  const result=await db.prepare("UPDATE rooms SET data=?,updated=?,rev=rev+1 WHERE code=? AND rev=?").bind(JSON.stringify(g),Date.now(),code,row.rev).run()
  if(!result.meta.changes)continue
+ if(event&&comment?.live)void comment.live(db,code,g,event).catch(()=>console.warn('Live banter update failed'))
  if(announce&&comment)void comment(db,code,g).catch(()=>console.warn('Commentary update failed'))
  if(expired&&a.type!=='poll')continue
  }

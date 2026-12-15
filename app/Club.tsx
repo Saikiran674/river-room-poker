@@ -1,19 +1,11 @@
 import {Scores} from './night/Hub'
 import {useEffect,useRef,useState} from 'react'
-import {faces,palette,sounds,throws} from './social.mjs'
+import {faces,palette,throws} from './social.mjs'
 import {post,Voice} from './Voice'
 import {MessageCircle,Trophy,Settings,Send,Mic,MicOff} from 'lucide-react'
 
 export function Identity({prefs,update,entering=false,creating=false,registered=false}:{prefs:any,update:any,entering?:boolean,creating?:boolean,registered?:boolean}){
  const [pack,swap]=useState(faces.indexOf(prefs.face)>11?1:0)
- const [available,setAvailable]=useState(false)
- useEffect(()=>{
-   if(!creating)return
-   const controller=new AbortController()
-   fetch('/api/banter',{signal:controller.signal}).then(r=>r.ok?r.json():null)
-     .then(data=>setAvailable(!!data?.available)).catch(()=>{})
-   return ()=>controller.abort()
- },[creating])
  return <div className="identity">
  {entering&&<><label>Gender<select required value={prefs.gender||''} onChange={e=>update({...prefs,gender:e.target.value,face:faces[e.target.value==='Male'?0:1]})}>
  <option value="" disabled>Select gender</option><option value="Male">Male</option><option value="Female">Female</option></select></label>
@@ -22,16 +14,7 @@ export function Identity({prefs,update,entering=false,creating=false,registered=
  <div className="swatches">{faces.slice(pack*12,pack*12+12).map(face=><button key={face} type="button" aria-pressed={prefs.face===face} style={{background:prefs.face===face?prefs.color:undefined}} onClick={()=>update({...prefs,face})}>{face}</button>)}</div>
  <div className="swatches">{palette.map(color=><button key={color} type="button" aria-label={'Avatar color '+color} aria-pressed={prefs.color===color} style={{background:color}} onClick={()=>update({...prefs,color})}>{prefs.color===color?'✓':''}</button>)}</div>
  </>}
- {creating&&<>
- {available&&<>
- <label>AI banter<select value={prefs.banter||''} onChange={e=>update({...prefs,banter:e.target.value})}>
- <option value="">Off · Classic captions</option>
- <option>Friendly</option><option>Savage</option><option>No Mercy</option>
- </select></label>
- <small>Chai Mama uses anonymous game summaries for Indian-style jokes. No names, chat or hidden cards.</small>
- </>}
- <label>Poker celebration<select value={prefs.theme||'auto'} onChange={e=>update({...prefs,theme:e.target.value})}><option value="auto">Surprise me</option><option value="flowers">Flowers</option><option value="jackpot">Jackpot</option></select></label>
- <label>Poker victory sound<select value={prefs.sound} onChange={e=>update({...prefs,sound:e.target.value})}>{sounds.map(s=><option key={s}>{s}</option>)}</select></label></>}
+
  </div>
 }
 export function Avatar({p,active,left,seconds,click}:any){

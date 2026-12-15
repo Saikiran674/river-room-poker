@@ -60,13 +60,22 @@ function Hand({ r, act, Card }) {
           </button>
         </div>
       )}
+      {!teen && my && (
+        <p className="rummyHint">
+          {!r.drawn
+            ? 'Draw from the deck or the open pile.'
+            : pick < 0
+              ? 'Select a card to discard.'
+              : 'Discard the selected card or declare your hand.'}
+        </p>
+      )}
       <div className="handN">
         {list.map(({ c, j }) => (
           <button
             key={j}
             disabled={teen || !my || !r.drawn}
             aria-pressed={pick === j}
-            onClick={() => set(j)}
+            onClick={() => set(j === pick ? -1 : j)}
           >
             <Card c={c} />
           </button>

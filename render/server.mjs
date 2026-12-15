@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { accounts, accountConfig, AccountError } from './accounts.mjs'
 import { Server } from 'socket.io'
 import { postgres } from './postgres.mjs'
@@ -26,8 +27,14 @@ const types = {
 const files = new Map()
 for (const file of readdirSync(root, { recursive: true })) {
   const type = types[extname(file)]
-  if (type)
-    files.set('/' + file, { type, body: readFileSync(new URL(file, root)) })
+  if (type) {
+    const body = readFileSync(new URL(file, root))
+    files.set('/' + file, {
+      type,
+      body,
+      gzip: body.length > 512 ? gzipSync(body, { level: 6 }) : null,
+    })
+  }
 }
 
 const server = createServer(async (req, res) => {
@@ -118,7 +125,18 @@ const server = createServer(async (req, res) => {
   if (!file || !['GET', 'HEAD'].includes(req.method))
     return res.writeHead(404).end()
   res.setHeader('Content-Type', file.type + '; charset=utf-8')
-  res.end(file.body)
+  res.setHeader('Vary', 'Accept-Encoding')
+  res.setHeader(
+    'Cache-Control',
+    /^\/assets\/.+-[a-zA-Z0-9_-]{8}\.(js|css)$/.test(path)
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
+  )
+  const zipped =
+    file.gzip &&
+    /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding'] || '')
+  if (zipped) res.setHeader('Content-Encoding', 'gzip')
+  res.end(zipped ? file.gzip : file.body)
 })
 const io = new Server(server, { transports: ['websocket'] })
 io.on('connection', async (socket) => {

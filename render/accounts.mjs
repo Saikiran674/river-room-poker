@@ -219,17 +219,21 @@ export function accounts(
         cache.clear()
       }
     }
-    const invites = await rows(
-      `SELECT m.handle,i.room,i.created,r.data::json->>'mode' AS mode FROM chai.invites i JOIN chai.members m ON m.uid=i.sender JOIN rooms r ON r.code=i.room WHERE recipient=$1 AND created>$2 AND NOT m.suspended ORDER BY created DESC LIMIT 20`,
+    const gameTotals = () =>
+      rows(
+        'SELECT game,count(*)::int AS played,count(*) FILTER(WHERE won)::int AS wins FROM chai.results WHERE uid=$1 GROUP BY game ORDER BY played DESC',
+        uid,
+      )
+    if (op === 'progress') return { games: await gameTotals() }
+    const { invites, friends, news } = await first(
+      `SELECT
+      COALESCE((SELECT json_agg(inv) FROM (SELECT m.handle,i.room,i.created,r.data::json->>'mode' AS mode FROM chai.invites i JOIN chai.members m ON m.uid=i.sender JOIN rooms r ON r.code=i.room WHERE recipient=$1 AND created>$2 AND NOT m.suspended ORDER BY created DESC LIMIT 20) inv),'[]') AS invites,
+      COALESCE((SELECT json_agg(f) FROM (SELECT m.handle,m.avatar,m.bio,m.favorite,m.seen>$3 AS online,f.accepted,f.sender=$1 AS outgoing FROM chai.friends f JOIN chai.members m ON m.uid=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END WHERE $1 IN (f.sender,f.recipient) AND NOT m.suspended ORDER BY m.handle) f),'[]') AS friends,
+      (SELECT body FROM chai.news WHERE id=1) AS news`,
       uid,
       now - 3600000,
-    )
-    const friends = await rows(
-      `SELECT m.handle,m.avatar,m.bio,m.favorite,m.seen>$2 AS online,f.accepted,f.sender=$1 AS outgoing FROM chai.friends f JOIN chai.members m ON m.uid=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END WHERE $1 IN (f.sender,f.recipient) AND NOT m.suspended ORDER BY m.handle`,
-      uid,
       now - 70000,
     )
-    const news = (await first('SELECT body FROM chai.news WHERE id=1'))?.body
     if (op === 'ping') return { friends, invites, news }
     const clubs = await rows(
       `SELECT c.id,c.title,c.owner=$1 AS owner, array_agg(m.handle ORDER BY m.handle) AS roster FROM chai.clubs c JOIN chai.roster r ON r.club=c.id JOIN chai.members m ON r.uid=m.uid WHERE EXISTS(SELECT 1 FROM chai.roster WHERE uid=$1 AND club=c.id) GROUP BY c.id ORDER BY c.title`,
@@ -239,10 +243,7 @@ export function accounts(
       `SELECT p.club,p.body,m.handle FROM chai.posts p JOIN chai.members m ON p.uid=m.uid JOIN chai.roster r ON r.club=p.club AND r.uid=$1 ORDER BY p.id DESC LIMIT 100`,
       uid,
     )
-    const games = await rows(
-      'SELECT game,count(*)::int AS played,count(*) FILTER(WHERE won)::int AS wins FROM chai.results WHERE uid=$1 GROUP BY game ORDER BY played DESC',
-      uid,
-    )
+    const games = await gameTotals()
     const history = await rows(
       'SELECT game,label,played,won,room FROM chai.results WHERE uid=$1 ORDER BY played DESC LIMIT 30',
       uid,

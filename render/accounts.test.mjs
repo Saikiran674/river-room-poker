@@ -96,6 +96,16 @@ await game(0, 'night', { code, op: 'start', seq: done.seq })
 assert.equal((await act(1, 'load')).games[0].wins, 1)
 assert.equal((await act(0, 'load')).history.length, 1)
 assert.equal((await act(2, 'load')).history.length, 0)
+const { progress } = await import('../app/xp.mjs')
+assert.equal(progress((await act(1, 'progress')).games).xp, 25)
+assert.equal(progress((await act(0, 'progress')).games).xp, 5)
+assert.deepEqual(progress([{ played: 4, wins: 4 }]), {
+  xp: 100,
+  level: 2,
+  left: 100,
+  earned: 0,
+  title: 'Rookie',
+})
 await pg.close()
 console.log(
   'Verified accounts, private seats, profiles, friends, groups, invites, admin and persisted results',

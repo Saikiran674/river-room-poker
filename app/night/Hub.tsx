@@ -1,3 +1,4 @@
+import { Medal } from '../Progress'
 import Cover from './Covers'
 import { useState, useEffect } from 'react'
 import { ArrowUpRight, Users, Plus } from 'lucide-react'
@@ -87,6 +88,7 @@ export function Hub({ children, create, join, name, account }) {
               Join room
             </button>
           </div>
+          {account.data?.me && <Medal compact games={account.data.games} />}
         </div>
         {children}
       </section>

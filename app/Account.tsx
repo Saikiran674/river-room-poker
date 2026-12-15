@@ -1,3 +1,4 @@
+import { Medal } from './Progress'
 import { useEffect, useState } from 'react'
 import { member, setToken } from './session'
 import { catalog } from './night/catalog.mjs'
@@ -545,6 +546,7 @@ export function Account({ account, room, join }) {
                   <Editor me={me} run={run} auth={auth} />
                 ) : panel === 'Stats' ? (
                   <>
+                    <Medal games={d.games} />
                     <div className="numbers">
                       {[
                         [games, 'Games'],
@@ -553,7 +555,7 @@ export function Account({ account, room, join }) {
                           games ? Math.round((100 * wins) / games) + '%' : '–',
                           'Win rate',
                         ],
-                        [games * 5 + wins * 20, 'Stars'],
+                        [games * 5 + wins * 20, 'XP'],
                       ].map(([n, t]) => (
                         <div key={t}>
                           <strong>{n}</strong>
@@ -590,7 +592,8 @@ export function Account({ account, room, join }) {
                     {d.history.map((x, i) => (
                       <div className="entry" key={i}>
                         {new Date(+x.played).toLocaleDateString()} ·{' '}
-                        {catalog[x.game][0]} · {x.won ? 'Won' : 'Played'}
+                        {catalog[x.game][0]} ·{' '}
+                        {x.won ? 'Won · +25 XP' : 'Played · +5 XP'}
                         {!room && (
                           <button
                             onClick={() => {

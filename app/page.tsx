@@ -1,4 +1,5 @@
 'use client'
+import {ChaiMic,useReward} from './Progress'
 import {io} from 'socket.io-client'
 import Online,{Full} from './Online'
 import {Account,useAccount} from './Account'
@@ -63,12 +64,26 @@ function Art(){
 }
 export default function Home(){
  const [g,set]=useState<any>(null),[modal,open]=useState(''),[name,N]=useState(''),[code,C]=useState(''),[err,E]=useState(''),[busy,B]=useState(false),[sound,S]=useState(true),[now,T]=useState(0),[amt,A]=useState(''),[copied,K]=useState(false)
- const [prefs,update]=useState({gender:'',theme:'auto',face:'🧑🏽',color:'#edb35e',sound:'Fanfare'})
+ const [prefs,update]=useState({banter:'',gender:'',theme:'auto',face:'🧑🏽',color:'#edb35e',sound:'Fanfare'})
  const [start,stack]=useState('1000'),[seconds,clock]=useState('60'),[target,aim]=useState('')
  const [blind,setBlind]=useState('5')
  const [mode,choose]=useState('poker'),[title,rename]=useState(''),[pin,password]=useState(''),[language,lang]=useState('English')
+ const [available,enable]=useState(false)
+ const [style,changeStyle]=useState('Savage')
+ const [live,toggleLive]=useState(true)
+ const covered=['poker','rummy'].includes(mode)
+ const banter=available?(covered?style:prefs.banter||''):''
+ useEffect(()=>{if(modal!=='create')return
+ const c=new AbortController()
+ fetch('/api/banter',{signal:c.signal}).then(r=>r.ok?r.json():null).then(x=>enable(!!x?.available)).catch(()=>{})
+ return ()=>c.abort()},[modal])
+ const options=(<section className="commentOptions"><b>☕ Chai Mama</b><label>Commentary language<select value={language} onChange={e=>lang(e.target.value)}><option>English</option><option value="Telugu">Telugu (English letters)</option></select></label>
+ {available?<><label>AI banter<select value={banter} onChange={e=>covered?changeStyle(e.target.value):update({...prefs,banter:e.target.value})}><option value="">Off · Classic captions</option><option>Friendly</option><option>Savage</option><option>No Mercy</option></select></label>
+ {covered&&banter&&<label>Commentary timing<select value={live?'live':'end'} onChange={e=>toggleLive(e.target.value==='live')}><option value="live">During play + results</option><option value="end">Results only</option></select></label>}
+ <small>{banter?covered&&live?'Occasional jokes about public moves. No chat, names or private cards sent.':'AI captions at the end of a round.':'AI is off.'}</small></>:<small>Live AI unavailable. Classic captions only.</small>}</section>)
  const other=g?.mode&&g.mode!=='poker'
  const account=useAccount(),profile=account.data?.me
+ const reward=useReward(account,g)
  useClub(profile?null:g)
  useEffect(()=>{if(profile){N(profile.handle);update(v=>({...v,...profile}))}},[profile?.handle,profile?.gender,profile?.face,profile?.color])
  function act(op,value=undefined,extra={}){return send('night',code,g.seq,{op,value,key:g.proposal?.key,round:g.round?.id,phaseNo:g.round?.phaseNo,ball:g.round?.delivery,...extra})}
@@ -81,7 +96,7 @@ export default function Home(){
  lock.current=true
  try{
  let id=localStorage.riverId||crypto.randomUUID();localStorage.riverId=id
- const r=await fetch('/api',{method:'POST',headers:headers(),body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{pin,gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{title,mode,language,banter:prefs.banter,theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
+ const r=await fetch('/api',{method:'POST',headers:headers(),body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{pin,gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{title,mode,language,banter,liveBanter:covered&&live&&!!banter,theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
  const d:any=await r.json();if(version!==requests.current)return
  if(d.error){E(type==='poll'&&d.error.includes('Join this')?'':d.error);if(type==='poll'&&d.error.includes('Join this')){set(null);open('join')}return}
  if(d.left){password('');aim('');set(null);C('');history.replaceState(null,'','/');open('');return}
@@ -95,7 +110,31 @@ export default function Home(){
  }
  const requests=useRef(0)
  useEffect(()=>{if(!account.ready||account.data&&!profile)return;if(!profile){try{if(localStorage.riverLook)update(v=>({...v,...JSON.parse(localStorage.riverLook),gender:''}))}catch{};N(localStorage.riverName||'')}let c=new URLSearchParams(location.search).get('table');if(c){C(c);open('join');send('poll',c)}},[account.ready,profile?.handle])
- useEffect(()=>{if(!g){return}if(modal==='join')open('');const reconnect=()=>send('poll');window.addEventListener('online',reconnect);document.addEventListener('visibilitychange',reconnect);const socket=io({transports:['websocket'],auth:(cb)=>cb({token:access(),id:localStorage.riverId,code:g.code})});socket.on('refresh',reconnect);let t=setInterval(reconnect,1100),u=setInterval(()=>T(Date.now()),250);return()=>{socket.disconnect();clearInterval(t);clearInterval(u);window.removeEventListener('online',reconnect);document.removeEventListener('visibilitychange',reconnect)}},[g?.code,sound])
+ const currentRoom=useRef(g)
+ currentRoom.current=g
+ useEffect(()=>{
+ if(!g)return
+ if(modal==='join')open('')
+ const reconnect=()=>send('poll',g.code)
+ const visible=()=>{if(!document.hidden)reconnect()}
+ window.addEventListener('online',reconnect)
+ document.addEventListener('visibilitychange',visible)
+ const socket=io({transports:['websocket'],auth:(cb)=>cb({token:access(),id:localStorage.riverId,code:g.code})})
+ socket.on('refresh',visible)
+ let timer
+ function schedule(){
+ const state=currentRoom.current
+ const fast=state?.turn>=0||state?.round&&!state.round.done||state?.award?.pendingAI||state?.round?.commentary?.pendingAI||state?.ps.some(p=>p.voice)
+ timer=setTimeout(()=>{reconnect();schedule()},document.hidden?10000:!socket.connected||fast?1100:3500)
+ }
+ schedule()
+ return()=>{socket.disconnect();clearTimeout(timer);window.removeEventListener('online',reconnect);document.removeEventListener('visibilitychange',visible)}
+ },[g?.code,sound])
+ useEffect(()=>{
+ if(!(g?.turn>=0||g?.award&&!g.ps[g.me].ready))return
+ const t=setInterval(()=>{if(!document.hidden)T(Date.now())},500)
+ return()=>clearInterval(t)
+ },[g?.turn,g?.award?.at,g?.ps[g.me].ready])
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==='Escape')close()}window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc)},[])
  function close(){open('');E('')}
  async function invite(){let url=location.origin+'/?table='+code;try{await navigator.clipboard.writeText(url);K(true);setTimeout(()=>K(false),2200)}catch{prompt('Copy this invite link',url)}}
@@ -138,11 +177,13 @@ export default function Home(){
  useEffect(()=>{if(g)window.scrollTo(0,0)},[g?.code,g?.hand,playing])
  return <><header><div className="brand"><img src="/favicon.svg?v=2" width="46" height="46" alt=""/><span>Chips With Chai</span></div>{g&&<button className="invite" aria-label={'Copy invite link for table '+code} onClick={invite}><Copy/>{copied?'Copied!':code}<span>Copy invite link</span></button>}<nav><Online account={account} room={g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&<Full/>}<Account account={account} room={g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&!other&&<button title="Hand history and chip values" aria-label="Hand history and chip values" onClick={()=>open('history')}><History/></button>} {g&&<button aria-label="Games" onClick={()=>open('games')}><Gamepad2/><span>Games</span></button>}{!other&&g&&<button aria-label="Hand rankings"  onClick={()=>open('guide')}><BookOpen/><span>Hand rankings</span></button>}<button aria-label="Toggle sound" onClick={()=>S(!sound)}>{sound?<Volume2/>:<VolumeX/>}</button>{g&&<button aria-label="Leave table" onClick={()=>open('leave')}><LogOut/></button>}</nav></header>
  {!g?<Hub account={account} name={name} create={(k,t='')=>{password('');rename(t);choose(k);open('create')}} join={c=>{password('');C(c);open('join')}}><Art/></Hub>:
- <main data-prompt={promptTurn?(urgent?'urgent':'turn'):undefined} className={other?'game socialGame':'game fitTable '+(playing?'live ':'')+(g.ps.length<=5?'openRail':'fullRail')}><ChipSymbols/>
+ <main data-prompt={promptTurn?(urgent?'urgent':'turn'):undefined} className={other?'game socialGame '+(g.mode==='rummy'?'rummyMode':''):'game fitTable '+(playing?'live ':'')+(g.ps.length<=5?'openRail':'fullRail')}><ChipSymbols/>
  <span className="turnAnnouncement" role="status" aria-atomic="true">{promptTurn?(urgent?'Your turn. Ten seconds or less remaining.':'Your turn to play.') : ''}</span>
  <div className="tableTools"><Lounge key={'lounge'+g.code} g={g} prefs={prefs} update={update} target={target} aim={aim} send={(type:string,fields:any)=>send(type,code,g.seq,fields)}/>
  <button aria-label="Reactions" className="reactToggle" onClick={()=>open('react')}><Smile/><span>React</span></button></div>
  <Vote g={g} act={act}/>
+ {g.liveBanter&&((g.mode==='poker'&&playing)||(g.mode==='rummy'&&g.round&&!g.round.done))&&<div className="chaiSpace">{g.quip?<ChaiMic key={g.quip.key} quip={g.quip}/>:<small>☕ Chai Mama · {g.language==='Telugu'?'Telugu':'English'} · {g.banter}</small>}</div>}
+ {other&&reward&&g.round?.done&&<strong className="xpEarn">{reward}</strong>}
  {other?<Night soundOn={sound} key={g.mode} {...{g,act,Card,busy,err,aim}} send={(type,fields)=>send(type,code,g.seq,fields)}/>:<>
  <div className="playfield"><section ref={felt} className={'felt oval '+(g.ps.length>6?'sideSeats ':'')+(g.ps.length>8?'crowded':'')}><div className="centerTable">{playing&&<div className="shoe" aria-hidden="true"><span className="card back"/></div>}<div className="small">{!g.hand?'Waiting room':('Hand '+g.hand+' · '+(!playing?'Result':({0:'Pre-flop',3:'Flop',4:'Turn',5:'River'} as any)[g.board.length]))} · Blinds {g.blind??5} / {2*(g.blind??5)}</div>
  {playing&&<Chips kind="pot" amount={g.ps.reduce((a:number,p:any)=>a+p.total,0)}/>}
@@ -162,7 +203,7 @@ export default function Home(){
  {hasBank&&<button onClick={()=>{showBank(true);review(null)}}>Chip loans</button>}
  </div>
  {showing&&<dialog className={'resultScreen '+g.award.theme} ref={resultDialog} aria-label="Hand result" onCancel={e=>{e.preventDefault();review(g.award.at)}}>
- <div className="resultFrame">
+ <div className="resultFrame">{reward&&<strong className="xpEarn">{reward}</strong>}
  <div className="resultNav"><b>Hand {g.hand} · {g.award.ai?"AI banter":g.award.pendingAI?"Chai brewing…":"Results"}</b><button onClick={()=>review(g.award.at)}>View table <X/></button></div>
  <div className="resultBody">
  {bank&&hasBank?
@@ -197,6 +238,9 @@ export default function Home(){
  </>}
 </>}</main>}
  {modal&&!account.panel&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget)close()}}><section className={'dialog '+modal} role="dialog" aria-modal="true"><button className="x" aria-label="Close" onClick={close}><X/></button>
- {modal==='games'&&g?<Menu g={g} act={act}/>:modal==='history'&&g?<><h2>Hand history</h2>{g.log.length?g.log.map((x:string,i:number)=><p key={i}>{x}</p>):<p>No moves yet.</p>}<h3>Chip values</h3><ChipKey/></>:modal==='react'&&g?<><h2>Reactions</h2><Reactions code={g.code} done={close}/><small>Tap a friend’s avatar to send a reaction directly.</small></>:modal==='guide'?<><h2>Hand rankings</h2><p>Strongest first. Make your best five using any of your two cards and the five shared cards.</p>{[...hands].reverse().map((h,i)=><div className="rank" key={h}><b>{h}</b><div>{samples[9-i].split(' ').map(c=><Card key={c} c={c}/>)}</div></div>)}</>:modal==='leave'?<><h2>Leave table?</h2><p>Your stack and loans stay with this seat at this table.</p><button className="gold" onClick={()=>send('leave')}>Leave table</button></>:<form onSubmit={e=>{e.preventDefault();send(modal)}}><h2>{modal==='join'?'Join room':'Create room'}</h2>{modal==='create'&&<><label>Game<select value={mode} onChange={e=>choose(e.target.value)}>{Object.entries(catalog).map(([k,[name]])=><option key={k} value={k}>{name}</option>)}</select></label><label>Group name<input value={title} maxLength={32} placeholder="Optional" onChange={e=>rename(e.target.value)}/></label></>}{account.auth&&!profile&&modal==='join'&&<button type="button" onClick={()=>account.show('Profile')}>Sign in to save your results</button>}<label>Your nickname<input readOnly={!!profile} autoFocus required maxLength={16} value={name} placeholder="Enter a name" onChange={e=>N(e.target.value)}/></label><label>Room password<input type="password" autoComplete="off" placeholder="Optional" value={pin} maxLength={64} onChange={e=>password(e.target.value)}/></label><Identity prefs={prefs} update={update} entering={!profile} registered={!!profile} creating={modal==='create'}/>{modal==='join'?<label>Room code<input required maxLength={7} value={code} placeholder="7-character code" onChange={e=>C(e.target.value.trim().toUpperCase())}/></label>:<><label>AI language · when enabled<select value={language} onChange={e=>lang(e.target.value)}>{['English','Hinglish','Telugu'].map(x=><option key={x}>{x}</option>)}</select></label><details open={['poker','teen','pool','blackjack'].includes(mode)}><summary>{mode==='pool'?'Shot clock':'Game settings'}</summary>{!['pool','blackjack'].includes(mode)&&<><label>Small blind / boot<input type="number" min="1" max="100" required value={blind} onChange={e=>setBlind(e.target.value)}/></label><p>Big blind · {Number(blind)*2} chips</p></>}{mode!=='pool'&&<label>Starting chips<input required type="number" min={Math.max(100,+blind*2)} max="10000" value={start} onChange={e=>stack(e.target.value)}/></label>}<label>Turn timer<select value={seconds} onChange={e=>clock(e.target.value)}>{[15,30,45,60,90,120].map(n=><option value={n} key={n}>{n} seconds</option>)}</select></label></details></>}<button className="gold" disabled={busy||!name.trim()||!prefs.gender}>{modal==='join'?'Join room':'Create room'}</button></form>}
+ {modal==='games'&&g?<Menu g={g} act={act}/>:modal==='history'&&g?<><h2>Hand history</h2>{g.log.length?g.log.map((x:string,i:number)=><p key={i}>{x}</p>):<p>No moves yet.</p>}<h3>Chip values</h3><ChipKey/></>:modal==='react'&&g?<><h2>Reactions</h2><Reactions code={g.code} done={close}/><small>Tap a friend’s avatar to send a reaction directly.</small></>:modal==='guide'?<><h2>Hand rankings</h2><p>Strongest first. Make your best five using any of your two cards and the five shared cards.</p>{[...hands].reverse().map((h,i)=><div className="rank" key={h}><b>{h}</b><div>{samples[9-i].split(' ').map(c=><Card key={c} c={c}/>)}</div></div>)}</>:modal==='leave'?<><h2>Leave table?</h2><p>Your stack and loans stay with this seat at this table.</p><button className="gold" onClick={()=>send('leave')}>Leave table</button></>:<form onSubmit={e=>{e.preventDefault();send(modal)}}><h2>{modal==='join'?'Join room':'Create room'}</h2>{modal==='create'&&<><label>Game<select value={mode} onChange={e=>choose(e.target.value)}>{Object.entries(catalog).map(([k,[name]])=><option key={k} value={k}>{name}</option>)}</select></label>{covered&&options}<label>Group name<input value={title} maxLength={32} placeholder="Optional" onChange={e=>rename(e.target.value)}/></label></>}{account.auth&&!profile&&modal==='join'&&<button type="button" onClick={()=>account.show('Profile')}>Sign in to save your results</button>}<label>Your nickname<input readOnly={!!profile} autoFocus required maxLength={16} value={name} placeholder="Enter a name" onChange={e=>N(e.target.value)}/></label><label>Room password<input type="password" autoComplete="off" placeholder="Optional" value={pin} maxLength={64} onChange={e=>password(e.target.value)}/></label><Identity prefs={prefs} update={update} entering={!profile} registered={!!profile} creating={modal==='create'}/>{modal==='join'?<label>Room code<input required maxLength={7} value={code} placeholder="7-character code" onChange={e=>C(e.target.value.trim().toUpperCase())}/></label>:<>{!covered&&<details className="commentOptions"><summary>Result captions</summary>{options}</details>}
+ {mode==='poker'&&<details><summary>Victory effects</summary><label>Poker celebration<select value={prefs.theme||'auto'} onChange={e=>update({...prefs,theme:e.target.value})}><option value="auto">Surprise me</option><option value="flowers">Flowers</option><option value="jackpot">Jackpot</option></select></label>
+ <label>Poker victory sound<select value={prefs.sound} onChange={e=>update({...prefs,sound:e.target.value})}>{['Fanfare','Chimes','Arcade','Silent'].map(s=><option key={s}>{s}</option>)}</select></label></details>}
+ {['poker','teen','pool','blackjack'].includes(mode)&&<details open={['poker','teen','pool','blackjack'].includes(mode)}><summary>{mode==='pool'?'Shot clock':'Game settings'}</summary>{!['pool','blackjack'].includes(mode)&&<><label>Small blind / boot<input type="number" min="1" max="100" required value={blind} onChange={e=>setBlind(e.target.value)}/></label><p>Big blind · {Number(blind)*2} chips</p></>}{mode!=='pool'&&<label>Starting chips<input required type="number" min={Math.max(100,+blind*2)} max="10000" value={start} onChange={e=>stack(e.target.value)}/></label>}<label>Turn timer<select value={seconds} onChange={e=>clock(e.target.value)}>{[15,30,45,60,90,120].map(n=><option value={n} key={n}>{n} seconds</option>)}</select></label></details>}</>}<div className="roomSubmit"><button type="submit" className="gold" disabled={busy||!name.trim()||!prefs.gender}>{modal==='join'?'Join room':'Create room'}</button></div></form>}
  {err&&modal!=='guide'&&<p role="alert">{err}</p>}</section></div>}</>
 }
