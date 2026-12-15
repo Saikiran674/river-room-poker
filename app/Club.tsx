@@ -15,7 +15,7 @@ export function Identity({prefs,update,entering=false,creating=false}:{prefs:any
  </div>
 }
 export function Avatar({p,active,left,seconds,click}:any){
- return <button type="button" className="portrait" aria-label={'React to '+p.name} onClick={click} style={{background:active?'conic-gradient('+(left<10?'#ff876d':'#ffcf68')+' '+Math.min(100,100*left/seconds)+'%,#062e27 0)':p.color||palette[0]}}>
+ return <button type="button" className="portrait" aria-label={'React to '+p.name} onClick={click} style={{background:active?'conic-gradient('+(left<=10?'#ff876d':'#ffcf68')+' '+Math.min(100,100*left/seconds)+'%,#062e27 0)':p.color||palette[0]}}>
  <span style={{background:p.color||palette[0]}}>{p.face||faces[2]}</span>{p.voice&&<em>{p.voice.muted?<MicOff/>:<Mic/>}</em>}</button>
 }
 const positions=[
