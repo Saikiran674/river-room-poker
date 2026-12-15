@@ -33,6 +33,7 @@ function allReady(g){
 }
 function deal(g,skipAway=false){
  clearDeparted(g)
+ g.movesThisHand=[]
  check(g.ps.filter(p=>!p.away&&p.stack>0&&(!skipAway||p.ready)).length>=2,'Invite another player first.')
  g.paused=false;g.pending=[];g.hand++;g.award=null;g.result=[];g.board=[];g.log=[];g.blind??=5;g.price=g.min=2*g.blind
  g.deck=[...ranks].flatMap(r=>[...'shdc'].map(s=>r+s))
@@ -79,6 +80,13 @@ function advance(g,i){
    p.streak=paid.has(p)?(p.streak||0)+1:0
    p.wins=(p.wins||0)+(paid.has(p)?1:0)
  }
+ if(g.banter){
+   g.recentHands=[...(g.recentHands||[]),{
+     hand:g.hand,won:[...paid.keys()].map(p=>p.id),
+     folded:g.ps.filter(p=>p.fold&&p.cards.length).map(p=>p.id),
+     lost:g.ps.filter(p=>p.total>0&&!paid.has(p)).map(p=>p.id)
+   }].slice(-9)
+ }
  settleAwards(g,paid,label,score)
  g.award.winners.forEach((w,k)=>{
    const p=[...paid.keys()][k]
@@ -94,7 +102,15 @@ export function limits(g,p){
  let min=g.price+g.min,max=p.stack+p.bet
  return {min:Math.min(min,max),max,raise:max>g.price&&(p.at===null||g.price-p.at>=g.min)&&g.ps.some(q=>q!==p&&can(q)&&q.bet+q.stack>g.price)}
 }
+function recordAction(g,p,action){
+ if(!g.banter)return
+ const street={0:'preflop',3:'flop',4:'turn',5:'river'}[g.board.length]
+ const elapsed=p===g.ps[g.turn]?Math.max(0,Math.min(g.seconds,g.seconds-Math.ceil((g.until-Date.now())/1000))):undefined
+ g.movesThisHand.push({id:p.id,street,action,bet:p.bet,allIn:p.stack===0,elapsed})
+ if(g.movesThisHand.length>80)g.movesThisHand.shift()
+}
 function fold(g,p){
+ recordAction(g,p,'Fold')
  const {turn,until}=g
  p.fold=true;p.status='Fold'
  g.log=[p.name+' · Fold',...g.log].slice(0,16)
@@ -176,6 +192,7 @@ export function move(g,id,a){
  check(a.type==='raise'&&raise&&Number.isInteger(a.n)&&a.n>=min&&a.n<=max,'Invalid raise.')
  g.min=Math.max(g.min,a.n-g.price);g.price=a.n;pay(p,a.n-p.bet);p.status='Raise'
  }
+ recordAction(g,p,p.status)
  if(!p.stack)p.status='All in'
  p.at=g.price;g.log=[p.name+' · '+p.status+(p.bet&&!p.fold?' '+p.bet:''),...g.log].slice(0,16)
  g.seq++;advance(g,i)
@@ -188,7 +205,7 @@ function canSkip(g){
 export function view(g,id){
  let me=g.ps.findIndex(p=>p.id===id&&!p.left)
  check(me>=0,'Join this table to play.')
- let {deck,ps,loans,pending,departed,host,stats,signals,...data}=g
+ let {deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
  const hostSeat=ps.findIndex(q=>q.id===host&&!q.left)
  const mine=ps[me].voice?.session
  const now=Date.now()

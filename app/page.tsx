@@ -67,7 +67,7 @@ export default function Home(){
  lock.current=true
  try{
  let id=localStorage.riverId||crypto.randomUUID();localStorage.riverId=id
- const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{banter:prefs.banter,theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
  const d:any=await r.json();if(version!==requests.current)return
  if(d.error){E(type==='poll'&&d.error.includes('Join this')?'':d.error);if(type==='poll'&&d.error.includes('Join this')){set(null);open('join')}return}
  if(d.left){aim('');set(null);C('');history.replaceState(null,'','/');open('');return}
@@ -89,6 +89,15 @@ export default function Home(){
  const {felt,dealing}=useDeal(g)
  useEffects(g,audio,sound)
  const left=playing?Math.max(0,Math.ceil((g.paused?g.remaining:g.until-now)/1000)):0
+ const promptTurn=playing&&my&&!g.paused&&!dealing&&left>0
+ const urgent=promptTurn&&left<=10
+ const turnTitle=promptTurn?'Your turn · '+left+'s | Chips With Chai':''
+ useEffect(()=>{
+   if(!turnTitle)return
+   const previous=document.title
+   document.title=turnTitle
+   return ()=>{document.title=previous}
+ },[turnTitle])
  const winCards=g?.award?.winners.flatMap((w:any)=>w.five||[])||[]
  const pot=g?.ps.reduce((n:number,p:any)=>n+p.total,0)||0
  const quick=(f:number)=>A(String(Math.max(lim.min,Math.min(lim.max,Math.round(g.price+f*(pot+g.price-me.bet))))))
@@ -117,7 +126,8 @@ export default function Home(){
  {!g?<main className="home"><Art/><div className="eyebrow">NO LIMIT TEXAS HOLD’EM</div><h1>Chips With <em>Chai</em></h1><p>Pour the chai. Deal the cards. Bring your friends.</p>
  <div className="actions"><button className="gold" onClick={()=>open('create')}><Plus/>Create table</button><button onClick={()=>open('join')}><Users/>Join table</button></div>
  <div className="meta"><Users/>2 to 10 players<i/><Coins/>Play chips only</div></main>:
- <main className={'game fitTable '+(playing?'live ':'')+(g.ps.length<=5?'openRail':'fullRail')}><ChipSymbols/>
+ <main data-prompt={promptTurn?(urgent?'urgent':'turn'):undefined} className={'game fitTable '+(playing?'live ':'')+(g.ps.length<=5?'openRail':'fullRail')}><ChipSymbols/>
+ <span className="turnAnnouncement" role="status" aria-atomic="true">{promptTurn?(urgent?'Your turn. Ten seconds or less remaining.':'Your turn to play.') : ''}</span>
  <div className="tableTools"><Lounge key={'lounge'+g.code} g={g} prefs={prefs} update={update} target={target} aim={aim} send={(type:string,fields:any)=>send(type,code,g.seq,fields)}/>
  <button aria-label="Reactions" className="reactToggle" onClick={()=>open('react')}><Smile/><span>React</span></button></div>
  <div className="playfield"><section ref={felt} className={'felt oval '+(g.ps.length>6?'sideSeats ':'')+(g.ps.length>8?'crowded':'')}><div className="centerTable">{playing&&<div className="shoe" aria-hidden="true"><span className="card back"/></div>}<div className="small">{!g.hand?'Waiting room':('Hand '+g.hand+' · '+(!playing?'Result':({0:'Pre-flop',3:'Flop',4:'Turn',5:'River'} as any)[g.board.length]))} · Blinds {g.blind??5} / {2*(g.blind??5)}</div>
@@ -126,7 +136,7 @@ export default function Home(){
  {g.paused&&<strong>Paused by host · {left}s left</strong>}
  </div>
  <div className="players">{g.ps.map((p:any,i:number)=>p.left&&!p.total&&!p.cards.length?null:<div data-seat={i} style={seatStyle(g,i)} className={'seat '+(i===g.me?'mySeat ':'')+(p.won?'victor ':'')+(i===g.turn?'active ':'')+(p.fold?'fold':'')} key={i}>
- <Avatar p={p} active={playing&&g.turn===i} seconds={g.seconds||60} left={left} click={()=>{if(i!==g.me&&!p.left)aim(p.name)}}/>
+ <Avatar p={p} active={playing&&!g.paused&&g.turn===i} seconds={g.seconds||60} left={left} click={()=>{if(i!==g.me&&!p.left)aim(p.name)}}/>
  <div className="reactionSpot" role="status">{p.reaction&&<span key={p.reaction.at} aria-label={p.name+' reacted '+p.reaction.emoji}>{p.reaction.emoji}</span>}</div>
  <b title={p.name}>{p.won?'👑 ':''}{i===g.dealer&&<span className="dealerChip" title="Dealer">D</span>}{p.name}{i===g.me?' • You':''}</b><Chips kind="rack" amount={p.stack}/>
  {p.cards.map((c:string,j:number)=><Card key={j} c={c} win={p.won&&g.award?.winners.some((w:any)=>w.name===p.name&&w.five?.includes(c))}/>)}<div className="small">{playing&&g.sb===i?(p.status?'SB · ':'SB'):playing&&g.bb===i?(p.status?'BB · ':'BB'):''}{p.left?'Left':p.offline?'Offline':p.away&&!playing?'Sitting out':!playing&&!p.stack?'Out of chips':!playing&&g.hand>0&&p.ready?'✓ Ready':playing&&['Small blind','Big blind'].includes(p.status)?'Posted':p.status}</div>{p.bet>0&&<Chips kind="bet" amount={p.bet}/>}</div>)}</div></section></div>
@@ -139,7 +149,7 @@ export default function Home(){
  </div>
  {showing&&<dialog className={'resultScreen '+g.award.theme} ref={resultDialog} aria-label="Hand result" onCancel={e=>{e.preventDefault();review(g.award.at)}}>
  <div className="resultFrame">
- <div className="resultNav"><b>Hand {g.hand} · Results</b><button onClick={()=>review(g.award.at)}>View table <X/></button></div>
+ <div className="resultNav"><b>Hand {g.hand} · {g.award.ai?"AI banter":g.award.pendingAI?"Chai brewing…":"Results"}</b><button onClick={()=>review(g.award.at)}>View table <X/></button></div>
  <div className="resultBody">
  {bank&&hasBank?
  <Loans g={g} busy={busy} send={(type,fields)=>send(type,code,g.seq,fields)}/>:

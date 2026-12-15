@@ -571,3 +571,34 @@ body:has(.resultScreen[open]){overflow:hidden}
  .fitTable.fullRail.live .actionDock .hand{gap:5px}
  .fitTable.fullRail.live .actionDock .moves{margin-left:0}
 }
+
+/* Signal the local player's turn without changing the table geometry. */
+.turnAnnouncement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.game[data-prompt]{--cue:#ffdb80;--glow:#ffbd4775;--beat:1.65s}
+.game[data-prompt="urgent"]{--cue:#ff906e;--glow:#ff674888;--beat:1s}
+.game[data-prompt] .oval .mySeat.active{
+ border-color:var(--cue);
+ box-shadow:0 0 0 2px var(--cue),0 0 22px var(--glow),0 5px 16px #00181170;
+}
+.game[data-prompt] .mySeat .portrait::after{
+ content:"";position:absolute;inset:-3px;border:2px solid var(--cue);
+ border-radius:50%;pointer-events:none;box-shadow:0 0 9px var(--glow);
+}
+.game[data-prompt] .actionDock .timer{
+ color:#14251d;background:var(--cue);border-radius:20px;
+ box-shadow:0 0 0 4px var(--cue),0 0 16px var(--glow);
+ font-weight:800;font-variant-numeric:tabular-nums;gap:5px;
+}
+.game[data-prompt] .actionDock .timer svg{color:inherit;width:17px;height:17px}
+.game[data-prompt] .actionDock .timer span{max-width:none}
+@keyframes turnRipple{
+ from{transform:scale(1);opacity:1}
+ to{transform:scale(1.48);opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .game[data-prompt] .mySeat .portrait::after{animation:turnRipple var(--beat) ease-out infinite}
+}
+@media(max-width:480px){
+ .game[data-prompt] .actionDock .timer{gap:3px;box-shadow:0 0 0 3px var(--cue)}
+ .game[data-prompt] .actionDock .timer svg{display:none}
+}

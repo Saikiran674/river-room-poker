@@ -4,6 +4,8 @@ import { extname } from 'node:path'
 import { handleRequest } from '../app/api/handler.ts'
 import { openDatabase } from './database.mjs'
 
+import { createCommentary } from './commentary.mjs'
+const comment = createCommentary(process.env)
 const db = openDatabase(process.env.POKER_DB_PATH || ':memory:')
 const root = new URL('../dist/render/', import.meta.url)
 const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml' }
@@ -16,6 +18,10 @@ for (const file of readdirSync(root, { recursive: true })) {
 const server = createServer(async (req, res) => {
   const path = req.url.split('?')[0]
   res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (req.method === 'GET' && path === '/api/banter') {
+    return res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'})
+      .end(JSON.stringify({available:!!comment}))
+  }
   if (path === '/healthz') return res.end('ok')
   if (req.method === 'POST' && path === '/api') {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -32,7 +38,7 @@ const server = createServer(async (req, res) => {
         chunks.push(chunk)
       }
       const request = new Request('http://localhost/api', { method: 'POST', body: Buffer.concat(chunks) })
-      const reply = await handleRequest(request, db)
+      const reply = await handleRequest(request, db, comment)
       return res.writeHead(reply.status).end(await reply.text())
     } catch {
       return res.writeHead(500).end('{"error":"Table unavailable. Please retry."}')

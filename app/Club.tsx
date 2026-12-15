@@ -4,18 +4,34 @@ import {post,Voice} from './Voice'
 import {MessageCircle,Trophy,Settings,Send,Mic,MicOff} from 'lucide-react'
 
 export function Identity({prefs,update,entering=false,creating=false}:{prefs:any,update:any,entering?:boolean,creating?:boolean}){
+ const [available,setAvailable]=useState(false)
+ useEffect(()=>{
+   if(!creating)return
+   const controller=new AbortController()
+   fetch('/api/banter',{signal:controller.signal}).then(r=>r.ok?r.json():null)
+     .then(data=>setAvailable(!!data?.available)).catch(()=>{})
+   return ()=>controller.abort()
+ },[creating])
  return <div className="identity">
  {entering&&<><label>Gender<select required value={prefs.gender||''} onChange={e=>update({...prefs,gender:e.target.value,face:faces[e.target.value==='Male'?0:1]})}>
  <option value="" disabled>Select gender</option><option value="Male">Male</option><option value="Female">Female</option></select></label>
  <small>Only your avatar is shared. Pick any look.</small></>}
  <div className="swatches">{faces.map(face=><button key={face} type="button" aria-pressed={prefs.face===face} style={{background:prefs.face===face?prefs.color:undefined}} onClick={()=>update({...prefs,face})}>{face}</button>)}</div>
  <div className="swatches">{palette.map(color=><button key={color} type="button" aria-label={'Avatar color '+color} aria-pressed={prefs.color===color} style={{background:color}} onClick={()=>update({...prefs,color})}>{prefs.color===color?'✓':''}</button>)}</div>
- {creating&&<><label>Victory celebration<select value={prefs.theme||'auto'} onChange={e=>update({...prefs,theme:e.target.value})}><option value="auto">Surprise me</option><option value="flowers">Flowers</option><option value="jackpot">Jackpot</option></select></label>
+ {creating&&<>
+ {available&&<>
+ <label>AI banter<select value={prefs.banter||''} onChange={e=>update({...prefs,banter:e.target.value})}>
+ <option value="">Off · Classic captions</option>
+ <option>Friendly</option><option>Savage</option><option>No Mercy</option>
+ </select></label>
+ <small>Uses anonymous hand summaries for Indian-style jokes in English. No names, chat or hidden cards.</small>
+ </>}
+ <label>Victory celebration<select value={prefs.theme||'auto'} onChange={e=>update({...prefs,theme:e.target.value})}><option value="auto">Surprise me</option><option value="flowers">Flowers</option><option value="jackpot">Jackpot</option></select></label>
  <label>Victory sound<select value={prefs.sound} onChange={e=>update({...prefs,sound:e.target.value})}>{sounds.map(s=><option key={s}>{s}</option>)}</select></label></>}
  </div>
 }
 export function Avatar({p,active,left,seconds,click}:any){
- return <button type="button" className="portrait" aria-label={'React to '+p.name} onClick={click} style={{background:active?'conic-gradient('+(left<10?'#ff876d':'#ffcf68')+' '+Math.min(100,100*left/seconds)+'%,#062e27 0)':p.color||palette[0]}}>
+ return <button type="button" className="portrait" aria-label={'React to '+p.name} onClick={click} style={{background:active?'conic-gradient('+(left<=10?'#ff876d':'#ffcf68')+' '+Math.min(100,100*left/seconds)+'%,#062e27 0)':p.color||palette[0]}}>
  <span style={{background:p.color||palette[0]}}>{p.face||faces[2]}</span>{p.voice&&<em>{p.voice.muted?<MicOff/>:<Mic/>}</em>}</button>
 }
 const positions=[
