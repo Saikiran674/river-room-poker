@@ -1,3 +1,4 @@
+import {catalog} from '../app/night/catalog.mjs'
 // Render only. Keep credentials and the OpenAI call out of the client build.
 const instructions = `You are the witty friend at an Indian home poker night. Produce two short English lines with Indian or Telugu comic timing. Praise the winning play in under 65 characters. For the roast, the game prefixes the losing player's name and comma, so address them as "you" in under 105 characters. If no target return an empty roast.
 Make the actual move the punchline. Pick a specific detail like a long pause to check (elapsed is in seconds), a huge raise then fold, a cheap showdown, a last-card surprise supported by the facts, a streak or repeat matchup. Combine it with ONE fresh everyday detail (Hyderabad traffic, cinema interval, hostel life, cricket, family plans, a chai stall). Use the style as intensity: Friendly is affectionate, Savage is cheeky, No Mercy is sharp but still playful. Never insult identity, appearance, class or real circumstances. No profanity, personal attacks, stereotypes, gambling advice or invented facts. Never guess hidden hands or claim a bluff. Only mention play chips.
@@ -8,6 +9,7 @@ const format = {type:'json_schema',name:'hand_commentary',strict:true,schema:{
 }}
 
 function context(g) {
+  if(g.round)return {game:g.round.kind,recentGames:g.matches?.slice(0,8).map(m=>m.mode),style:g.banter,players:g.round.names.length,winnerCount:g.round.winners.length,target:!!g.round.commentary.roast,runs:g.round.runs,balls:g.round.balls,pot:g.round.pot,previous:g.previousLines||[]}
   const winner=g.award.winners[0]
   const target=g.award.roast?.name
   const summary=p=>p&&({
@@ -48,11 +50,16 @@ export function createCommentary(env, request=fetch) {
     try{
       if(used>=limit||minute.length>=6)return
       used++;minute.push(now)
+      const n=g.ps.filter(p=>!p.left&&!p.away).length
+      const choices=Object.keys(catalog).filter(k=>k!==g.mode&&catalog[k][2]<=n&&catalog[k][3]>=n)
+      const suggest=g.round&&choices.length
+      const schema=format.schema
+      const output=suggest?{...format,schema:{...schema,properties:{...schema.properties,next:{type:'string',enum:choices}},required:[...schema.required,'next']}}:format
       const response=await request('https://api.openai.com/v1/responses',{
         method:'POST',signal:AbortSignal.timeout(4500),
         headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-        body:JSON.stringify({model:'gpt-4.1-mini',store:false,instructions,
-          input:JSON.stringify(context(g)),text:{format},max_output_tokens:160})
+        body:JSON.stringify({model:'gpt-4.1-mini',store:false,instructions:instructions.replace('English lines',(g.language||'English')+' lines').replace('poker night','game night')+' You are Chai Mama. For non-poker games focus on that game only.'+(suggest?' Pick a different game for next, favoring variety.':''),
+          input:JSON.stringify(context(g)),text:{format:output},max_output_tokens:230})
       })
       if(!response.ok)throw Error('HTTP '+response.status)
       const result=await response.json()
@@ -60,27 +67,28 @@ export function createCommentary(env, request=fetch) {
       if(result.status!=='completed')throw Error('Incomplete')
       const parsed=JSON.parse(parts?.find(x=>x.type==='output_text')?.text)
       const praise=clean(parsed.praise,70)
-      const roast=g.award.roast?clean(parsed.roast,112):''
+      const roast=(g.award||g.round.commentary).roast?clean(parsed.roast,112):''
       if(g.previousLines?.some(x=>x.praise===praise||(roast&&x.roast===roast)))throw Error('Duplicate')
-      lines={praise,roast}
+      lines={praise,roast,...(suggest&&choices.includes(parsed.next)?{next:parsed.next}:{})}
     }catch{
       console.warn('AI commentary unavailable. Using local banter.')
     }finally{
       // Only patch this exact result. Preserve concurrent actions and never overwrite a later hand.
       for(let i=0;i<5;i++){
-        const row=db.prepare('SELECT data,rev FROM rooms WHERE code=?').bind(code).first()
+        const row=await db.prepare('SELECT data,rev FROM rooms WHERE code=?').bind(code).first()
         if(!row)break
-        const current=JSON.parse(row.data),award=current.award
-        if(current.hand!==g.hand||award?.at!==g.award.at||!award.pendingAI)break
+        const current=JSON.parse(row.data),award=current.award||current.round?.commentary
+        if(current.hand!==g.hand||current.round?.id!==g.round?.id||award?.at!==(g.award||g.round.commentary).at||!award.pendingAI)break
         delete award.pendingAI
         if(lines){
           const fill=line=>line.replaceAll('{winner}',()=>award.winners[0].name)
           award.praise=fill(lines.praise)
           if(award.roast)award.roast.line=fill(lines.roast)
           award.ai=true
+          if(lines.next)award.next=lines.next
           current.previousLines=[...(current.previousLines||[]),lines].slice(-5)
         }
-        const saved=db.prepare('UPDATE rooms SET data=?,rev=rev+1 WHERE code=? AND rev=?')
+        const saved=await db.prepare('UPDATE rooms SET data=?,rev=rev+1 WHERE code=? AND rev=?')
           .bind(JSON.stringify(current),code,row.rev).run()
         if(saved.meta.changes)break
       }

@@ -1,3 +1,5 @@
+import { Server } from 'socket.io'
+import { postgres } from './postgres.mjs'
 import { createServer } from 'node:http'
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname } from 'node:path'
@@ -6,7 +8,7 @@ import { openDatabase } from './database.mjs'
 
 import { createCommentary } from './commentary.mjs'
 const comment = createCommentary(process.env)
-const db = openDatabase(process.env.POKER_DB_PATH || ':memory:')
+const db = process.env.DATABASE_URL ? await postgres(process.env.DATABASE_URL) : openDatabase(process.env.POKER_DB_PATH || ':memory:')
 const root = new URL('../dist/render/', import.meta.url)
 const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml' }
 const files = new Map()
@@ -39,7 +41,10 @@ const server = createServer(async (req, res) => {
       }
       const request = new Request('http://localhost/api', { method: 'POST', body: Buffer.concat(chunks) })
       const reply = await handleRequest(request, db, comment)
-      return res.writeHead(reply.status).end(await reply.text())
+      const body=await reply.text()
+      const {code,type}=JSON.parse(Buffer.concat(chunks).toString())
+      if(typeof code==='string'&&!['poll','audio','video','signal','voice'].includes(type)&&!JSON.parse(body).error)io.to('room:'+code).emit('refresh')
+      return res.writeHead(reply.status).end(body)
     } catch {
       return res.writeHead(500).end('{"error":"Table unavailable. Please retry."}')
     }
@@ -48,6 +53,17 @@ const server = createServer(async (req, res) => {
   if (!file || !['GET','HEAD'].includes(req.method)) return res.writeHead(404).end()
   res.setHeader('Content-Type', file.type + '; charset=utf-8')
   res.end(file.body)
+})
+const io=new Server(server,{transports:['websocket']})
+io.on('connection',async socket=>{
+ try{
+ const {code,id}=socket.handshake.auth
+ if(typeof code==='string'&&typeof id==='string'){
+ const row=await db.prepare('SELECT data FROM rooms WHERE code=?').bind(code).first()
+ if(row&&JSON.parse(row.data).ps.some(p=>!p.left&&p.id===id))return socket.join('room:'+code)
+ }
+ }catch{}
+ socket.disconnect(true)
 })
 server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
   console.log('Chips With Chai listening on port', server.address().port)

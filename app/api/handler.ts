@@ -1,4 +1,10 @@
 import {room,move,view} from '../game.mjs'
+async function hash(code:string,pin:string){
+ const bytes=new TextEncoder()
+ const key=await crypto.subtle.importKey('raw',bytes.encode(String(pin).slice(0,64)),'PBKDF2',false,['deriveBits'])
+ const digest=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode(code),iterations:80000},key,256)
+ return Array.from(new Uint8Array(digest)).join('.')
+}
 export async function handleRequest(req:Request,db:any,comment?:(db:any,code:string,g:any)=>Promise<void>){
  const reply=(x:any)=>Response.json(x,{headers:{'Cache-Control':'private, no-store'}})
  try{
@@ -11,7 +17,7 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  const start=a.start??1000,seconds=a.seconds??60
  if(!Number.isInteger(start)||start<100||start>10000||start<2*(a.blind??5)||![15,30,45,60,90,120].includes(seconds))return reply({error:'Choose 100 to 10,000 chips, at least the big blind, and a valid timer.'})
  const banter=comment&&["Friendly","Savage","No Mercy"].includes(a.banter)?a.banter:null
- const g={...room(a),banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
+ const g={...room(a),pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
  await db.prepare("INSERT INTO rooms(code,data,updated) VALUES(?,?,?)").bind(code,JSON.stringify(g),Date.now()).run()
  return reply({...view(g,id),code})
  }
@@ -20,20 +26,22 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  const row=await db.prepare("SELECT data,rev FROM rooms WHERE code=?").bind(code).first()
  if(!row)return reply({error:'Table not found. Check the code.'})
  const g=JSON.parse(row.data)
- const hadAward=!!g.award
- if(a.type==='audio'){
+ if(a.type==='join'&&g.pinHash&&!g.ps.some((q:any)=>q.id===id&&!q.left)&&(!a.pin||await hash(code,a.pin)!==g.pinHash))return reply({error:'Enter the room password.'})
+ const hadAward=!!g.award||!!g.round?.commentary
+ if(a.type==='audio'||a.type==='video'){
+   const video=a.type==='video'
    const speaker=g.ps.find((q:any)=>!q.left&&q.id===id)
    const now=Date.now()
    if(!speaker?.voice||speaker.voice.session!==a.session||now-speaker.voice.at>18000||!Number.isSafeInteger(a.seq)||a.seq<1)return reply({error:'Voice session expired'})
    const frames:Record<string,string>={}
    for(const q of g.ps){
      const target=q.voice?.session
-     if(!target||q.left||q===speaker||speaker.voice.muted)continue
+     if(!target||q.left||q===speaker||(video?!speaker.voice.camera:speaker.voice.muted))continue
      const part=a.frames?.[target]
-     if(typeof part==='string'&&part.length<=4100)frames[target]=part
+     if(typeof part==='string'&&part.length<=(video?12800:4100))frames[target]=part
    }
-   if(Object.keys(frames).length)await db.prepare("INSERT OR REPLACE INTO voice_frames(room,sender,slot,seq,at,body) VALUES(?,?,?,?,?,?)").bind(code,a.session,a.seq%10,a.seq,now,JSON.stringify(frames)).run()
-   const result=await db.prepare("SELECT sender,seq,body FROM voice_frames WHERE room=? AND sender<>? AND at>? ORDER BY seq").bind(code,a.session,now-1800).all()
+   if(Object.keys(frames).length)await db.prepare("INSERT OR REPLACE INTO voice_frames(room,sender,slot,seq,at,body) VALUES(?,?,?,?,?,?)").bind(code,a.session,video?10:a.seq%10,a.seq,now,JSON.stringify(frames)).run()
+   const result=await db.prepare("SELECT sender,seq,body FROM voice_frames WHERE room=? AND sender<>? AND at>? AND "+(video?'slot=10':'slot<10')+" ORDER BY seq").bind(code,a.session,now-1800).all()
    return reply({frames:result.results.filter((f:any)=>f.seq>(a.cursor?.[f.sender]||0)&&g.ps.some((q:any)=>q.voice?.session===f.sender&&!q.left)).map((f:any)=>({...f,body:JSON.parse(f.body)[a.session]})).filter((f:any)=>!!f.body)})
  }
  if(a.type==='voice'&&g.ps.some((p:any)=>p.id===id&&!p.left)){
@@ -52,8 +60,8 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
    if(!owner||Date.now()-(owner.ping||0)>60000)g.host=id
  }
  if(expired||heartbeat||a.type!=='poll'){
- const announce=comment&&g.banter&&!hadAward&&g.award
- if(announce)g.award.pendingAI=true
+ const announce=comment&&g.banter&&!hadAward&&(g.award||g.round?.commentary)
+ if(announce)announce.pendingAI=true
  const result=await db.prepare("UPDATE rooms SET data=?,updated=?,rev=rev+1 WHERE code=? AND rev=?").bind(JSON.stringify(g),Date.now(),code,row.rev).run()
  if(!result.meta.changes)continue
  if(announce&&comment)void comment(db,code,g).catch(()=>console.warn('Commentary update failed'))

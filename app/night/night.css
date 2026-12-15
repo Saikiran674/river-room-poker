@@ -1,0 +1,349 @@
+.hub,
+.nightN {
+  width: min(1120px, 92%);
+  margin: auto;
+  padding-bottom: 56px;
+}
+.hero,
+.rowN,
+.groupN,
+.ludoN,
+.ballotN,
+.handN,
+.tabsN {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hub .hero {
+  justify-content: space-between;
+  padding: clamp(32px, 5vh, 72px) 0;
+  gap: 0;
+}
+.hero > div {
+  width: 53%;
+}
+.hub h1 {
+  font-size: clamp(46px, 5.35vw, 78px);
+  margin: 16px 0;
+}
+.hub h1 em,
+.nightN strong {
+  color: #ffda8d;
+}
+.hero .art {
+  width: 43%;
+}
+.hero small,
+.nightN > small {
+  font-size: 11px;
+  color: #ffda8d;
+  letter-spacing: 3px;
+  font-weight: 700;
+}
+.hero p {
+  margin: 12px 0 23px;
+}
+.hero .rowN,
+.tabsN {
+  justify-content: start;
+}
+.tabsN {
+  padding: 14px 0;
+  border-top: 1px solid #ffd8963d;
+  margin-bottom: 5px;
+}
+.tabsN button,
+.nightN > .rowN button:not(.gold) {
+  min-height: 34px;
+  border-color: transparent;
+  padding: 7px 13px;
+  font-size: 14px;
+}
+.tabsN button[aria-pressed='true'],
+.nightN .rowN button.litN:not(.gold) {
+  color: #ffdc92;
+  background: #ffd89620;
+  border: 1px solid #ffd89690;
+}
+.tabsN button:last-child {
+  margin-left: auto;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.hub .shelf button {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  justify-content: start;
+  text-align: left;
+  gap: 6px;
+  background:
+    radial-gradient(ellipse at 18% -20%, var(--tint), transparent 96%), #061e1b;
+  border: 1px solid #edd29e4d;
+  padding: 20px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px #001c152e;
+}
+.shelf button:after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  width: 115px;
+  height: 115px;
+  top: -43px;
+  right: -48px;
+  border: 1px solid #fff2;
+  box-shadow:
+    0 0 0 10px #fff1,
+    0 0 0 22px #fff1,
+    0 0 0 36px #fff1;
+}
+.shelf button:hover {
+  border-color: #ffda8d;
+  transform: translateY(-4px);
+}
+.shelf button svg {
+  position: absolute;
+  right: 16px;
+  top: 18px;
+}
+.shelf b {
+  font: bold 23px Georgia;
+  letter-spacing: -0.5px;
+}
+.shelf span {
+  font: 14px Arial;
+  color: #e9e7d9;
+}
+.shelf .stamp {
+  font-size: 46px;
+  transform: rotate(-10deg);
+  filter: drop-shadow(0 6px 5px #001c1559);
+  margin-bottom: 10px;
+}
+.groupN {
+  justify-content: start;
+  padding: 15px 0;
+  border-bottom: 1px solid #fff3;
+}
+.groupN > div {
+  flex: 1;
+}
+.nightN {
+  padding: 20px 0;
+  width: min(980px, 99%);
+  overflow-wrap: anywhere;
+}
+.nightN h2 {
+  font-size: clamp(24px, 3vw, 36px);
+  margin: 10px auto;
+}
+.nightN .rowN,
+.handN {
+  margin: 14px auto;
+}
+.nightN > .rowN button:disabled {
+  opacity: 1;
+}
+.nightN summary,
+.dialog summary {
+  cursor: pointer;
+  color: #eed59f;
+}
+.nightN p {
+  margin: 10px auto;
+  max-width: 650px;
+}
+.nightN button {
+  padding: 10px 16px;
+}
+.nightN button,
+.nightN input {
+  max-width: 100%;
+}
+.statusN {
+  padding: 12px;
+  background: #051f1bbb;
+  border: 1px solid #ffe19855;
+  border-radius: 14px;
+  margin: 14px auto;
+  max-width: 680px;
+}
+.scoreN {
+  background: #04251fc9;
+  padding: 20px;
+  border-radius: 18px;
+  width: min(44%, 230px);
+  border: 1px solid #fcd58677;
+}
+.scoreN h2 {
+  font-size: 48px;
+  color: #ffd678;
+}
+.ludoN {
+  gap: 30px;
+}
+.ludoN svg {
+  width: min(51dvh, 95%, 540px);
+  border: 5px solid #a4713c;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #03191788;
+}
+.ludoN > div {
+  max-width: 240px;
+}
+.ludoN button,
+.nightN > button {
+  margin: 6px auto;
+}
+.handN {
+  gap: 5px;
+}
+.nightN .handN button {
+  background: none;
+  border: 0;
+  padding: 0;
+  opacity: 1;
+}
+.handN button[aria-pressed='true'] {
+  transform: translateY(-10px);
+  outline: 3px solid #ffe084;
+}
+.nightN .card {
+  font-size: clamp(14px, 1.6vw, 22px);
+  margin: 1px;
+}
+.sketchN {
+  background: #fffbec;
+  border-radius: 12px;
+  display: block;
+  width: min(600px, 100%);
+  touch-action: none;
+  margin: 12px auto;
+}
+.ballotN {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid #e6c37e;
+  background: #0a2c28;
+  z-index: 19;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 0 55px #001d19;
+  width: min(420px, 94vw);
+}
+.ballotN strong {
+  width: 100%;
+}
+.choicesN {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.choicesN button {
+  padding: 9px;
+}
+.videoN {
+  position: fixed;
+  right: 8px;
+  top: 18%;
+  display: grid;
+  gap: 5px;
+  z-index: 10;
+  max-height: 55dvh;
+  overflow: auto;
+  font-size: 12px;
+}
+.videoN img,
+.videoN video {
+  width: min(140px, 20vw);
+  border-radius: 12px;
+  display: block;
+  background: black;
+}
+.socialGame .tableTools {
+  flex-wrap: wrap;
+}
+@media (max-width: 850px) {
+  .shelf {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .hero button {
+    padding: 10px;
+  }
+  .hero .rowN {
+    gap: 6px;
+  }
+}
+@media (max-width: 660px) {
+  .hub .hero > div {
+    width: 100%;
+  }
+  .hero .art {
+    display: none;
+  }
+  .hub h1 {
+    font-size: 47px;
+  }
+  .hub .hero {
+    padding: 28px 0;
+  }
+  .shelf {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .hub .shelf button {
+    padding: 13px;
+  }
+  .shelf b {
+    font-size: 19px;
+  }
+  .shelf .stamp {
+    font-size: 34px;
+  }
+  .tabsN {
+    gap: 4px;
+  }
+  .tabsN button {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .tabsN button:last-child {
+    margin-left: 0;
+  }
+  .ludoN {
+    gap: 0;
+  }
+  .ludoN > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+  .nightN {
+    padding: 10px 0;
+  }
+  .nightN .rowN {
+    gap: 5px;
+    margin: 8px auto;
+  }
+  .tableTools .audioBar button[aria-label='Toggle camera'] {
+    font-size: 12px;
+  }
+}
+.hub select {
+  padding: 10px;
+  background: #072820;
+  color: #ffda8d;
+  border-radius: 8px;
+}
