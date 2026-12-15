@@ -12,7 +12,7 @@ export function saved() {
 export function useClub(g) {
   useEffect(() => {
     if (!g) return
-    const store = saved(),
+    const store = account.data?.me?{}:saved(),
       me = g.ps[g.me].name
     const group = {
       code: g.code,
@@ -43,10 +43,10 @@ export function useClub(g) {
     g?.ps.map((p) => p.name).join('|'),
   ])
 }
-export function Hub({ children, create, join, name }) {
+export function Hub({ children, create, join, name,account }) {
   const [filter, set] = useState('All games'),
     [selected, select] = useState(''),
-    store = saved(),
+    store = account.data?.me?{}:saved(),
     history = store.history || []
   const records = history.filter((m) => !selected || m.group === selected)
   const people = [...new Set(records.flatMap((m) => m.names))]
@@ -62,14 +62,15 @@ export function Hub({ children, create, join, name }) {
     <main className="hub">
       <section className="hero">
         <div>
-          <small>PRIVATE GAME NIGHTS</small>
+          <small>{account.data?.me?'WELCOME BACK · '+account.data.me.handle.toUpperCase():'PRIVATE GAME NIGHTS'}</small>
+          {account.data?.news&&<p>{account.data.news}</p>}
           <h1>
             Chai’s ready.
             <br /> <em>Who’s playing?</em>
           </h1>
           <p>One room for every game. Bring your friends and stay on voice.</p>
           <div className="rowN">
-            <button className="gold" onClick={() => create('poker')}>
+            <button className="gold" onClick={() => create(account.data?.me?.favorite||'poker')}>
               <Plus />
               Create room
             </button>
@@ -83,7 +84,7 @@ export function Hub({ children, create, join, name }) {
       </section>
       <div className="tabsN">
         {categories.map((x) => (
-          <button key={x} aria-pressed={x === filter} onClick={() => set(x)}>
+          <button key={x} aria-pressed={x === filter} onClick={() => x==='My groups'&&account.data?.me?account.show('Groups'):set(x)}>
             {x}
           </button>
         ))}

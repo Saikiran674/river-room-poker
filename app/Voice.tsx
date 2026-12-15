@@ -1,8 +1,9 @@
+import {headers} from './session'
 import {identity,relay,videoRelay} from './relay'
 import {useEffect,useRef,useState} from 'react'
 import {Mic,MicOff,PhoneOff} from 'lucide-react'
 export async function post(code:string,type:string,fields:any){
- const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:localStorage.riverId,code,type,...fields}),signal:AbortSignal.timeout(10000)})
+ const res=await fetch('/api',{method:'POST',headers:headers(),body:JSON.stringify({id:localStorage.riverId,code,type,...fields}),signal:AbortSignal.timeout(10000)})
  if(!res.ok)throw Error('Connection interrupted')
  const data:any=await res.json()
  if(data.error)throw Error(data.error)

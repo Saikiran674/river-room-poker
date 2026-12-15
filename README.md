@@ -16,7 +16,7 @@ The host selects Games between rounds and proposes a switch. A majority of onlin
 
 Join voice to enable the optional camera. WebRTC is preferred. After a failed direct connection, encrypted voice and low-frame-rate camera previews can travel through the server. Camera previews use a separate slot in the existing voice buffer. The camera is off by default. Voice and camera require HTTPS or localhost.
 
-Scores includes the last 80 room results. My groups stores recent rooms, group rosters, nickname-based standings and up to 300 results on this browser. Reuse the same group name for a new night. Profiles and groups are browser-local, with no cross-device account sync. A room password is separate from the invite URL. Keep links and passwords private.
+Scores includes the last 80 room results. My groups stores recent rooms, group rosters, nickname-based standings and up to 300 results on this browser. Reuse the same group name for a new night. Guest profiles and groups are browser-local. Signed-in players have server-backed profiles and groups. A room password is separate from the invite URL. Keep links and passwords private.
 
 ## Local development
 
@@ -62,3 +62,13 @@ When creating a table, choose **AI banter** and select Friendly, Savage or No Me
 The Render server makes at most one OpenAI Responses API request per completed AI-enabled winning round using GPT-4.1 mini with storage disabled. Chai Mama supports English, Hinglish and Telugu. For new games it sends game type, counts, recent game types, score or pot where relevant and previous generated lines. It may suggest another game for the group. No drawings, statements, guesses or camera images are included. For Poker it sends public board and winning cards, anonymous betting and timing information, up to eight previous hand summaries and five prior generated caption pairs. It substitutes nicknames locally and excludes room codes, session identifiers, chat, voice, private loan records and hidden cards. The game shows local captions immediately and replaces them for everyone when the response arrives. Failed requests, timeouts and limit hits keep the local lines.
 
 Run `node render/commentary.test.mjs` to test with a mock provider. No API account or paid requests are required.
+
+## Player accounts on Render
+
+Guest rooms still work without auth configuration. For a new Supabase project apply render/supabase-base.sql, render/accounts.sql and render/supabase-access.sql in order as a single migration. They create private account tables and server-only room tables. Grant the chai_app role login with a securely generated password. Use its session pooler URI with TLS as DATABASE_URL on Render, then set CHAI_MIGRATED=true, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Use the project publishable key only. Keep the database password out of Git. Never supply the service role key to a browser.
+
+Set the Supabase Auth site URL to the canonical game site. Verify a dedicated sending subdomain with an SMTP provider and configure custom SMTP before opening public registration. Include {{ .Token }} in both Confirm signup and Magic link email templates. A player can sign in with an email code and set a password under Profile. A fresh code allows recovery. Turn on AUTH_PHONE or AUTH_GOOGLE only after configuring the respective providers, redirect allowlist and applicable SMS limits. Set CHAI_ADMIN_ID to the verified owner's Supabase Auth UUID after signup. No account is automatically made admin.
+
+Signed-in players have one permanent username. The game server uses Supabase Auth to verify bearer tokens, caches verification for up to 20 seconds and saves results in the same transaction as match completion. Account records stay separate from guest browser history. Stars and badges are computed from completed games. Play chips stay room-specific. Voice and camera fallback frames use the existing rolling encrypted buffer. Account chat messages persist in PostgreSQL.
+
+Run node render/accounts.test.mjs for local database, authorization, privacy and scoring tests with PGlite and a fake identity provider. The suite does not contact production.
