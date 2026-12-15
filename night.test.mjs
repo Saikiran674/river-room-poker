@@ -319,3 +319,85 @@ console.log(
     '8-ball break, physics, fouls, pocket calls, spectators, results and rematch passed',
   )
 }
+{
+  const { advanceClock } = await import('./app/night/room.mjs')
+  const { total } = await import('./app/night/blackjack.mjs')
+  const solo = (...cards) => {
+    const game = start('blackjack', 1)
+    game.round.stock = cards.reverse()
+    run(game, 0, 'wager', 20)
+    return game
+  }
+  assert.equal(total(['Ah', 'Ad', '9d']), 21)
+  assert.equal(solo('Ah', '9d', 'Ts', '8c').ps[0].stack, 1030)
+  assert.equal(solo('Ah', 'As', 'Ts', 'Jc').ps[0].stack, 1000)
+  assert.equal(solo('9h', 'As', 'Ts', 'Jc').ps[0].stack, 980)
+  const dbl = solo('5h', '9d', '6s', '8c', 'Td')
+  const visible = view(dbl, '0').round
+  assert.deepEqual(visible.dealer, ['9d'])
+  assert(!('pickup' in visible || 'stock' in visible))
+  run(dbl, 0, 'double')
+  assert.equal(dbl.ps[0].stack, 1040)
+  const split = solo('8h', '6d', '8s', 'Tc', '3c', '2s', 'Th', '4s')
+  run(split, 0, 'split')
+  run(split, 0, 'hit')
+  assert.equal(split.round.index, 1)
+  run(split, 0, 'stand')
+  assert.deepEqual(
+    split.round.lanes[0].map((h) => h.outcome),
+    ['Win', 'Loss'],
+  )
+  assert.equal(split.ps[0].stack, 1000)
+  const pair = start('blackjack')
+  pair.round.stock = ['3h', '9s', '7h', '8c', '6d'].reverse()
+  assert.throws(() => run(pair, 0, 'wager', 1001))
+  run(pair, 0, 'wager', 20)
+  assert.throws(() => run(pair, 0, 'wager', 20))
+  pair.round.deadline = 1
+  assert(advanceClock(pair))
+  assert.deepEqual(pair.round.stake, [20, 0])
+  pair.round.deadline = 1
+  assert(advanceClock(pair))
+  assert(pair.round.done)
+  assert.equal(pair.ps[0].stack, 980)
+  const { simulate } = await import('./app/night/pool.mjs')
+  const rack = start('pool')
+  assert.throws(
+    () => run(rack, 0, 'shoot', { angle: 0, power: 80, spin: { x: 1, y: 1 } }),
+    /spin/,
+  )
+  rack.round.deadline = 1
+  assert(advanceClock(rack))
+  assert.equal(rack.round.turn, 1)
+  assert(rack.round.hand)
+  assert(!advanceClock(rack))
+  run(rack, 1, 'shoot', {
+    angle: 0,
+    power: 90,
+    x: 225,
+    y: 225,
+    spin: { x: 0.5, y: 0.5 },
+  })
+  assert.deepEqual(rack.round.shot.spin, { x: 0.5, y: 0.5 })
+  assert(
+    rack.round.deadline >=
+      rack.round.shot.at + rack.round.shot.duration + rack.round.seconds * 1000,
+  )
+  const follow = (y) =>
+    simulate(
+      [
+        { n: 0, x: 220, y: 225 },
+        { n: 1, x: 350, y: 225 },
+      ],
+      0,
+      25,
+      undefined,
+      { x: 0, y },
+    ).balls[0].x
+  assert(follow(-1) < follow(0) && follow(0) < follow(1))
+  const english = (x) =>
+    simulate([{ n: 0, x: 780, y: 225 }], 0, 25, undefined, { x, y: 0 }).balls[0]
+      .y
+  assert((english(-1) - 225) * (english(1) - 225) < 0)
+  console.log('Blackjack, shot timer and cue spin checks passed')
+}

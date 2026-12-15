@@ -39,6 +39,8 @@ export function poolStart(r) {
     balls,
     sides: ['', ''],
     message: 'Break the rack',
+    seconds: r.seconds || 60,
+    deadline: Date.now() + (r.seconds || 60) * 1000,
     count: 0,
   })
 }
@@ -66,7 +68,8 @@ function spot(balls, n) {
   throw Error('No free spot')
 }
 // Four fixed physics steps per frame. Only the small input snapshot crosses the network.
-export function simulate(start, angle, power, frames) {
+export function simulate(start, angle, power, frames, spin = { x: 0, y: 0 }) {
+  let english = spin.x
   const balls = start.map((b) => b && { ...b, vx: 0, vy: 0 })
   const speed = 120 + power * 17
   balls[0].vx = Math.cos(angle) * speed
@@ -106,6 +109,17 @@ export function simulate(start, angle, power, frames) {
           const sign = b[key] < R ? 1 : -1
           b[key] = sign === 1 ? R : size - R
           if (sign * b[vel] < 0) {
+            if (!b.n && english) {
+              const tangent = key === 'x' ? 'vy' : 'vx'
+              b[tangent] +=
+                (key === 'x' ? 1 : -1) *
+                sign *
+                english *
+                Math.abs(b[vel]) *
+                0.33 *
+                Math.exp(-ticks / 550)
+              english *= 0.45
+            }
             b[vel] *= -0.81
             if (first) rails.add(b.n)
           }
@@ -132,7 +146,13 @@ export function simulate(start, angle, power, frames) {
         b.y += ny * overlap
         const impulse = 0.985 * ((a.vx - b.vx) * nx + (a.vy - b.vy) * ny)
         if (impulse <= 0) continue
-        if (!i && !first) first = j
+        if (!i && !first) {
+          first = j
+          // Apply retained follow/draw along the contact normal. Spin decays on the felt.
+          const follow = spin.y * impulse * 0.43 * Math.exp(-ticks / 430)
+          a.vx += nx * follow
+          a.vy += ny * follow
+        }
         if (impulse > 65 && ticks - lastClick > 12) {
           events.push([ticks / 4, 'clack'])
           lastClick = ticks
@@ -218,7 +238,15 @@ export function pool(r, i, a, now = Date.now()) {
     !r.shot || now >= r.shot.at + r.shot.duration,
     'Balls are still moving.',
   )
-  const { angle, power, x, y, call } = a.value
+  check(!r.deadline || now < r.deadline, 'Shot clock expired.')
+  const { angle, power, x, y, call, spin = { x: 0, y: 0 } } = a.value
+  check(
+    spin &&
+      Number.isFinite(spin.x) &&
+      Number.isFinite(spin.y) &&
+      Math.hypot(spin.x, spin.y) <= 1.000001,
+    'Invalid spin.',
+  )
   check(
     Number.isFinite(angle) &&
       Math.abs(angle) <= Math.PI * 2 &&
@@ -235,9 +263,10 @@ export function pool(r, i, a, now = Date.now()) {
     check(free(r.balls, x, y), 'Choose a clear spot for the cue ball.')
     r.balls[0] = { n: 0, x, y }
   }
-  const result = simulate(r.balls, angle, power)
+  const result = simulate(r.balls, angle, power, undefined, spin)
   r.shot = {
     at: now,
+    spin: { x: spin.x, y: spin.y },
     angle,
     power,
     start: r.balls,
@@ -246,4 +275,6 @@ export function pool(r, i, a, now = Date.now()) {
     sides: [...r.sides],
   }
   score(r, i, result, call)
+  r.seconds ??= 60
+  if (!r.done) r.deadline = now + r.shot.duration + r.seconds * 1000
 }

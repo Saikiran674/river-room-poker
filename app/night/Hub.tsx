@@ -139,7 +139,7 @@ export function Hub({ children, create, join, name,account }) {
       ) : (
         <section className="shelf">
           {Object.entries(catalog).map(([k, [title, icon, min, max]], i) => {
-            const category = ['poker', 'rummy', 'teen'].includes(k)
+            const category = ['poker', 'rummy', 'teen', 'blackjack'].includes(k)
               ? 1
               : ['ludo', 'cricket', 'pool'].includes(k)
                 ? 2

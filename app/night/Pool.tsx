@@ -13,6 +13,61 @@ import {
 } from './pool.mjs'
 import { render, point, colors } from './poolArt.mjs'
 import './pool.css'
+import TurnClock from './TurnClock'
+function Spin({ spin, setSpin }) {
+  const [open, toggle] = useState(false)
+  function mark(e) {
+    const b = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - b.left - b.width / 2) / (b.width * 0.4),
+      y = (b.top + b.height / 2 - e.clientY) / (b.height * 0.4)
+    const len = Math.max(1, Math.hypot(x, y))
+    setSpin({ x: x / len, y: y / len })
+  }
+  const dot = (
+    <i style={{ left: 50 + spin.x * 40 + '%', top: 50 - spin.y * 40 + '%' }} />
+  )
+  return (
+    <div className="cueControl">
+      <button
+        aria-label="Cue spin"
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
+      >
+        <span className="spinBall">{dot}</span>Spin
+      </button>
+      {open && (
+        <section className="spinBox" aria-label="Spin options">
+          <span>Strike the cue ball</span>
+          <button onClick={() => setSpin({ x: 0, y: 1 })}>Top</button>
+          <div>
+            <button onClick={() => setSpin({ x: -1, y: 0 })}>Left</button>
+            <button
+              aria-label="Set cue contact point"
+              className="spinBall"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId)
+                mark(e)
+              }}
+              onPointerMove={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) mark(e)
+              }}
+            >
+              {dot}
+            </button>
+            <button onClick={() => setSpin({ x: 1, y: 0 })}>Right</button>
+          </div>
+          <button onClick={() => setSpin({ x: 0, y: -1 })}>Back</button>
+          <div>
+            <button onClick={() => setSpin({ x: 0, y: 0 })}>Center</button>
+            <button className="gold" onClick={() => toggle(false)}>
+              Done
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
 
 let ctx
 function unlock() {
@@ -76,6 +131,7 @@ export default function Pool({
     dragging = useRef(false),
     sound = useRef(soundOn)
   sound.current = soundOn
+  const [spin, setSpin] = useState({ x: 0, y: 0 })
   const lobby = !r
   const game = useMemo(() => {
     if (r) return r
@@ -112,7 +168,7 @@ export default function Pool({
     if (!rolling) return
     const { start, angle, power } = r.shot,
       frames = []
-    const { events } = simulate(start, angle, power, frames)
+    const { events } = simulate(start, angle, power, frames, r.shot.spin)
     const began = performance.now() - Math.max(0, r.elapsed - 90)
     let id,
       index = 0,
@@ -152,6 +208,7 @@ export default function Pool({
       render(canvas.current, balls, {
         angle,
         power,
+        spin,
         aim: ready,
         hand: playing && placing,
         side: sides[turn],
@@ -159,7 +216,7 @@ export default function Pool({
         selecting: choosing && !placing,
         portrait,
       })
-  }, [angle, power, rolling, placing, cue, call, portrait, playing])
+  }, [spin, angle, power, rolling, placing, cue, call, portrait, playing])
   function pointAt(e, down) {
     if (!playing || busy || (!down && !dragging.current)) return
     const [x, y] = point(canvas.current, e, portrait)
@@ -190,7 +247,7 @@ export default function Pool({
   function fire() {
     if (!ready || busy) return
     if (soundOn) unlock()
-    act('shoot', { angle, power, x: cue.x, y: cue.y, call })
+    act('shoot', { spin, angle, power, x: cue.x, y: cue.y, call })
   }
   const result = r?.done && !rolling
   const canStart = active.length === 2 && !g.proposal && !busy
@@ -257,7 +314,10 @@ export default function Pool({
           ? r.message
           : playing
             ? placing
-              ? warning || 'Tap or drag to place the cue ball'
+              ? warning ||
+                (r.message.startsWith('Shot clock')
+                  ? 'Time up · Place cue ball'
+                  : 'Place the cue ball')
               : choosing && call < 0
                 ? 'Tap a pocket for the 8'
                 : !r.count
@@ -325,6 +385,7 @@ export default function Pool({
             <CircleHelp /> Rules
           </button>
           <strong role="status">{message}</strong>
+          {r && !result && !rolling && <TurnClock r={r} />}
           {host && r && !r.done ? (
             <button
               onClick={() =>
@@ -386,6 +447,7 @@ export default function Pool({
             >
               <ChevronRight />
             </button>
+            {playing && <Spin {...{ spin, setSpin }} />}
             <label>
               Power <output>{power}%</output>
               <input
@@ -416,6 +478,11 @@ export default function Pool({
             </button>
             <h2>8-Ball Pool</h2>
             <p>{help}</p>
+            <p>
+              Tap Spin to set a contact point. Top follows the target, Back
+              draws the cue ball back, and Left or Right alters cushion
+              rebounds. Spin resets each shot.
+            </p>
             <p>
               Tap or drag to aim. Gold shows the target path, white shows the
               cue deflection. Red means the first ball is illegal.

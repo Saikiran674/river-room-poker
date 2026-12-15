@@ -339,3 +339,108 @@
     width: 100%;
   }
 }
+.cueControl {
+  position: relative;
+}
+.cueControl > button {
+  gap: 5px;
+  font-size: 13px;
+}
+.spinBall {
+  display: block;
+  position: relative;
+  background: radial-gradient(circle at 35% 25%, white, #eee8d9 55%, #878177);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  box-shadow: 0 3px 8px #0008;
+  touch-action: none;
+}
+.spinBall i {
+  position: absolute;
+  width: 22%;
+  height: 22%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #e63432;
+  box-shadow: 0 0 0 1px #7c1414;
+  pointer-events: none;
+}
+.spinBox {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: -70px;
+  width: 232px;
+  background: #042723;
+  border: 1px solid #edc574;
+  border-radius: 18px;
+  box-shadow: 0 10px 34px #001b;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  padding: 12px;
+  gap: 4px;
+  font-size: 14px;
+}
+.spinBox > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.spinBox button,
+.spinBox button.gold {
+  padding: 4px 8px;
+  min-height: 32px;
+  min-width: 50px;
+  width: auto;
+  font-size: 13px;
+}
+.spinBox button.spinBall {
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  cursor: crosshair;
+  transform: none;
+}
+.spinBox button.spinBall:hover {
+  background: radial-gradient(circle at 35% 25%, white, #eee8d9 55%, #878177);
+}
+@media (max-width: 760px) {
+  .cueControl > button {
+    font-size: 0;
+    gap: 0;
+  }
+  .poolActions button.gold {
+    width: auto;
+    min-width: 56px;
+  }
+  .poolActions label {
+    font-size: 11px;
+  }
+  .poolInfo {
+    gap: 4px;
+  }
+  .poolInfo strong {
+    max-width: 48%;
+  }
+  .poolActions output {
+    min-width: 0;
+  }
+  .poolInfo button svg {
+    display: none;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .spinBox {
+    left: auto;
+    right: -40px;
+  }
+  .poolInfo strong {
+    max-width: 100%;
+  }
+  .poolActions button {
+    min-width: 28px;
+    padding: 4px;
+  }
+}

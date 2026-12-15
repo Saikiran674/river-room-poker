@@ -189,7 +189,7 @@ function ball(c, { x, y, n }, portrait) {
   c.fill()
   c.restore()
 }
-function guide(c, balls, angle, power, side) {
+function guide(c, balls, angle, power, side, spin) {
   const { x, y } = balls[0],
     u = Math.cos(angle),
     v = Math.sin(angle)
@@ -234,7 +234,7 @@ function guide(c, balls, angle, power, side) {
   if (hit) {
     const nx = (hit.x - gx) / 28,
       ny = (hit.y - gy) / 28,
-      dot = nx * u + ny * v
+      dot = (nx * u + ny * v) * (1 - 0.43 * (spin?.y || 0))
     line(c, hit.x, hit.y, hit.x + nx * 103, hit.y + ny * 103, ink, 2.6)
     line(
       c,
@@ -293,7 +293,7 @@ function guide(c, balls, angle, power, side) {
 export function render(
   canvas,
   balls,
-  { angle, power, aim, side, call, selecting, hand, portrait },
+  { angle, power, aim, spin, side, call, selecting, hand, portrait },
 ) {
   const c = canvas.getContext('2d')
   const width = portrait ? th : tw,
@@ -334,7 +334,7 @@ export function render(
     c.lineWidth = 3
     c.stroke()
   }
-  if (aim) guide(c, balls, angle, power, side)
+  if (aim) guide(c, balls, angle, power, side, spin)
   for (const b of balls) if (b) ball(c, b, portrait)
 }
 export function point(canvas, e, portrait) {

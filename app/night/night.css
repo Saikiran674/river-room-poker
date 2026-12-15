@@ -347,3 +347,28 @@
   color: #ffda8d;
   border-radius: 8px;
 }
+.shotTime {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  border: 1px solid #ffe1a544;
+  background: #061b1edb;
+  color: #ffe2a3;
+  font: bold 13px/1.1 Arial;
+  font-variant-numeric: tabular-nums;
+  border-radius: 20px;
+  padding: 5px 7px;
+}
+.urgentClock {
+  background: #861f2b;
+  color: white;
+  border-color: #ff9c92;
+  animation: clockGlow 0.75s ease-in-out infinite alternate;
+}
+@keyframes clockGlow {
+  to {
+    box-shadow: 0 0 12px #ff5c4688;
+  }
+}

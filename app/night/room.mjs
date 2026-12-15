@@ -1,3 +1,9 @@
+import {
+  blackjackStart,
+  blackjack,
+  blackjackTimeout,
+  autoStand,
+} from './blackjack.mjs'
 import { pool, poolStart } from './pool.mjs'
 import { catalog, valid } from './catalog.mjs'
 import { check, random } from './core.mjs'
@@ -28,9 +34,14 @@ export function record(g, names, winners, ids) {
     },
     ...(g.matches || []),
   ].slice(0, 80)
-  const {key,at,mode}=g.matches[0]
-  const players=ids.flatMap((id,i)=>String(id).startsWith('member:')?[{uid:id.slice(7),won:winners.includes(names[i])}]:[])
-  if(players.length)g.accountResult={key,at,mode,title:g.title||'',players}
+  const { key, at, mode } = g.matches[0]
+  const players = ids.flatMap((id, i) =>
+    String(id).startsWith('member:')
+      ? [{ uid: id.slice(7), won: winners.includes(names[i]) }]
+      : [],
+  )
+  if (players.length)
+    g.accountResult = { key, at, mode, title: g.title || '', players }
 }
 export function night(g, p, a) {
   const host = p.id === g.host,
@@ -101,7 +112,8 @@ export function night(g, p, a) {
           !q.left &&
           !idle(q) &&
           !q.away &&
-          (g.mode !== 'teen' || q.stack > g.blind),
+          (g.mode !== 'teen' || q.stack > g.blind) &&
+          (g.mode !== 'blackjack' || q.stack > 0),
       )
       .slice(0, max)
     check(
@@ -123,6 +135,11 @@ export function night(g, p, a) {
       message: 'Round started',
       previous: r?.question,
     })
+    if (['pool', 'blackjack'].includes(g.mode)) round.seconds = g.seconds || 60
+    if (g.mode === 'blackjack') {
+      g.pending = []
+      round.initial = seats.map((q) => q.stack)
+    }
     if (g.mode === 'teen') {
       round.boot = g.blind
       round.initial = seats.map((q) => q.stack)
@@ -130,6 +147,7 @@ export function night(g, p, a) {
     ;(
       ({
         pool: poolStart,
+        blackjack: blackjackStart,
         ludo: ludoStart,
         cricket: cricketStart,
         rummy: rummyStart,
@@ -145,25 +163,47 @@ export function night(g, p, a) {
   }
   check(live && r.id === a.round)
   if (a.op === 'abort') {
-    check(host && r.kind !== 'teen', 'Finish the hand first.')
+    check(
+      host && !['teen', 'blackjack'].includes(r.kind),
+      'Finish the hand first.',
+    )
     g.round = null
     return
   }
   const i = r.players.indexOf(p.id)
   check(i >= 0, 'Wait for the next round.')
-  if (!['pick', 'guess', 'see', 'stroke'].includes(a.op))
+  if (
+    !(r.kind === 'blackjack' && a.op === 'wager') &&
+    !['pick', 'guess', 'see', 'stroke'].includes(a.op)
+  )
     check(g.seq === a.seq, 'The game changed. Try again.')
-  ;(({ pool, ludo, cricket, rummy, teen })[r.kind] || party)(r, i, a)
+  ;(({ blackjack, pool, ludo, cricket, rummy, teen })[r.kind] || party)(r, i, a)
   if (r.done) settle(g, r)
 }
 export function settle(g, r) {
+  if (r.kind === 'blackjack') {
+    if (r.stage === 'cancelled') return
+    r.players.forEach((id, i) => {
+      const p = g.ps.find((q) => q.id === id)
+      if (p) p.stack = r.balance[i]
+      else (g.departed ??= {})[id] = r.balance[i]
+    })
+    const seats = r.players.map((_, i) => i).filter((i) => r.stake[i] > 0)
+    record(
+      g,
+      seats.map((i) => r.names[i]),
+      r.winners.map((i) => r.names[i]),
+      seats.map((i) => r.players[i]),
+    )
+    return
+  }
   const winners = r.winners.map((i) => r.names[i])
   if (r.kind === 'teen')
     r.names.forEach((n, i) => {
       const q = g.ps.find((q) => q.id === r.players[i] && !q.left)
       if (q) q.stack = r.balance[i]
     })
-  record(g, r.names, winners,r.players)
+  record(g, r.names, winners, r.players)
   if (winners.length) {
     const target = r.names.find((n) => !winners.includes(n))
     r.commentary = {
@@ -204,7 +244,8 @@ export function roundView(r, id) {
   const i = players.indexOf(id)
   return {
     ...safe,
-    ...(r.kind === "pool" && r.shot ? {elapsed: Date.now()-r.shot.at} : {}),
+    ...(r.deadline ? { timeLeft: Math.max(0, r.deadline - Date.now()) } : {}),
+    ...(r.kind === 'pool' && r.shot ? { elapsed: Date.now() - r.shot.at } : {}),
     i,
     submitted: picks?.[i] != null,
     top: pile?.at(-1),
@@ -231,6 +272,15 @@ export function depart(g, p) {
   g.proposal = null
   const r = g.round
   if (!r || r.done || !r.names.includes(p.name)) return
+  if (r.kind === 'blackjack') {
+    const seat = r.players.indexOf(p.id)
+    if (seat < 0) return
+    p.stack = r.balance[seat]
+    ;(r.gone ??= []).push(seat)
+    autoStand(r, seat)
+    if (r.done) settle(g, r)
+    return
+  }
   if (r.kind !== 'teen') {
     g.round = null
     return
@@ -244,7 +294,24 @@ export function depart(g, p) {
 }
 
 export function advanceClock(g) {
-  if (!timeout(g.round)) return false
+  const r = g.round
+  if (r && !r.done && ['pool', 'blackjack'].includes(r.kind)) {
+    if (r.kind === 'pool' && !r.deadline) {
+      r.seconds = g.seconds || 60
+      r.deadline = Date.now() + r.seconds * 1000
+      g.seq++
+      return true
+    }
+    if (!r.deadline || Date.now() < r.deadline) return false
+    if (r.kind === 'pool') {
+      r.turn = 1 - r.turn
+      r.hand = true
+      r.message = 'Shot clock expired · Ball in hand'
+      r.timeouts = (r.timeouts || 0) + 1
+      delete r.shot
+      r.deadline = Date.now() + r.seconds * 1000
+    } else blackjackTimeout(r)
+  } else if (!timeout(g.round)) return false
   if (g.round.done) settle(g, g.round)
   g.seq++
   return true

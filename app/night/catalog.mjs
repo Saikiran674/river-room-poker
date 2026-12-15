@@ -4,7 +4,14 @@ export const catalog = {
     '🎱',
     2,
     2,
-    'Aim on the felt, set power and shoot. Pocket a ball or drive four balls to rails on the break. The 8 is spotted on the break. First legal pot after the break sets your group. Hit your group first, then pocket a ball or reach a rail. Fouls give ball in hand. Clear your group, tap a pocket and sink the 8 there to win. An early 8, wrong pocket or foul on a sunk 8 loses.',
+    'Time out and your opponent gets ball in hand. Aim on the felt, set power and shoot. Pocket a ball or drive four balls to rails on the break. The 8 is spotted on the break. First legal pot after the break sets your group. Hit your group first, then pocket a ball or reach a rail. Fouls give ball in hand. Clear your group, tap a pocket and sink the 8 there to win. An early 8, wrong pocket or foul on a sunk 8 loses.',
+  ],
+  blackjack: [
+    'Blackjack',
+    '🂡',
+    1,
+    5,
+    'Beat the dealer without going over 21. Aces count as 1 or 11. Dealer stands on all 17s. Natural blackjack pays 3 to 2, rounded down for odd bets. Ties return your bet. Double takes one card. Split equal values once, split aces get one card each. A split 21 pays even money. Missed bets sit out and timed-out hands stand. Play chips only.',
   ],
   ludo: [
     'Ludo',

@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense } from 'react'
+const Blackjack = lazy(() => import('./Blackjack'))
 const Pool = lazy(() => import('./Pool'))
 const Cricket = lazy(() => import('./cricket/Cricket'))
 import { catalog } from './catalog.mjs'
@@ -282,15 +283,35 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
         !p.left &&
         !p.away &&
         !p.offline &&
-        (g.mode !== 'teen' || p.stack > g.blind),
+        (g.mode !== 'teen' || p.stack > g.blind) &&
+        (g.mode !== 'blackjack' || p.stack > 0),
     )
     .slice(0, max)
-  if (g.mode === 'pool') return (
-    <Suspense fallback={<p>Racking the balls…</p>}>
-      <Pool key={(r?.id || 'lobby') + ':' + (r?.count || 0)}
-        {...{ g, r, host, act, busy, aim, err, soundOn, help, active }} />
-    </Suspense>
-  )
+  if (g.mode === 'blackjack')
+    return (
+      <Suspense fallback={<p>Setting the table…</p>}>
+        <Blackjack
+          key={r?.id || 'lobby'}
+          {...{ g, r, host, act, busy, aim, err, soundOn, help, active }}
+        />
+        {(!r || r.done) && <Loans {...{ g, busy, send }} />}
+      </Suspense>
+    )
+  if (g.mode === 'pool')
+    return (
+      <Suspense fallback={<p>Racking the balls…</p>}>
+        <Pool
+          key={
+            (r?.id || 'lobby') +
+            ':' +
+            (r?.count || 0) +
+            ':' +
+            (r?.timeouts || 0)
+          }
+          {...{ g, r, host, act, busy, aim, err, soundOn, help, active }}
+        />
+      </Suspense>
+    )
   const c = r?.commentary
   return (
     <section className={cricket && r ? 'nightN matchN' : 'nightN'}>
