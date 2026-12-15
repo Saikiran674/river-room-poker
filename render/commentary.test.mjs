@@ -123,7 +123,7 @@ console.log(
       const body = JSON.parse(opts.body)
       calls.push(body)
       const line =
-        calls.length === 1 ? 'Check ki kooda muhurtham pettukunnava?' : 'తెలుగు'
+        calls.length === 1 ? 'Even your check needed an interval?' : 'తెలుగు'
       return Response.json({
         status: 'completed',
         output: [
@@ -175,10 +175,11 @@ console.log(
   poker.quipMemory.at = 0
   const rummy = await dispatchMove(poker, { type: 'night', op: 'discard' })
   assert(!rummy.quip.ai)
+  assert.match(rummy.quip.line, /farewell|resolution|Decluttering/)
   assert(!/[\u0c00-\u0c7f]/.test(rummy.quip.line))
   assert.equal(JSON.parse(calls[1].input).discardRank, 'J')
   for (const body of calls) {
-    assert(body.instructions.includes('English letters only'))
+    assert(body.instructions.includes('English only'))
     assert.equal(body.store, false)
     for (const secret of ['secret-', ...ids, 'Nickname', 'private-chat'])
       assert(!body.input.includes(secret))
@@ -190,6 +191,6 @@ console.log(
   limited.liveBanter = false
   assert(!liveMove(limited, ids[0], { type: 'night', op: 'open' }, 0))
   console.log(
-    'Live Poker and Rummy move privacy, Telugu fallback, cooldown and request ceiling passed',
+    'Live Poker and Rummy move privacy, English fallback in legacy rooms, cooldown and request ceiling passed',
   )
 }

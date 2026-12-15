@@ -1,88 +1,39 @@
 // All inputs here describe a completed public action. Never pass a hand to the model.
 const jokes = {
   Raise: [
-    [
-      'That raise came with its own interval fight.',
-      'Raised like the landlord after one coat of paint.',
-      'That raise needs its own chair at the table.',
-    ],
-    [
-      'Aa raise enti, cinema budget penchutunnava?',
-      'Antha raise chesav, ippudu chai kooda EMI lo ne!',
-      'Raise chusaka naa calculator ki chematalu pattayi!',
-    ],
+    'That raise came with its own interval fight.',
+    'Raised like the landlord after one coat of paint.',
+    'That raise needs its own chair at the table.',
   ],
   Match: [
-    [
-      'Matched faster than the family group forwards good morning.',
-      'Matching chips like socks on laundry day.',
-      'Same order again? Even the waiter saw that coming.',
-    ],
-    [
-      'Match chesava, pakkodi paper choosi raasava?',
-      'Vaadu entha ante nuvvu anthe, sontha alochana leda?',
-      'Match cheyyadaniki intha alochana enduku ra?',
-    ],
+    'Matched faster than the family group forwards good morning.',
+    'Matching chips like socks on laundry day.',
+    'Same order again? Even the waiter saw that coming.',
   ],
   Check: [
-    [
-      'Even the security guard checks less often.',
-      'Checked like a manager checking in on a Friday.',
-      'That check had the energy of a cancelled meeting.',
-    ],
-    [
-      'Check meeda check, traffic police aa nuvvu?',
-      'Check cheyadaniki kooda muhurtham chusava?',
-      'Check chesav, chai bill evaru kattali mari?',
-    ],
+    'Even the security guard checks less often.',
+    'Checked like a manager checking in on a Friday.',
+    'That check had the energy of a cancelled meeting.',
   ],
   Fold: [
-    [
-      'Folded faster than a plastic chair after a wedding.',
-      'That exit was smoother than leaving a family function.',
-      'Folded like the last dosa on the tawa.',
-    ],
-    [
-      'Appude fold aa? Trailer kooda avvaledu!',
-      'Fold chesi pakkaki vellipoyav, chai teeskura mari.',
-      'Antha buildup icchi fold chesava?',
-    ],
+    'Folded faster than a plastic chair after a wedding.',
+    'That exit was smoother than leaving a family function.',
+    'Folded like the last dosa on the tawa.',
   ],
   open: [
-    [
-      'One person’s discard is apparently your shopping list.',
-      'Straight to the clearance rack again?',
-      'Picked that up like a free sample at the mall.',
-    ],
-    [
-      'Vaadu vadilesina card kosam intha aaratama?',
-      'Paatha card ki kottha yajamaani vachadu!',
-      'Pakkodu padesina card neeku pandaga ayindi!',
-    ],
+    'One person’s discard is apparently your shopping list.',
+    'Straight to the clearance rack again?',
+    'Picked that up like a free sample at the mall.',
   ],
   stock: [
-    [
-      'Mystery parcel ordered. Returns look complicated.',
-      'Another blind date with the deck.',
-      'Picked the surprise box like a game show finalist.',
-    ],
-    [
-      'Kallu moosukoni teesav, devudi meeda bharama?',
-      'Kottha card kosam intha suspense avasarama?',
-      'Deck lo emundo neeke teliyali mari!',
-    ],
+    'Mystery parcel ordered. Returns look complicated.',
+    'Another blind date with the deck.',
+    'Picked the surprise box like a game show finalist.',
   ],
   discard: [
-    [
-      'There goes another card without a farewell speech.',
-      'That card lasted less than a New Year resolution.',
-      'Decluttering one card at a time.',
-    ],
-    [
-      'Aa card ni ala bayataki pampinchesav enti?',
-      'Oka card ki veedkolu, migatha vaatiki meeting aa?',
-      'Padesina card ki kooda oka katha undi le!',
-    ],
+    'There goes another card without a farewell speech.',
+    'That card lasted less than a New Year resolution.',
+    'Decluttering one card at a time.',
   ],
 }
 export function liveMove(g, id, a, coin = Math.random()) {
@@ -116,7 +67,7 @@ export function liveMove(g, id, a, coin = Math.random()) {
   const special =
     action === 'Raise' || action === 'open' || m?.allIn || m?.elapsed > 10
   if (coin > (special ? 0.86 : 0.43) && history.moves < (poker ? 4 : 5)) return
-  const pool = jokes[action][g.language === 'Telugu' ? 1 : 0]
+  const pool = jokes[action]
   const recent = pool.filter((s) => !history.lines.includes(s))
   const choices = recent.length ? recent : pool
   const fallback = choices[Math.floor(Math.random() * choices.length)]

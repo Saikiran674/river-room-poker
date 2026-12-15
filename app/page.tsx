@@ -67,7 +67,7 @@ export default function Home(){
  const [prefs,update]=useState({banter:'',gender:'',theme:'auto',face:'🧑🏽',color:'#edb35e',sound:'Fanfare'})
  const [start,stack]=useState('1000'),[seconds,clock]=useState('60'),[target,aim]=useState('')
  const [blind,setBlind]=useState('5')
- const [mode,choose]=useState('poker'),[title,rename]=useState(''),[pin,password]=useState(''),[language,lang]=useState('English')
+ const [mode,choose]=useState('poker'),[title,rename]=useState(''),[pin,password]=useState('')
  const [available,enable]=useState(false)
  const [style,changeStyle]=useState('Savage')
  const [live,toggleLive]=useState(true)
@@ -77,7 +77,7 @@ export default function Home(){
  const c=new AbortController()
  fetch('/api/banter',{signal:c.signal}).then(r=>r.ok?r.json():null).then(x=>enable(!!x?.available)).catch(()=>{})
  return ()=>c.abort()},[modal])
- const options=(<section className="commentOptions"><b>☕ Chai Mama</b><label>Commentary language<select value={language} onChange={e=>lang(e.target.value)}><option>English</option><option value="Telugu">Telugu (English letters)</option></select></label>
+ const options=(<section className="commentOptions"><b>☕ Chai Mama</b>
  {available?<><label>AI banter<select value={banter} onChange={e=>covered?changeStyle(e.target.value):update({...prefs,banter:e.target.value})}><option value="">Off · Classic captions</option><option>Friendly</option><option>Savage</option><option>No Mercy</option></select></label>
  {covered&&banter&&<label>Commentary timing<select value={live?'live':'end'} onChange={e=>toggleLive(e.target.value==='live')}><option value="live">During play + results</option><option value="end">Results only</option></select></label>}
  <small>{banter?covered&&live?'Occasional jokes about public moves. No chat, names or private cards sent.':'AI captions at the end of a round.':'AI is off.'}</small></>:<small>Live AI unavailable. Classic captions only.</small>}</section>)
@@ -96,7 +96,7 @@ export default function Home(){
  lock.current=true
  try{
  let id=localStorage.riverId||crypto.randomUUID();localStorage.riverId=id
- const r=await fetch('/api',{method:'POST',headers:headers(),body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{pin,gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{title,mode,language,banter,liveBanter:covered&&live&&!!banter,theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
+ const r=await fetch('/api',{method:'POST',headers:headers(),body:JSON.stringify({type,code:roomCode,id,name,...(type==='create'||type==='join'?{pin,gender:prefs.gender,face:prefs.face,color:prefs.color}:{}),...(type==='create'?{title,mode,banter,liveBanter:covered&&live&&!!banter,theme:prefs.theme,sound:prefs.sound,start:Number(start),seconds:Number(seconds),blind:Number(blind)}:{}),n:Number(amt),seq,...fields}),signal:AbortSignal.timeout(10000)})
  const d:any=await r.json();if(version!==requests.current)return
  if(d.error){E(type==='poll'&&d.error.includes('Join this')?'':d.error);if(type==='poll'&&d.error.includes('Join this')){set(null);open('join')}return}
  if(d.left){password('');aim('');set(null);C('');history.replaceState(null,'','/');open('');return}
@@ -182,7 +182,7 @@ export default function Home(){
  <div className="tableTools"><Lounge key={'lounge'+g.code} g={g} prefs={prefs} update={update} target={target} aim={aim} send={(type:string,fields:any)=>send(type,code,g.seq,fields)}/>
  <button aria-label="Reactions" className="reactToggle" onClick={()=>open('react')}><Smile/><span>React</span></button></div>
  <Vote g={g} act={act}/>
- {g.liveBanter&&((g.mode==='poker'&&playing)||(g.mode==='rummy'&&g.round&&!g.round.done))&&<div className="chaiSpace">{g.quip?<ChaiMic key={g.quip.key} quip={g.quip}/>:<small>☕ Chai Mama · {g.language==='Telugu'?'Telugu':'English'} · {g.banter}</small>}</div>}
+ {g.liveBanter&&((g.mode==='poker'&&playing)||(g.mode==='rummy'&&g.round&&!g.round.done))&&<div className="chaiSpace">{g.quip?<ChaiMic key={g.quip.key} quip={g.quip}/>:<small>☕ Chai Mama · {g.banter}</small>}</div>}
  {other&&reward&&g.round?.done&&<strong className="xpEarn">{reward}</strong>}
  {other?<Night soundOn={sound} key={g.mode} {...{g,act,Card,busy,err,aim}} send={(type,fields)=>send(type,code,g.seq,fields)}/>:<>
  <div className="playfield"><section ref={felt} className={'felt oval '+(g.ps.length>6?'sideSeats ':'')+(g.ps.length>8?'crowded':'')}><div className="centerTable">{playing&&<div className="shoe" aria-hidden="true"><span className="card back"/></div>}<div className="small">{!g.hand?'Waiting room':('Hand '+g.hand+' · '+(!playing?'Result':({0:'Pre-flop',3:'Flop',4:'Turn',5:'River'} as any)[g.board.length]))} · Blinds {g.blind??5} / {2*(g.blind??5)}</div>

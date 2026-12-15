@@ -29,6 +29,13 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  const row=await db.prepare("SELECT data,rev FROM rooms WHERE code=?").bind(code).first()
  if(!row)return reply({error:'Table not found. Check the code.'})
  const g=JSON.parse(row.data)
+ // Discard language-specific joke history in older rooms, preserving cooldowns.
+ if(g.language && g.language!=='English'){
+   delete g.language
+   delete g.quip
+   delete g.previousLines
+   if(g.quipMemory)g.quipMemory.lines=[]
+ }
  if(a.type==='join'&&g.pinHash&&!g.ps.some((q:any)=>q.id===id&&!q.left)&&(!a.pin||await hash(code,a.pin)!==g.pinHash))return reply({error:'Enter the room password.'})
  const hadAward=!!g.award||!!g.round?.commentary
  if(a.type==='audio'||a.type==='video'){

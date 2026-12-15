@@ -19,9 +19,6 @@ export function setup(a) {
     title: String(a.title || '')
       .trim()
       .slice(0, 32),
-    language: ['Telugu', 'Hinglish'].includes(a.language)
-      ? a.language
-      : 'English',
   }
 }
 export function record(g, names, winners, ids) {

@@ -1,7 +1,7 @@
 import { liveActive } from '../app/live.mjs'
 import { catalog } from '../app/night/catalog.mjs'
 // Render only. Keep credentials and the OpenAI call out of the client build.
-const instructions = `You are the witty friend at an Indian home poker night. Produce two short English lines with Indian or Telugu comic timing. Praise the winning play in under 65 characters. For the roast, the game prefixes the losing player's name and comma, so address them as "you" in under 105 characters. If no target return an empty roast.
+const instructions = `You are the witty friend at an Indian home poker night. Produce two short English lines with Indian comic timing. Praise the winning play in under 65 characters. For the roast, the game prefixes the losing player's name and comma, so address them as "you" in under 105 characters. If no target return an empty roast.
 Make the actual move the punchline. Pick a specific detail like a long pause to check (elapsed is in seconds), a huge raise then fold, a cheap showdown, a last-card surprise supported by the facts, a streak or repeat matchup. Combine it with ONE fresh everyday detail (Hyderabad traffic, cinema interval, hostel life, cricket, family plans, a chai stall). Use the style as intensity: Friendly is affectionate, Savage is cheeky, No Mercy is sharp but still playful. Never insult identity, appearance, class or real circumstances. No profanity, personal attacks, stereotypes, gambling advice or invented facts. Never guess hidden hands or claim a bluff. Only mention play chips.
 Use {winner} for the primary winner when useful. Never invent names or print internal labels, IDs, brackets other than {winner}, hashtags, emojis or URLs. For multiple winners praise everyone. history is oldest first. Avoid previous jokes, punchlines and analogies. Return only the requested JSON.`
 const format = {
@@ -72,13 +72,7 @@ function context(g) {
   }
 }
 
-function language(g) {
-  return g.language === 'Telugu'
-    ? 'Write colloquial spoken Telugu using English letters only. Use Telugu grammar and phrasing like friends chatting in Hyderabad, with natural English gaming terms. Never use Telugu script, Hindi or a translated English sentence.'
-    : g.language === 'Hinglish'
-      ? 'Use conversational Hinglish in Latin letters.'
-      : 'Use natural conversational English only.'
-}
+const english = 'Use natural conversational English only.'
 function clean(line, limit) {
   if (
     typeof line !== 'string' ||
@@ -131,7 +125,7 @@ export function createCommentary(env, request = fetch) {
             store: false,
             instructions:
               'You are Chai Mama at a game with close Indian friends. Write one fresh, sharply funny roast about this exact public move, in under 95 characters. Address the player as you. Their name is shown separately. Use real everyday Indian comic timing. Vary the metaphor and wording from previous lines. Friendly means gentle, Savage means cheeky, No Mercy means sharp. Tease only the move. No advice, guessed cards, bluffs, predictions, profanity, real names, identities, personal insults or URLs. Rummy stock is a closed draw, open picks a public discard. ' +
-              language(g),
+              english,
             input: JSON.stringify({
               ...event.facts,
               style: g.banter,
@@ -192,7 +186,6 @@ export function createCommentary(env, request = fetch) {
   return comment
   async function comment(db, code, g) {
     let lines
-    const roman = g.language === 'Telugu' && ['poker', 'rummy'].includes(g.mode)
     try {
       if (!reserve()) return
       const n = g.ps.filter((p) => !p.left && !p.away).length
@@ -225,11 +218,9 @@ export function createCommentary(env, request = fetch) {
           model: 'gpt-4.1-mini',
           store: false,
           instructions:
-            instructions
-              .replace('English lines', 'lines')
-              .replace('poker night', 'game night') +
+            instructions.replace('poker night', 'game night') +
             ' You are Chai Mama. For non-poker games focus on that game only. ' +
-            language(g) +
+            english +
             (suggest
               ? ' Pick a different game for next, favoring variety.'
               : ''),
@@ -282,40 +273,6 @@ export function createCommentary(env, request = fetch) {
         )
           break
         delete award.pendingAI
-        if (!lines && roman) {
-          const options =
-            g.mode === 'poker'
-              ? [
-                  [
-                    'Aata adaragottav!',
-                    'chips anni pampinchesav, courier service modalu pettava?',
-                  ],
-                  [
-                    'Aa pot motham neede!',
-                    'antha buildup icchi chivariki ide twist aa?',
-                  ],
-                  [
-                    'Gelupu nee vaipe vachindi!',
-                    'nee chips ki pakkinti address baaga telusu!',
-                  ],
-                ]
-              : [
-                  [
-                    'Em declaration ra, adirindi!',
-                    'cards sardukune lopu aata aipoyindi!',
-                  ],
-                  [
-                    'Nee aataki salaam!',
-                    'inka rendu rounds kavala cards set cheyyadaniki?',
-                  ],
-                ]
-          const [good, joke] =
-            options[
-              (g.mode === 'poker' ? g.hand : g.matches.length) % options.length
-            ]
-          award.praise = good
-          if (award.roast) award.roast.line = joke
-        }
         if (lines) {
           const fill = (line) =>
             line.replaceAll('{winner}', () => award.winners[0].name)
