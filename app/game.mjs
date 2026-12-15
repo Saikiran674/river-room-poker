@@ -1,3 +1,4 @@
+import {setup,night,roundView,depart,record} from './night/room.mjs'
 import {social,profile,idle,bestFive,sounds} from './social.mjs'
 import {dealOrder} from './deal-order.mjs'
 import {loanAction,privateLoans} from './loans.mjs'
@@ -22,7 +23,7 @@ const live=p=>p.cards.length&&!p.fold
 const can=p=>live(p)&&p.stack>0
 const next=(g,i,test)=>{for(let j=1;j<=g.ps.length;j++){let n=(i+j)%g.ps.length;if(test(g.ps[n]))return n}return -1}
 function pay(p,n){n=Math.min(p.stack,n);p.stack-=n;p.bet+=n;p.total+=n}
-export function room(options={}){return {sound:sounds.includes(options.sound)?options.sound:sounds[0],theme:['flowers','jackpot'].includes(options.theme)?options.theme:'auto',ps:[],hand:0,dealer:-1,turn:-1,board:[],log:[],result:[],seq:0}}
+export function room(options={}){return {...setup(options),sound:sounds.includes(options.sound)?options.sound:sounds[0],theme:['flowers','jackpot'].includes(options.theme)?options.theme:'auto',ps:[],hand:0,dealer:-1,turn:-1,board:[],log:[],result:[],seq:0}}
 function clearDeparted(g){
  for(const q of g.ps)if(q.left)(g.departed??={})[q.id]=q.stack
  g.ps=g.ps.filter(q=>!q.left)
@@ -88,6 +89,7 @@ function advance(g,i){
    }].slice(-9)
  }
  settleAwards(g,paid,label,score)
+ record(g,g.ps.filter(q=>q.cards.length).map(q=>q.name),g.award.winners.map(w=>w.name))
  g.award.winners.forEach((w,k)=>{
    const p=[...paid.keys()][k]
    w.five=g.show?bestFive([...p.cards,...g.board],score):[]
@@ -123,6 +125,7 @@ export function move(g,id,a){
  if(a.type==='join')check(['Male','Female'].includes(a.gender),'Select Male or Female to join.')
  if(a.type==='join'&&!p){
  let name=String(a.name||'').trim().slice(0,16)
+ check(!g.round||g.round.done||(!g.round.names.includes(name)&&!g.round.players.includes(id)),'Name reserved until next round.')
  check(name&&!g.ps.some(q=>!q.left&&q.name.toLowerCase()===name.toLowerCase()),'Pick a different name.')
  check(g.ps.filter(q=>!q.left||g.turn>=0&&q.cards.length&&q.id!==id).length<10,'Table full.')
  const old=g.ps.find(q=>q.id===id&&q.left)
@@ -136,8 +139,9 @@ export function move(g,id,a){
  }
  check(p,'Seat unavailable. Join again.')
  if(a.type==='join')return
+ if(a.type==='night'){night(g,p,a);g.seq++;return}
  if(social(g,p,a)){
-   if(a.type==='sit'&&g.hand&&g.turn<0&&allReady(g)){deal(g);g.seq++}
+   if(!g.proposal&&a.type==='sit'&&g.hand&&g.turn<0&&allReady(g)){deal(g);g.seq++}
    return
  }
  if(a.type==='remove'){
@@ -153,6 +157,7 @@ export function move(g,id,a){
    return
  }
  if(a.type==='leave'){
+ depart(g,p)
  const wasResult=g.hand>0&&g.turn<0
  g.pending=(g.pending||[]).filter(r=>r.from!==id&&r.to!==id)
  p.ready=false
@@ -167,7 +172,10 @@ export function move(g,id,a){
  }
  check(!g.paused,'The host paused this hand.')
  check(a.seq===g.seq)
+ check(!g.proposal,'Finish voting first.')
+ check(!g.round||g.round.done,'Finish this round first.')
  if(['borrow','lend','decline','cancelLoan','repay'].includes(a.type))return loanAction(g,p,a)
+ check(!g.mode||g.mode==='poker')
  if(a.type==='deal'){
    check(!p.away&&p.stack>0,'You need chips to play.')
    check(g.ps.filter(q=>!q.left&&!q.away&&q.stack>0).length>=2,'Two players need chips to continue.')
@@ -205,11 +213,11 @@ function canSkip(g){
 export function view(g,id){
  let me=g.ps.findIndex(p=>p.id===id&&!p.left)
  check(me>=0,'Join this table to play.')
- let {deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
+ let {pinHash,round,deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
  const hostSeat=ps.findIndex(q=>q.id===host&&!q.left)
  const mine=ps[me].voice?.session
  const now=Date.now()
- return {...data,hostSeat:hostSeat<0?ps.findIndex(q=>!q.left):hostSeat,signals:mine?(signals||[]).filter(s=>s.to===mine&&s.at>now-25000):[],...privateLoans(g,id),me,canSkip:g.turn<0&&g.hand>0&&canSkip(g),limits:limits(g,ps[me]),ps:ps.map(({id,seen,notice,...p},i)=>({...p,offline:idle({...p}),voice:p.voice?.at>now-18000&&!p.left?p.voice:undefined,toss:p.toss?.at>now-4500?p.toss:undefined,
+ return {...data,round:roundView(round,id),hostSeat:hostSeat<0?ps.findIndex(q=>!q.left):hostSeat,signals:mine?(signals||[]).filter(s=>s.to===mine&&s.at>now-25000):[],...privateLoans(g,id),me,canSkip:g.turn<0&&g.hand>0&&canSkip(g),limits:limits(g,ps[me]),ps:ps.map(({id,seen,notice,...p},i)=>({...p,offline:idle({...p}),voice:p.voice?.at>now-18000&&!p.left?p.voice:undefined,toss:p.toss?.at>now-4500?p.toss:undefined,
  borrowed:(loans||[]).filter(d=>d.to===id).reduce((n,d)=>n+d.amount,0),
  lent:(loans||[]).filter(d=>d.from===id).reduce((n,d)=>n+d.amount,0),notice:i===me?notice:undefined,reaction:p.reaction?.at>Date.now()-5500&&!p.left?p.reaction:undefined,cards:i===me||g.turn<0&&g.show&&live(p)?p.cards:p.cards.map(()=>'?')}))}
 }

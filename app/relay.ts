@@ -75,3 +75,49 @@ export function relay(ctx:AudioContext,input:MediaStream,session:string,secret:C
  const timer=setInterval(tick,200)
  return ()=>{closed=true;clearInterval(timer);proc.onaudioprocess=null;src.disconnect();proc.disconnect();keys.clear()}
 }
+
+// Low-bandwidth encrypted thumbnails for peers without a direct video route.
+// Never persist plaintext or send an image while the camera is disabled.
+export function videoRelay(session:string,secret:CryptoKey,camera:()=>MediaStream|null,roster:()=>any[],send:(a:any)=>Promise<any>,render:(a:any)=>void){
+ const keys=new Map(),cursor={},canvas=document.createElement('canvas'),video=document.createElement('video')
+ const key=v=>{if(!keys.has(v.session))keys.set(v.session,shared(secret,v.pub));return keys.get(v.session)}
+ canvas.width=192;canvas.height=144;video.muted=true;video.playsInline=true
+ let closed=false,running=false,seq=0,latest={}
+ const started=Date.now()
+ async function tick(){
+ if(running||closed||Date.now()-started<6500)return
+ running=true
+ try{
+ const peers=roster(),input=camera(),frames={}
+ if(video.srcObject!==input){video.srcObject=input;if(input)await video.play()}
+ if(!peers.length||!input&&!peers.some(p=>p.camera)){
+ if(Object.keys(latest).length)render(latest={})
+ return
+ }
+ if(input&&video.readyState>=2){
+ canvas.getContext('2d')!.drawImage(video,0,0,192,144)
+ const bytes=dec(canvas.toDataURL('image/jpeg',.46).split(',')[1])
+ if(bytes.length<9500)await Promise.allSettled(peers.map(async p=>{
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(p),bytes)
+ frames[p.session]=enc(iv)+enc(new Uint8Array(cipher))
+ }))
+ }
+ if(closed||camera()!==input)return
+ const res=await send({session,frames,cursor,seq:++seq})
+ const update={}
+ for(const peer of peers.filter(p=>p.camera)){
+ const id=peer.session,f=res.frames.find(f=>f.sender===id)
+ if(!f){if(latest[id])update[id]=latest[id];continue}
+ try{
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:dec(f.body.slice(0,16))},await key(peer),dec(f.body.slice(16)))
+ cursor[id]=f.seq
+ update[id]='data:image/jpeg;base64,'+enc(new Uint8Array(bytes))
+ }catch{}
+ }
+ if(!closed)render(latest=update)
+ }catch{}finally{running=false}
+ }
+ const timer=setInterval(tick,330)
+ return ()=>{closed=true;clearInterval(timer);video.srcObject=null;render({});keys.clear()}
+}

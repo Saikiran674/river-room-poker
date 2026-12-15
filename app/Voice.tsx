@@ -1,4 +1,4 @@
-import {identity,relay} from './relay'
+import {identity,relay,videoRelay} from './relay'
 import {useEffect,useRef,useState} from 'react'
 import {Mic,MicOff,PhoneOff} from 'lucide-react'
 export async function post(code:string,type:string,fields:any){
@@ -12,13 +12,29 @@ export function Voice({g}:{g:any}){
  const [session,set]=useState(''),[muted,mute]=useState(false),[msg,M]=useState(''),[count,C]=useState(0),[busy,B]=useState(false)
  const pair=useRef<any>(null),[relayed,via]=useState(0)
  const stream=useRef<MediaStream|null>(null),peers=useRef(new Map<string,any>()),current=useRef(''),audio=useRef<AudioContext|null>(null)
+ const [frames,frame]=useState({})
+ const camera=useRef<MediaStream|null>(null),[cam,show]=useState(false)
+ function publish(media:MediaStream|null){
+ camera.current?.getTracks().forEach(t=>t.stop());camera.current=media;show(!!media)
+ for(const x of peers.current.values())x.sender?.replaceTrack(media?.getVideoTracks()[0]||null).catch(()=>M('Camera unavailable'))
+ }
+ async function toggleVideo(){
+ if(camera.current)return publish(null)
+ B(true)
+ try{
+ const media=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240,frameRate:12}})
+ if(current.current!==session){media.getTracks().forEach(t=>t.stop());return}
+ media.getVideoTracks()[0].onended=()=>publish(null)
+ publish(media)
+ }catch{M('Check camera access.')}finally{B(false)}
+ }
  const game=useRef(g);game.current=g
  function drop(id:string){
   const x=peers.current.get(id);if(!x)return
   peers.current.delete(id);x.pc.close();x.src?.disconnect();x.el?.pause()
  }
  function stop(){
-  const old=current.current;current.current=''
+  publish(null);const old=current.current;current.current=''
   stream.current?.getTracks().forEach(t=>t.stop());stream.current=null
   for(const id of peers.current.keys())drop(id)
   audio.current?.close().catch(()=>{});audio.current=null
@@ -44,12 +60,13 @@ export function Voice({g}:{g:any}){
  useEffect(()=>{
   if(!session)return
   stream.current?.getAudioTracks().forEach(t=>t.enabled=!muted)
-  const beat=()=>post(g.code,'voice',{session,pub:pair.current.pub,muted}).then(()=>M('')).catch(()=>M('Reconnecting voice…'))
+  const beat=()=>post(g.code,'voice',{session,pub:pair.current.pub,muted,camera:cam}).then(()=>M('')).catch(()=>M('Reconnecting voice…'))
   beat();const t=setInterval(beat,5500);return()=>clearInterval(t)
- },[session,muted])
+ },[session,muted,cam])
  useEffect(()=>{
   if(!session)return
   const seen=new Set<string>()
+  const stopVideo=videoRelay(session,pair.current.secret,()=>camera.current,()=>game.current.ps.filter((p,i)=>i!==game.current.me&&p.voice?.pub&&peers.current.get(p.voice.session)?.pc.connectionState!=='connected').map(p=>p.voice),data=>post(g.code,'video',data),frame)
   const stopRelay=relay(audio.current!,stream.current!,session,pair.current.secret,
     ()=>game.current.ps.filter((p:any,i:number)=>i!==game.current.me&&p.voice&&peers.current.get(p.voice.session)?.pc.connectionState!=='connected').map((p:any)=>p.voice),
     data=>post(g.code,'audio',data),via)
@@ -62,6 +79,7 @@ export function Voice({g}:{g:any}){
    pc.ontrack=e=>{
      if(!valid()||!audio.current)return
      const media=new MediaStream([e.track])
+     if(e.track.kind==='video'){x.video=media;return}
      x.el=new Audio();x.el.muted=true;x.el.srcObject=media;x.el.play().catch(()=>{})
      x.src=audio.current.createMediaStreamSource(media);x.src.connect(audio.current.destination)
    }
@@ -69,6 +87,12 @@ export function Voice({g}:{g:any}){
     const input=stream.current!
     pc.addTrack(input.getAudioTracks()[0],input)
     if(offer)await pc.setRemoteDescription({type:'offer',sdp:offer.sdp})
+    const channel=offer?pc.getTransceivers().find(t=>t.receiver.track.kind==='video'):pc.addTransceiver('video',{direction:'sendrecv'})
+    if(channel){
+     channel.direction='sendrecv'
+     x.sender=channel.sender
+     if(camera.current)await x.sender.replaceTrack(camera.current.getVideoTracks()[0])
+    }
     await pc.setLocalDescription(offer?await pc.createAnswer():await pc.createOffer())
     if(pc.iceGatheringState!=='complete')await new Promise<void>(done=>{
      const t=setTimeout(done,2500)
@@ -103,5 +127,12 @@ export function Voice({g}:{g:any}){
  return <div className="audioBar">{!session?<button aria-label={busy?'Joining voice':'Join voice'} disabled={busy} onClick={start}><Mic/>{busy?'Joining…':'Join voice'}</button>:<>
  <button aria-label={muted?'Unmute':'Mute'} onClick={()=>{audio.current?.resume();mute(!muted)}}>{muted?<MicOff/>:<Mic/>}{muted?'Unmute':'Mute'}</button>
  <span>{!others?'Waiting for friends':relayed&&count<others?'Voice relay':count===others?count+' connected':count+'/'+others+' connected · Retrying'}</span>
- <button title="Leave voice" aria-label="Leave voice" onClick={stop}><PhoneOff/></button></>}{msg&&<span role="alert">{msg}</span>}</div>
+ <button aria-label="Toggle camera" disabled={busy} onClick={toggleVideo}>{cam?'Camera off':'📷 Camera'}</button>
+ <div className="videoN">{g.ps.map((p,i)=>{
+ const media=i===g.me?camera.current:p.voice?.camera&&peers.current.get(p.voice.session)?.video
+ const jpeg=i!==g.me&&p.voice?.camera&&frames[p.voice.session]
+ if(jpeg)return <div key={p.name}><img alt={p.name} src={jpeg}/>{p.name} · relay</div>
+ return media&&<div key={p.name}><video autoPlay muted playsInline ref={el=>{if(el&&el.srcObject!==media)el.srcObject=media}}/>{p.name}</div>
+ })}</div>
+ <button title="Leave voice"  aria-label="Leave voice" onClick={stop}><PhoneOff/></button></>}{msg&&<span role="alert">{msg}</span>}</div>
 }

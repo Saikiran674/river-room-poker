@@ -1,3 +1,4 @@
+import {Scores} from './night/Hub'
 import {useEffect,useRef,useState} from 'react'
 import {faces,palette,sounds,throws} from './social.mjs'
 import {post,Voice} from './Voice'
@@ -24,10 +25,10 @@ export function Identity({prefs,update,entering=false,creating=false}:{prefs:any
  <option value="">Off · Classic captions</option>
  <option>Friendly</option><option>Savage</option><option>No Mercy</option>
  </select></label>
- <small>Uses anonymous hand summaries for Indian-style jokes in English. No names, chat or hidden cards.</small>
+ <small>Chai Mama uses anonymous game summaries for Indian-style jokes. No names, chat or hidden cards.</small>
  </>}
- <label>Victory celebration<select value={prefs.theme||'auto'} onChange={e=>update({...prefs,theme:e.target.value})}><option value="auto">Surprise me</option><option value="flowers">Flowers</option><option value="jackpot">Jackpot</option></select></label>
- <label>Victory sound<select value={prefs.sound} onChange={e=>update({...prefs,sound:e.target.value})}>{sounds.map(s=><option key={s}>{s}</option>)}</select></label></>}
+ <label>Poker celebration<select value={prefs.theme||'auto'} onChange={e=>update({...prefs,theme:e.target.value})}><option value="auto">Surprise me</option><option value="flowers">Flowers</option><option value="jackpot">Jackpot</option></select></label>
+ <label>Poker victory sound<select value={prefs.sound} onChange={e=>update({...prefs,sound:e.target.value})}>{sounds.map(s=><option key={s}>{s}</option>)}</select></label></>}
  </div>
 }
 export function Avatar({p,active,left,seconds,click}:any){
@@ -77,14 +78,14 @@ export function Lounge({g,send,target,aim,prefs,update}:any){
  <button aria-label="Chat" aria-expanded={active==='Chat'} onClick={()=>toggle('Chat')}><MessageCircle/><span>Chat</span>{last&&read!==last&&<b>•</b>}</button>
  <button aria-label="Scores" aria-expanded={active==='Standings'} onClick={()=>toggle('Standings')}><Trophy/><span>Scores</span></button>
  <button aria-label="Table" aria-expanded={active==='Table options'} onClick={()=>toggle('Table options')}><Settings/><span>Table</span></button>
- <button onClick={()=>send('sit',{})}>{me.away?'Sit in':g.turn>=0?<>Sit out<span> next</span></>:'Sit out'}</button>
+ <button onClick={()=>send('sit',{})}>{me.away?'Sit in':g.turn>=0||g.round&&!g.round.done?<>Sit out<span> next</span></>:'Sit out'}</button>
  {g.hostSeat===g.me&&g.turn>=0&&<button onClick={()=>send(g.paused?'resume':'pause',{})}>{g.paused?'Resume':'Pause'}</button>}</div>
  {active&&<aside className="drawer"><div className="bar"><b>{target?'Send to '+target:active}</b><button aria-label="Close panel" onClick={()=>{aim('');panel('');E('')}}>×</button></div>
  {target?<div className="toss">{throws.map(emoji=><button key={emoji} disabled={busy} onClick={()=>transmit('throw',{target,emoji})}>{emoji}</button>)}</div>:active==='Chat'?<>
  <div className="messages" ref={bottom} role="log">{!chat.length&&<p>Say hello to the table.</p>}{chat.map((m:any)=><div key={m.key}><b style={{color:m.color}}>{m.face} {m.name}</b> {m.text}</div>)}</div>
  <form className="compose" onSubmit={e=>{e.preventDefault();if(msg.trim())transmit('chat',{text:msg})}}><input aria-label="Chat message" placeholder="Message the table" maxLength={280} value={msg} onChange={e=>write(e.target.value)}/><button disabled={!msg.trim()||busy} aria-label="Send message"><Send/></button></form>
  <small>Everyone at the table can see the last 60 messages.</small></>:active==='Standings'?<>
- <table><thead><tr><th>Player</th><th>Chips</th><th>Net</th><th>Wins</th><th>Owes</th></tr></thead><tbody>{g.ps.filter((p:any)=>!p.left).map((p:any)=>({...p,net:p.stack+p.total+(p.lent||0)-(p.borrowed||0)-(g.start||1000)})).sort((a:any,b:any)=>b.net-a.net).map((p:any)=><tr key={p.name}><td>{p.face} {p.name}</td><td>{p.stack}</td><td>{p.net>0?'+':''}{p.net}</td><td>{p.wins||0}</td><td>{p.borrowed||0}</td></tr>)}</tbody></table>
+ <Scores g={g}/><table><thead><tr><th>Player</th><th>Chips</th><th>Net</th><th>Wins</th><th>Owes</th></tr></thead><tbody>{g.ps.filter((p:any)=>!p.left).map((p:any)=>({...p,net:p.stack+p.total+(p.lent||0)-(p.borrowed||0)-(g.start||1000)})).sort((a:any,b:any)=>b.net-a.net).map((p:any)=><tr key={p.name}><td>{p.face} {p.name}</td><td>{p.stack}</td><td>{p.net>0?'+':''}{p.net}</td><td>{p.wins||0}</td><td>{p.borrowed||0}</td></tr>)}</tbody></table>
  <small>Net includes chips in play and adjusts for loans. Split pots count as wins.</small></>:<>
  <p>Host · {g.ps[g.hostSeat]?.name} · {g.seconds||60}s per turn</p>
  {g.hostSeat===g.me&&g.ps.filter((p:any)=>p.offline&&!p.left&&p!==me).map((p:any)=><button key={p.name} onClick={()=>{if(confirm('Remove '+p.name+' from the table?'))send('remove',{target:p.name})}}>Remove {p.name} · offline</button>)}

@@ -24,7 +24,7 @@ export function social(g,p,a){
   ok(typeof a.session==='string'&&/^[a-f0-9-]{36}$/.test(a.session))
   ok(!g.ps.some(q=>q!==p&&q.voice?.session===a.session))
   if(a.stop){if(p.voice?.session===a.session)delete p.voice}
-  else p.voice={session:a.session,pub:typeof a.pub==='string'&&a.pub.length===88?a.pub:undefined,muted:!!a.muted,at:now}
+  else p.voice={session:a.session,pub:typeof a.pub==='string'&&a.pub.length===88?a.pub:undefined,camera:!!a.camera,muted:!!a.muted,at:now}
   g.signals=(g.signals||[]).filter(s=>s.at>now-25000&&(!a.stop||(s.to!==a.session&&s.from!==a.session)))
  }else if(a.type==='signal'){
   const q=g.ps.find(q=>!q.left&&q.voice?.session===a.target)

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Chips With Chai | Texas Hold’em",
-  description: "Play Texas Hold’em online with friends using free play chips.",
+  title: "Chips With Chai | Game night with friends",
+  description: "Play Ludo, Rummy, Teen Patti, Hand Cricket, Poker and party games in one private room.",
   icons: {
     icon: "/favicon.svg?v=2",
     shortcut: "/favicon.svg?v=2",
