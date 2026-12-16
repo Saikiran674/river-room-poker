@@ -165,7 +165,8 @@ function Actions({ r, act, Card }) {
     ))
   if (r.kind === 'ludo') return <Ludo r={r} act={act} />
   if (['teen', 'rummy'].includes(r.kind)) return <Hand {...{ r, act, Card }} />
-  if (['draw', 'act'].includes(r.kind))
+  if (r.kind === 'draw') return <Sketch r={r} act={act} />
+  if (['act'].includes(r.kind))
     return (
       <>
         {r.rebus && <h2>{r.rebus}</h2>}
@@ -206,7 +207,10 @@ function Actions({ r, act, Card }) {
           act('write', data.getAll('claim'), { lie: Number(data.get('lie')) })
         }}
       >
-        <p>Select the lie</p>
+        <p>
+          {r.writingTheme || 'Write three statements about yourself.'} Select
+          the lie.
+        </p>
         {[0, 1, 2].map((i) => (
           <label key={i} className="rowN">
             <input name="lie" type="radio" value={i} required />
@@ -396,6 +400,9 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
       {r && (
         <>
           <div className="statusN" role="status">
+            {r.contentSource === 'AI' && r.kind !== 'draw' && (
+              <small className="freshPrompt">✦ Fresh AI prompt</small>
+            )}
             {r.done ? (
               <>
                 <h2>

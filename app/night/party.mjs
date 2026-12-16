@@ -158,10 +158,34 @@ export function party(r, i, a) {
   const v = a.value,
     owner = i === r.turn
   if (r.kind === 'draw' && owner) {
+    if (a.op === 'pass') return finish(r, [], 'Passed · ' + r.secret)
     if (a.op === 'clear') {
       r.strokes = []
+      r.inks = []
+      r.boardEpoch = (r.boardEpoch || 0) + 1
       return
     }
+    if (a.op === 'undo') {
+      r.strokes.pop()
+      r.inks?.pop()
+      r.boardEpoch = (r.boardEpoch || 0) + 1
+      return
+    }
+    check(
+      a.epoch === undefined || a.epoch === (r.boardEpoch || 0),
+      'Drawing changed. Try again.',
+    )
+    const colors = [
+      '#183d38',
+      '#ec644b',
+      '#e4ae35',
+      '#299a83',
+      '#447acc',
+      '#9e65b9',
+      '#fffbec',
+    ]
+    check(a.color === undefined || colors.includes(a.color))
+    check(a.width === undefined || [3, 6, 11].includes(a.width))
     check(
       a.op === 'stroke' &&
         r.strokes.length < 160 &&
@@ -169,9 +193,13 @@ export function party(r, i, a) {
         v.length >= 4 &&
         v.length <= 600 &&
         v.length % 2 === 0 &&
-        v.every((x) => Number.isInteger(x) && x >= 0 && x <= 600),
+        v.every(
+          (x, i) => Number.isInteger(x) && x >= 0 && x <= (i % 2 ? 300 : 600),
+        ),
     )
+    r.inks ??= r.strokes.map(() => ({ color: colors[0], width: 3 }))
     r.strokes.push(v)
+    r.inks.push({ color: a.color || colors[0], width: a.width || 3 })
     return
   }
   if (['draw', 'act'].includes(r.kind)) {
@@ -194,21 +222,23 @@ export function party(r, i, a) {
     if (a.op === 'done' && r.question)
       return finish(r, [i], 'Challenge complete!')
     check(!r.question && ['truth', 'dare'].includes(a.op))
-    r.question = pick(
-      a.op === 'truth'
-        ? [
-            'Which group plan did you secretly hope would get cancelled?',
-            'What was your most embarrassing autocorrect?',
-            'Which movie always makes you cry?',
-            'What is your strangest food combination?',
-          ]
-        : [
-            'Sell us a spoon like a luxury car.',
-            'Do cricket commentary on someone making chai.',
-            'Sing a movie song like a newsreader.',
-            'Give your chair an award speech.',
-          ],
-    )
+    r.question =
+      r.challenge?.[a.op] ||
+      pick(
+        a.op === 'truth'
+          ? [
+              'Which group plan did you secretly hope would get cancelled?',
+              'What was your most embarrassing autocorrect?',
+              'Which movie always makes you cry?',
+              'What is your strangest food combination?',
+            ]
+          : [
+              'Sell us a spoon like a luxury car.',
+              'Do cricket commentary on someone making chai.',
+              'Sing a movie song like a newsreader.',
+              'Give your chair an award speech.',
+            ],
+      )
     return
   }
   if (r.kind === 'lie' && !r.options) {

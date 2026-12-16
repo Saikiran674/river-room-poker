@@ -1,3 +1,4 @@
+import { prepareContent, canonical } from './content.mjs'
 import { begin, arcade, arcadeTick } from './arcade.mjs'
 import {
   blackjackStart,
@@ -161,6 +162,12 @@ export function night(g, p, a) {
       round.overs = [1, 2, 5].includes(a.overs) ? a.overs : 2
       round.lives = [1, 2, 3, 5].includes(a.lives) ? a.lives : 2
     }
+    if (r?.kind === 'draw' && r.secret) {
+      const recent = ((g.contentRecent ??= {}).draw ??= [])
+      const key = canonical(r.secret)
+      if (!recent.includes(key)) recent.push(key)
+    }
+    prepareContent(g)
     delete round.previous
     return
   }
@@ -263,6 +270,10 @@ export function roundView(r, id) {
     roles,
     reports,
     secret,
+    drawPlan,
+    challenge,
+    botClaims,
+    botReply,
     ...safe
   } = r
   const i = players.indexOf(id)

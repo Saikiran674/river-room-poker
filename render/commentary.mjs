@@ -1,3 +1,4 @@
+import { createContent } from './content.mjs'
 // Render only. Keep credentials and the OpenAI call out of the client build.
 const instructions = `You are the witty friend at an Indian home poker night. Produce one short English line with Indian comic timing. If the output field is roast, the game prefixes the losing player’s name and comma, so tease the move using "you" in under 105 characters. For praise, celebrate the winning play in under 65 characters.
 Make the actual move the punchline. Pick a specific detail like a long pause to check (elapsed is in seconds), a huge raise then fold, a cheap showdown, a last-card surprise supported by the facts, a streak or repeat matchup. Combine it with ONE fresh everyday detail (Hyderabad traffic, cinema interval, hostel life, cricket, family plans, a chai stall). Use the style as intensity: Friendly is affectionate, Savage is cheeky, No Mercy is sharp but still playful. Never insult identity, appearance, class or real circumstances. No profanity, personal attacks, stereotypes, gambling advice or invented facts. Never guess hidden hands or claim a bluff. Only mention play chips.
@@ -103,6 +104,7 @@ export function createCommentary(env, request = fetch) {
     minute.push(now)
     return true
   }
+  comment.content = createContent(key, reserve, request)
   return comment
   async function comment(db, code, g) {
     let lines

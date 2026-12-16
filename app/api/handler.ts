@@ -7,7 +7,7 @@ async function hash(code:string,pin:string){
  const digest=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode(code),iterations:80000},key,256)
  return Array.from(new Uint8Array(digest)).join('.')
 }
-export async function handleRequest(req:Request,db:any,comment?:(db:any,code:string,g:any)=>Promise<void>,member?:any){
+export async function handleRequest(req:Request,db:any,comment?:((db:any,code:string,g:any)=>Promise<void>) & {content?:(db:any,code:string,g:any)=>Promise<void>},member?:any){
  const reply=(x:any)=>Response.json(x,{headers:{'Cache-Control':'private, no-store'}})
  try{
  const a:any=await req.json(),id=member?'member:'+member.uid:a.id
@@ -23,6 +23,7 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  const g={...room(a),solo:a.solo===true,pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
  if(g.solo)seatBots(g)
  await db.prepare("INSERT INTO rooms(code,data,updated) VALUES(?,?,?)").bind(code,JSON.stringify(g),Date.now()).run()
+ if(comment?.content)void comment.content(db,code,g)
  return reply({...view(g,id),code})
  }
  const code=a.code
@@ -79,6 +80,7 @@ export async function handleRequest(req:Request,db:any,comment?:(db:any,code:str
  if(announce)announce.pendingAI=true
  const result=await db.prepare("UPDATE rooms SET data=?,updated=?,rev=rev+1 WHERE code=? AND rev=?").bind(JSON.stringify(g),Date.now(),code,row.rev).run()
  if(!result.meta.changes)continue
+ if(comment?.content)void comment.content(db,code,g)
  if(announce&&comment)void comment(db,code,g).catch(()=>console.warn('Commentary update failed'))
  if(expired&&a.type!=='poll')continue
  }

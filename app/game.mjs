@@ -213,7 +213,7 @@ function canSkip(g){
 export function view(g,id){
  let me=g.ps.findIndex(p=>p.id===id&&!p.left)
  check(me>=0,'Join this table to play.')
- let {think,quipMemory,quip,accountResult,pinHash,round,deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
+ let {contentQueue,contentRecent,think,quipMemory,quip,accountResult,pinHash,round,deck,banterMemory,movesThisHand,recentHands,previousLines,ps,loans,pending,departed,host,stats,signals,...data}=g
  const hostSeat=ps.findIndex(q=>q.id===host&&!q.left)
  const mine=ps[me].voice?.session
  const now=Date.now()

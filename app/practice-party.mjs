@@ -13,7 +13,7 @@ const movies = {
   'Happy Days': '🎓 👫 ☀️ 😊',
   'Dil Chahta Hai': '❤️ 👬 🚗 🏖️',
 }
-const sketches = {
+export const sketches = {
   chai: [
     [205, 110, 215, 218, 242, 238, 350, 238, 382, 215, 390, 110, 205, 110],
     [390, 130, 427, 125, 443, 145, 428, 185, 385, 195],
@@ -67,17 +67,17 @@ export function clues(r) {
   r.turn = 1
   r.practiceClue = true
   if (r.kind === 'act') {
-    r.rebus = movies[r.secret]
+    r.rebus ||= movies[r.secret]
     r.message = 'Guess the movie from the emojis'
   } else {
-    r.secret = shuffle(Object.keys(sketches))[0]
-    r.strokes = [sketches[r.secret][0]]
+    // Draw rounds are initialized with a private plan by prepareContent.
+    r.strokes ||= []
     r.message = 'Guess the sketch'
   }
 }
 export function partyMove(r, i) {
   if (r.kind === 'draw') {
-    const value = sketches[r.secret]?.[r.strokes.length]
+    const value = (r.drawPlan || sketches[r.secret])?.[r.strokes.length]
     if (value) return { op: 'stroke', value }
     return
   }
@@ -85,24 +85,18 @@ export function partyMove(r, i) {
   if (r.kind === 'dare') {
     if (r.turn !== i) return
     if (!r.question) return { op: 'truth' }
-    const answers = [
-      'The 5 AM sunrise trek. I was still charging.',
-      'I texted “love you” to the delivery driver.',
-      'WALL-E. Every single time.',
-      'Biscuits dipped in rasam.',
-    ]
     return {
       op: 'done',
       answer:
-        answers[
-          ['group plan', 'autocorrect', 'movie', 'food'].findIndex((k) =>
-            r.question.includes(k),
-          )
-        ],
+        r.botReply || 'My most embarrassing moment? Losing at my own game.',
     }
   }
   if (r.kind === 'lie' && !r.options) {
     if (r.turn !== i) return
+    if (r.botClaims) {
+      const value = shuffle([...r.botClaims.options])
+      return { op: 'write', value, lie: value.indexOf(r.botClaims.answer) }
+    }
     const facts = shuffle([
       [
         'I can castle in chess',
