@@ -1,3 +1,5 @@
+export const bowlDuration = 4200
+export const bowlRoll = 2700
 export const links = {
   3: 22,
   8: 30,

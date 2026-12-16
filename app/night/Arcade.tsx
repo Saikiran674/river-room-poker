@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { Chess } from 'chess.js'
 import { CircleHelp, X, Dices } from 'lucide-react'
-import { links, pinXY, pathX } from './sports.mjs'
-import Drive from './Drive'
+import { links } from './sports.mjs'
+const Bowl = lazy(() => import('./Bowl'))
+const Drive = lazy(() => import('./Drive'))
 import './arcade.css'
 const array = (n) => Array.from({ length: n }, (_, i) => i)
 const colors = [
@@ -294,164 +295,6 @@ function Ticket({ r }) {
     </>
   )
 }
-function Bowl({ r, act, own, anim }) {
-  const [v, set] = useState({ x: 0, aim: 0, hook: 0 }),
-    [power, meter] = useState(50)
-  useEffect(() => {
-    if (!own) return
-    const t = setInterval(
-      () => meter(Math.round(60 + 40 * Math.sin(performance.now() / 380))),
-      32,
-    )
-    return () => clearInterval(t)
-  }, [own])
-  const shot = r.throw,
-    fly = anim && shot,
-    settings = fly ? shot : { ...v, power }
-  function xy(z, x) {
-    return [50 + x * (41 - 28 * z), 94 - z * 78]
-  }
-  let gutter = 0
-  const points = array(51).map((i) => {
-    const z = i / 50,
-      x = pathX(settings, z)
-    if (Math.abs(x) > 1) gutter = Math.sign(x)
-    return xy(z, gutter ? 1.08 * gutter : x)
-  })
-  const pins = fly ? shot.pins : r.pins
-  return (
-    <>
-      <div className="alleyA">
-        <div className="neonA">★ CHAI LANES ★</div>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="lane" x2="0" y2="1">
-              <stop stopColor="#8f4f6a" />
-              <stop offset=".4" stopColor="#e99b6c" />
-              <stop offset="1" stopColor="#f9c586" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M37 16H63L93 100H7Z"
-            fill="url(#lane)"
-            stroke="#ffb6f4"
-            strokeWidth=".6"
-          />
-          {array(14).map((j) => (
-            <polyline
-              key={j}
-              points={[xy(0, j / 7 - 1), xy(1, j / 7 - 1)].join(' ')}
-              stroke="#40163540"
-              strokeWidth=".27"
-            />
-          ))}
-          {[-1, 1].map((j) => (
-            <polyline
-              key={j}
-              points={[xy(0, j * 1.16), xy(1, j * 1.16)].join(' ')}
-              stroke="#44eeff"
-              strokeWidth=".6"
-            />
-          ))}
-          {!fly && own && (
-            <polyline
-              points={points.join(' ')}
-              stroke="#682e69"
-              fill="none"
-              strokeWidth=".8"
-              strokeDasharray="1 2"
-            />
-          )}
-        </svg>
-        {pins
-          .slice()
-          .reverse()
-          .map((n) => {
-            const [x, z] = pinXY(n),
-              [l, t] = xy(z, x)
-            return (
-              <i
-                key={n}
-                className={fly && shot.hit.includes(n) ? 'pinA fallen' : 'pinA'}
-                style={{
-                  left: l + '%',
-                  top: t + '%',
-                  '--dir': (x < 0 ? -1 : 1) * (17 + n * 3) + 'px',
-                  animationDelay: 1.02 + (z - 0.81) * 1.2 + 's',
-                }}
-              />
-            )
-          })}
-        <div
-          key={shot?.no + '-' + !!fly}
-          className="orbA"
-          ref={(el) => {
-            if (el && fly && !el.dataset.rolling) {
-              el.dataset.rolling = 'yes'
-              el.animate(
-                points.map(([x, y], i) => ({
-                  left: x + '%',
-                  top: y + '%',
-                  transform:
-                    'translate(-50%,-80%) scale(' +
-                    (1 - i * 0.013) +
-                    ') rotate(' +
-                    i * 14 +
-                    'deg)',
-                })),
-                { duration: 1250, fill: 'forwards' },
-              )
-            }
-          }}
-          style={{ left: points[0][0] + '%' }}
-        />
-      </div>
-      <div className="aPanel bowlA">
-        <strong>
-          Frame{' '}
-          {r.frames[shot && fly ? shot.i : r.turn < 0 ? 0 : r.turn].length} / 10
-        </strong>
-        <div className="scoreA">
-          {r.frames[r.i < 0 ? 0 : r.i].map((f, i) => (
-            <span key={i}>
-              {f
-                .map((n, k) =>
-                  n === 10
-                    ? 'X'
-                    : k && f[k - 1] !== 10 && f[k - 1] + n === 10
-                      ? '/'
-                      : n,
-                )
-                .join(' ') || '·'}
-            </span>
-          ))}
-        </div>
-        {['x', 'aim', 'hook'].map((k, j) => (
-          <label key={k}>
-            {['Position', 'Aim', 'Hook'][j]}
-            <input
-              type="range"
-              min="-1"
-              max="1"
-              step=".01"
-              disabled={!own}
-              value={v[k]}
-              onChange={(e) => set({ ...v, [k]: +e.target.value })}
-            />
-          </label>
-        ))}
-        <progress max="100" value={power} />
-        <button
-          className="gold"
-          disabled={!own}
-          onClick={() => act('bowl', { ...v, power })}
-        >
-          Release · {power}%
-        </button>
-      </div>
-    </>
-  )
-}
 const components = {
   snakes: Snake,
   chess: Royal,
@@ -594,7 +437,9 @@ export default function Arcade(props) {
             )}
           </div>
           <div className="stageA">
-            <Game {...props} own={own} anim={anim} />
+            <Suspense fallback={<p role="status">Preparing the venue…</p>}>
+              <Game {...props} own={own} anim={anim} />
+            </Suspense>
           </div>
           {done && r.commentary && !r.commentary.pendingAI && (
             <p>

@@ -461,6 +461,16 @@ console.log(
     0,
   )
   assert.throws(() => run(bowling, 0, 'bowl', { ...shot, power: 999 }))
+  run(bowling, 0, 'bowl', shot)
+  assert(
+    bowling.round.readyAt - Date.now() > 4000,
+    'Keep the lane locked through the roll and pin settle',
+  )
+  assert.throws(
+    () => run(bowling, bowling.round.turn, 'bowl', shot),
+    /Wait for your turn/,
+  )
+
   for (let j = 0; j < 40 && !bowling.round.done; j++) {
     bowling.round.readyAt = 0
     run(bowling, bowling.round.turn, 'bowl', shot)

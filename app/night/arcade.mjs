@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 import { check, finish, random, shuffle, next } from './core.mjs'
 import { step, lengthM, driver } from './drive.mjs'
-import { links, throwBall, scorecard } from './sports.mjs'
+import { links, throwBall, scorecard, bowlDuration } from './sports.mjs'
 const list = (n) => Array.from({ length: n }, (_, i) => i)
 function ticket() {
   const cols = list(9).map(() => [])
@@ -158,7 +158,7 @@ function bowl(r, i, v) {
     ? f.length === 3 || (f.length === 2 && f[0] + f[1] < 10)
     : f.length === 2 || strike
   r.pins = over || !left.length ? list(10) : left
-  r.readyAt = Date.now() + 1850
+  r.readyAt = Date.now() + bowlDuration
   if (over) {
     if (final && next(r, i) === r.firstBowler) {
       const high = Math.max(...r.scores)
