@@ -1,3 +1,4 @@
+import { creditTambola, refundTambola } from './tambola.mjs'
 import { prepareContent, canonical } from './content.mjs'
 import { begin, arcade, arcadeTick } from './arcade.mjs'
 import {
@@ -102,6 +103,27 @@ export function night(g, p, a) {
     return
   }
   check(g.mode && g.mode !== 'poker' && !g.proposal)
+  if (g.mode === 'tambola' && ['ticketPrice', 'tickets'].includes(a.op)) {
+    check(!live && a.seq === g.seq, 'Finish this round first.')
+    if (a.op === 'ticketPrice') {
+      check(
+        host && Number.isInteger(a.value) && a.value >= 1 && a.value <= 1000,
+        'Ticket price must be 1–1,000 chips.',
+      )
+      g.ticketPrice = a.value
+    } else {
+      check(
+        Number.isInteger(a.value) && a.value >= 0 && a.value <= 3,
+        'Choose zero to three tickets.',
+      )
+      check(
+        p.stack >= a.value * (g.ticketPrice || 25),
+        'Not enough chips for these tickets.',
+      )
+      ;(g.tambolaOrders ??= {})[p.name] = a.value
+    }
+    return
+  }
   if (a.op === 'start') {
     check(host && !live && a.seq === g.seq)
     const [, , min, max] = catalog[g.mode]
@@ -112,7 +134,11 @@ export function night(g, p, a) {
           !idle(q) &&
           !q.away &&
           (g.mode !== 'teen' || q.stack > g.blind) &&
-          (g.mode !== 'blackjack' || q.stack > 0),
+          (g.mode !== 'blackjack' || q.stack > 0) &&
+          (g.mode !== 'tambola' ||
+            ((g.tambolaOrders?.[q.name] ?? 1) > 0 &&
+              q.stack >=
+                (g.tambolaOrders?.[q.name] ?? 1) * (g.ticketPrice || 25))),
       )
       .slice(0, max)
     check(
@@ -138,6 +164,13 @@ export function night(g, p, a) {
     if (g.mode === 'blackjack') {
       g.pending = []
       round.initial = seats.map((q) => q.stack)
+    }
+    if (g.mode === 'tambola') {
+      round.ticketPrice = g.ticketPrice || 25
+      round.ticketCounts = seats.map((q) => g.tambolaOrders?.[q.name] ?? 1)
+      round.costs = round.ticketCounts.map((n) => n * round.ticketPrice)
+      round.pot = round.costs.reduce((a, b) => a + b, 0)
+      seats.forEach((q, i) => (q.stack -= round.costs[i]))
     }
     if (g.mode === 'teen') {
       round.boot = g.blind
@@ -184,6 +217,7 @@ export function night(g, p, a) {
       host && !['teen', 'blackjack'].includes(r.kind),
       'Finish the hand first.',
     )
+    if (r.kind === 'tambola') refundTambola(g, r)
     g.round = null
     return
   }
@@ -212,6 +246,7 @@ export function night(g, p, a) {
   if (r.done) settle(g, r)
 }
 export function settle(g, r) {
+  if (r.kind === 'tambola') creditTambola(g, r)
   if (r.kind === 'blackjack') {
     if (r.stage === 'cancelled') return
     r.players.forEach((id, i) => {
@@ -264,6 +299,7 @@ export function roundView(r, id) {
     players,
     picks,
     hands,
+    ticketSets,
     stock,
     pile,
     pickup,
@@ -285,6 +321,13 @@ export function roundView(r, id) {
     ...(r.kind === 'pool' && r.shot ? { elapsed: Date.now() - r.shot.at } : {}),
     i,
     submitted: picks?.[i] != null,
+    ...(r.kind === 'tambola'
+      ? {
+          tickets:
+            i >= 0 ? ticketSets?.[i] || [hands?.[i]].filter(Boolean) : [],
+          revealMs: Math.max(0, 3000 - (Date.now() - (r.calledAt || 0))),
+        }
+      : {}),
     top: pile?.at(-1),
     remaining: stock?.length,
     cards:
@@ -309,6 +352,10 @@ export function depart(g, p) {
   g.proposal = null
   const r = g.round
   if (!r || r.done || !r.names.includes(p.name)) return
+  if (r.kind === 'tambola') {
+    creditTambola(g, r)
+    return
+  }
   if (r.kind === 'blackjack') {
     const seat = r.players.indexOf(p.id)
     if (seat < 0) return
@@ -319,6 +366,7 @@ export function depart(g, p) {
     return
   }
   if (r.kind !== 'teen') {
+    if (r.kind === 'tambola') refundTambola(g, r)
     g.round = null
     return
   }
@@ -335,6 +383,7 @@ export function advanceClock(g) {
   if (r && !r.done && ['racing', 'tambola'].includes(r.kind)) {
     if (Date.now() < r.deadline) return false
     arcadeTick(r)
+    if (r.kind === 'tambola') creditTambola(g, r)
   } else if (r && !r.done && ['pool', 'blackjack'].includes(r.kind)) {
     if (r.kind === 'pool' && !r.deadline) {
       r.seconds = g.seconds || 60

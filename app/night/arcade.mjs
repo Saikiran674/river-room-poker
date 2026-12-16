@@ -1,3 +1,4 @@
+import { tambolaPrizes, prizeAmounts, winsTicket } from './tambola.mjs'
 import { Chess } from 'chess.js'
 import { check, finish, random, shuffle, next } from './core.mjs'
 import { step, lengthM, driver } from './drive.mjs'
@@ -71,11 +72,15 @@ export function begin(r) {
       Object.assign(r, {
         turn: -1,
         stock: shuffle(list(90).map((i) => i + 1)),
-        hands: each(ticket),
+        ticketSets: each((_, i) => list(r.ticketCounts?.[i] || 1).map(ticket)),
+        payouts: each(() => 0),
+        prizeAmounts: prizeAmounts(r.pot || 0),
+        prizePayouts: {},
         called: [],
         prizes: {},
         deadline: Date.now() + 3500,
       })
+      r.hands = r.ticketSets.map((set) => set[0])
       break
   }
 }
@@ -217,27 +222,30 @@ export function arcadeTick(r) {
     return
   }
   const n = r.stock.pop()
+  r.calledAt = Date.now()
   r.called.push(n)
   r.message = 'Number ' + n
-  const labels = [
-    'Early five',
-    'Top line',
-    'Middle line',
-    'Bottom line',
-    'Full house',
-  ]
-  for (const [j, label] of labels.entries()) {
+  for (const [label] of tambolaPrizes) {
     if (r.prizes[label]) continue
-    const winners = []
-    r.hands.forEach((h, i) => {
-      const count = (
-        j === 0 || j === 4 ? h : h.slice((j - 1) * 9, j * 9)
-      ).filter((v) => r.called.includes(v)).length
-      if (count >= (j === 4 ? 15 : 5)) winners.push(i)
-    })
-    if (winners.length) r.prizes[label] = winners
+    const tickets = r.ticketSets || r.hands.map((h) => [h])
+    const winners = tickets.flatMap((set, i) =>
+      set.some((h) => winsTicket(h, r.called, label)) ? [i] : [],
+    )
+    if (winners.length) {
+      r.prizes[label] = winners
+      if (r.pot) {
+        const amount = r.prizeAmounts[label]
+        r.prizePayouts[label] = winners.map((i, j) => ({
+          i,
+          amount:
+            Math.floor(amount / winners.length) +
+            (j < amount % winners.length ? 1 : 0),
+        }))
+        for (const pay of r.prizePayouts[label]) r.payouts[pay.i] += pay.amount
+      }
+    }
   }
   if (r.prizes['Full house'])
     finish(r, r.prizes['Full house'], 'Full house · ' + n)
-  else r.deadline = Date.now() + 3500
+  else r.deadline = Date.now() + 6500
 }

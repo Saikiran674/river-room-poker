@@ -1,3 +1,4 @@
+import Tambola, { TambolaLobby } from './Tambola'
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { Chess } from 'chess.js'
 import { CircleHelp, X, Dices } from 'lucide-react'
@@ -225,81 +226,11 @@ function Snake({ r, act, own }) {
     </>
   )
 }
-function Ticket({ r }) {
-  const [auto, toggle] = useState(true),
-    [marks, mark] = useState([])
-  const n = r.called.at(-1)
-  return (
-    <>
-      <div className="tambA">
-        <div className="callA">
-          <b key={n}>{n || '?'}</b>
-          <div>
-            <strong>{r.called.length} / 90 called</strong>
-            <div>
-              {r.called.slice(-7, -1).join(' · ') ||
-                (n ? 'First call' : 'Get your ticket ready')}
-            </div>
-          </div>
-        </div>
-        <div className="ticketA">
-          {r.cards.map((v, j) => (
-            <button
-              key={j}
-              disabled={!v}
-              className={
-                v && r.called.includes(v) && (auto || marks.includes(v))
-                  ? 'inkA'
-                  : ''
-              }
-              onClick={() => {
-                if (!auto && r.called.includes(v)) mark([...marks, v])
-              }}
-            >
-              {v || ''}
-            </button>
-          ))}
-        </div>
-        <label>
-          <input
-            type="checkbox"
-            checked={auto}
-            onChange={() => toggle(!auto)}
-          />{' '}
-          Auto mark
-        </label>
-        <div className="numbersA">
-          {array(90).map((i) => (
-            <span className={r.called.includes(i + 1) ? 'lit' : ''} key={i}>
-              {i + 1}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="aPanel awardsA">
-        {[
-          'Early five',
-          'Top line',
-          'Middle line',
-          'Bottom line',
-          'Full house',
-        ].map((l) => (
-          <div key={l}>
-            {l}
-            <strong>
-              {r.prizes[l]?.map((j) => r.names[j]).join(', ') || 'Open'}
-            </strong>
-          </div>
-        ))}
-      </div>
-    </>
-  )
-}
 const components = {
   snakes: Snake,
   chess: Royal,
   racing: Drive,
-  tambola: Ticket,
+  tambola: Tambola,
   bowling: Bowl,
 }
 export default function Arcade(props) {
@@ -350,7 +281,14 @@ export default function Arcade(props) {
         {r && !r.done && host && (
           <button
             onClick={() => {
-              if (confirm('End this game for everyone?')) act('abort')
+              if (
+                confirm(
+                  g.mode === 'tambola'
+                    ? 'End this round? Awarded prizes stay paid; the unawarded pot is refunded in proportion to ticket costs.'
+                    : 'End this game for everyone?',
+                )
+              )
+                act('abort')
             }}
           >
             End game
@@ -371,12 +309,15 @@ export default function Arcade(props) {
               </i>
               {n}
               {p === g.ps[g.me] ? ' · You' : ''}{' '}
-              {r?.spots?.[j] ?? r?.scores?.[j]}
+              {g.mode === 'tambola'
+                ? (p?.stack || 0).toLocaleString() + ' chips'
+                : (r?.spots?.[j] ?? r?.scores?.[j])}
               {p?.reaction?.emoji}
             </button>
           )
         })}
       </div>
+      {g.mode === 'tambola' && (!r || r.done) && <TambolaLobby {...props} />}
       {!r ? (
         <div className="waitA">
           <div>{help}</div>

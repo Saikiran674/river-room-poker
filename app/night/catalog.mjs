@@ -39,7 +39,7 @@ export const catalog = {
     '🎟️',
     2,
     10,
-    'Numbers from 1 to 90 are called automatically. Tap matches to stamp your ticket or turn on Auto mark. The caller checks all tickets for Early five, each line and Full house. Ties share the prize. Full house wins.',
+    'Numbers from 1 to 90 are called automatically. Tap matches to stamp your ticket or turn on Auto mark. Choose 1–3 tickets before the host starts; their price is deducted from your play chips. Early five, Four corners and each line pay 10% of the pot; Full house pays 50% plus rounding. Four corners means the first and last numbers of the top and bottom rows. Same-call winners share each prize; extra chips go in seat order. Prizes are checked automatically. Full house ends the round.',
   ],
   snakes: [
     'Snakes & Ladders',

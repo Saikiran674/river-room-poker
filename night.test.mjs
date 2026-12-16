@@ -438,7 +438,7 @@ console.log(
     tambola.round.deadline = 1
     assert(advanceClock(tambola))
   }
-  assert.equal(Object.keys(tambola.round.prizes).length, 5)
+  assert.equal(Object.keys(tambola.round.prizes).length, 6)
   assert.equal(new Set(tambola.round.called).size, tambola.round.called.length)
   for (const i of tambola.round.winners)
     assert(

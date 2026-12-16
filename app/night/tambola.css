@@ -1,0 +1,355 @@
+.tambStudio {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 18px;
+  text-align: left;
+}
+.tambPlay,
+.tambPot,
+.tambLobby,
+.tambResults {
+  border: 1px solid #d4bc7455;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #174b49, #092b31);
+  padding: 20px;
+  min-width: 0;
+}
+.tambEyebrow {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #f0cd86;
+}
+.tambCall {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.tambCall > b {
+  display: grid;
+  place-items: center;
+  width: 83px;
+  height: 83px;
+  border-radius: 50%;
+  font: bold 48px Georgia;
+  color: #3a271a;
+  background: radial-gradient(circle at 30% 20%, #fff9d7, #edb44d 70%, #9b5c28);
+  box-shadow: 0 6px 18px #0005;
+}
+.tambCall > div {
+  display: grid;
+  gap: 7px;
+}
+.tambCall strong {
+  font-size: 22px;
+}
+.tambCall small {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.tambCall span {
+  font-size: 14px;
+  color: #ccdcd7;
+}
+.tambTabs {
+  display: flex;
+  gap: 7px;
+  margin-top: 14px;
+}
+.tambTabs [aria-pressed='true'] {
+  border-color: #ffd88b;
+  background: #ddba5333;
+}
+.tambPlay .ticketA {
+  margin: 16px 0;
+}
+.tambAuto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.tambAuto input {
+  width: 17px;
+  min-height: 17px;
+  margin: 0;
+  padding: 0;
+}
+.tambAuto small {
+  color: #b6d3c8;
+  font-size: 10px;
+}
+.tambWallet {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #cddacc30;
+  padding-top: 15px;
+  font-size: 12px;
+}
+.tambWallet b {
+  display: block;
+  color: #ffdc93;
+  font-size: 22px;
+  margin-top: 6px;
+}
+.tambPot {
+  text-align: center;
+  background: linear-gradient(145deg, #47372d, #1d272f);
+}
+.tambCoins {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tambCoins i {
+  font-style: normal;
+  color: #f9d082;
+  text-shadow:
+    0 3px #815223,
+    0 6px #aa7934;
+  font-size: 25px;
+  margin-right: -10px;
+}
+.tambCoins b {
+  font: 700 38px Georgia;
+  color: #ffe1a3;
+  margin-left: 17px;
+}
+.tambCoins small {
+  font-size: 11px;
+  color: #dbc9ae;
+}
+.tambPot > p:not(.tambEyebrow) {
+  font-size: 12px;
+  color: #d9cfb9;
+}
+.tambPrizes {
+  display: grid;
+  gap: 7px;
+  margin: 18px 0;
+}
+.tambPrizes > div {
+  border: 1px solid #dbc98b2a;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: left;
+  background: #0002;
+}
+.tambPrizes > div > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.tambPrizes span {
+  color: #ffe1a3;
+}
+.tambPrizes small {
+  font-size: 10px;
+  color: #bcbcb1;
+}
+.tambPrizes .claimed {
+  border-color: #9de3a470;
+  background: #185c3e55;
+}
+.tambPaid {
+  display: grid;
+  gap: 4px;
+  margin: 7px 0 0;
+  font-size: 12px;
+  animation: tambTransfer 0.65s ease-out;
+}
+.tambLobby {
+  width: 100%;
+  margin: 14px auto;
+  max-width: 860px;
+}
+.tambLobby h3 {
+  font: bold 26px Georgia;
+  margin: 10px;
+}
+.tambLobby > small {
+  display: block;
+  margin: 10px;
+  font-size: 11px;
+  color: #c4d4cb;
+}
+.tambLobby form,
+.tambBuy {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.tambLobby label {
+  font-size: 13px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.tambLobby input {
+  width: 100px;
+  padding: 8px;
+  min-height: 34px;
+}
+.tambLobby select {
+  max-width: 100%;
+  padding: 8px;
+  background: #0a3034;
+  color: #fff3d1;
+  border: 1px solid #e8d19266;
+  border-radius: 8px;
+}
+.tambSplit {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.tambSplit > span {
+  display: grid;
+  gap: 6px;
+  border: 1px solid #e9d39b33;
+  padding: 10px 4px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.tambSplit b {
+  font-size: 20px;
+  color: #ffdb8c;
+}
+.tambSplit small {
+  font-size: 10px;
+}
+.tambLobby p {
+  font-size: 12px;
+}
+.tambResults {
+  grid-column: 1/-1;
+}
+.tambResults h3 {
+  text-align: center;
+  color: #ffda8b;
+}
+.tambResults > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px;
+  border-top: 1px solid #e8ddad22;
+  font-size: 13px;
+}
+.tambReveal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #03191ac4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  backdrop-filter: blur(5px);
+}
+.tambReveal > div {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  color: #ffe7a1;
+  animation: tambReveal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  text-align: center;
+}
+.tambReveal small {
+  letter-spacing: 5px;
+  font-size: 11px;
+}
+.tambReveal b {
+  display: grid;
+  place-items: center;
+  width: min(57vw, 300px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 6px double #ffeab0;
+  background: radial-gradient(circle at 30% 20%, #fff9cf, #edbc60 60%, #995626);
+  font: 900 clamp(90px, 24vw, 170px)/1 Georgia;
+  color: #51311c;
+  box-shadow:
+    0 0 0 14px #e4b85a22,
+    0 0 100px #ffd45b44;
+  text-shadow: 0 3px #fff7d7;
+  animation: tambRoll 0.55s ease-out;
+}
+.tambReveal span {
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+@keyframes tambRoll {
+  from {
+    transform: translateY(-65px) rotateX(180deg);
+    filter: blur(12px);
+  }
+  to {
+    transform: none;
+    filter: blur(0);
+  }
+}
+@keyframes tambReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes tambTransfer {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 720px) {
+  .tambStudio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tambPlay,
+  .tambPot,
+  .tambLobby {
+    padding: 13px;
+  }
+  .tambPrizes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tambPrizes > div > div {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tambSplit {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tambLobby label {
+    flex-wrap: wrap;
+  }
+  .tambCall > b {
+    width: 65px;
+    height: 65px;
+    font-size: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tambReveal > div,
+  .tambReveal b,
+  .tambPaid {
+    animation: none;
+  }
+}
+.tambPlay .ticketA button { font-size: clamp(16px, 4.9vw, 30px); }
