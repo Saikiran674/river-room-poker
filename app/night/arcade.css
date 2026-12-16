@@ -9,7 +9,7 @@ body:has(.racingA) {
 }
 .arcA {
   margin: auto;
-  width: min(1050px, 96vw);
+  width: min(1050px, 100%);
   text-align: center;
   --side: min(64dvh, 94vw, 650px);
   padding-bottom: 12px;
@@ -508,7 +508,7 @@ body:has(.racingA) {
   background: radial-gradient(ellipse at top, #1e2f3b, #080e17 75%) fixed;
 }
 .arcA:is(.bowlingA, .racingA) {
-  width: min(1440px, 97vw);
+  width: 100%;
 }
 .racingA .stageA,
 .bowlingA .stageA {
@@ -818,4 +818,16 @@ body:has(.racingA) {
   .raceViewport {
     height: 270px;
   }
+}
+
+.game.socialGame:has(.racingA, .bowlingA) {
+  max-width: 1440px;
+  width: 100%;
+}
+.arcA, .stageA, .driveA, .bowlingStudio, .bowlingConsole { min-width: 0; max-width: 100%; }
+.bowlScore .scoreA { min-width: 0; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.bowlAdjust { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bowlRelease { flex-wrap: wrap; }
+@media (max-width: 650px) {
+  .bowlAdjust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

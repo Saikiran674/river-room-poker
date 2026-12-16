@@ -148,7 +148,7 @@ body.focusChai header {
   body:has(.game) header nav {
     gap: 1px;
   }
-  body:has(.game) header nav button:not(.presenceChai) {
+  body:has(.game) header nav button:not(.presenceChai):not(.acctBtn) {
     width: 29px;
   }
   body:has(.game) header .acctBtn strong {
@@ -171,4 +171,35 @@ nav button.presenceChai i {
 .lookChai button[aria-pressed='true'] {
   color: #ffd68a;
   border-color: #ffcf77;
+}
+
+/* Account labels need their own width, unlike icon-only navigation buttons. */
+body:has(.game) header {
+  min-height: 54px;
+  height: auto;
+  padding-block: 5px;
+  flex-wrap: wrap;
+}
+body:has(.game) header nav {
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+body:has(.game) header nav .acctBtn {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  min-height: 34px;
+}
+body:has(.game) header nav button svg { flex-shrink: 0; }
+body:has(.game) header .brand { flex-shrink: 0; }
+.game { width: 100%; min-width: 0; }
+.game .tableTools { max-width: 100%; flex-wrap: wrap; }
+.game .tableTools .tools { min-width: 0; flex-wrap: wrap; }
+@media (max-width: 740px) {
+  body:has(.game) header { min-height: 46px; padding-inline: max(8px, env(safe-area-inset-left)); }
+  body:has(.game) header nav .acctBtn { font-size: 12px; }
 }
