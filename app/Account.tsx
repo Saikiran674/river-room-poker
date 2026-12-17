@@ -34,23 +34,27 @@ export function useAccount() {
           show('')
           return
         }
-        const profile = await member({ op: 'load' })
+        let profile
+        try { profile = await member({ op: 'load' }) }
+        catch(e) { if(current===s.user.id)current=undefined;throw e }
         if (current !== s.user.id || closed) return
         set(profile)
+        fail('')
         if (!profile.me) show('Profile')
+        else show(p=>['Sign in','Sign up','Profile','Reconnect'].includes(p)?'':p)
       }
       const result = await client.auth.getSession()
       if (result.error) throw result.error
       await changed(result.data.session).catch((e) => {
         fail(e.message)
-        show('Profile')
+        show('Reconnect')
       })
       sub = client.auth.onAuthStateChange((event, s) => {
         if (event === 'SIGNED_OUT' || (current && s && current !== s.user.id)) {
           location.replace('/')
           return
         }
-        changed(s).catch((e) => fail(e.message))
+        changed(s).catch((e) => {fail(e.message);show('Reconnect')})
       }).data.subscription
     })()
       .catch((e) => fail(e.message))
@@ -83,7 +87,19 @@ export function useAccount() {
       clearInterval(timer)
     }
   }, [!!data?.me, panel])
-  return { auth, data, set, panel, show, error, fail, ready }
+  async function retry() {
+    fail('')
+    try {
+      const result=await auth.client.auth.getSession()
+      if(result.error)throw result.error
+      const session=result.data.session
+      if(!session){setToken('');set(null);show('Sign in');return}
+      setToken(session.access_token)
+      const profile=await member({op:'load'})
+      set(profile);show(profile.me?'':'Profile')
+    } catch(e) {fail(e.message);show('Reconnect')}
+  }
+  return { auth, data, set, panel, show, error, fail, ready, retry }
 }
 
 function Login({ auth, close, initial }) {
@@ -508,7 +524,7 @@ export function Account({ account, room, join }) {
                 <X />
               </button>
             )}
-            {!d ? (
+            {!d && panel==='Reconnect' ? <><h2>Could not load your account</h2><p>Your saved session is still on this device. Retry loading your profile.</p>{error&&<p role="alert">{error}</p>}<button className="gold" onClick={()=>account.retry()}>Retry account</button><button onClick={logout}>Sign out</button></> : !d ? (
               <Login
                 auth={auth}
                 close={close}

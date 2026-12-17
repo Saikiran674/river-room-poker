@@ -116,6 +116,10 @@ console.log(
   'Verified accounts, private seats, profiles, friends, groups, invites, admin and persisted results',
 )
 
+// A room with no remaining seats must not break sign-in or friends loading.
+await pg.query('INSERT INTO rooms(code,data,updated) VALUES($1,$2,$3)', ['EMPTY01',JSON.stringify({ps:[],mode:'poker'}),Date.now()])
+assert.equal((await act(0,'load')).me.handle,'sai')
+assert((await act(0,'ping')).friends.length>0)
 const cosmetics = await act(0, 'cosmetics', {
   value: { theme: 'plum', flair: 'crown', celebration: 'sparkle' },
 })

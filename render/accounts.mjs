@@ -255,7 +255,7 @@ export function accounts(
     }
     const parsed = roomCache.items
     const ownRooms = parsed
-      .filter((x) => x.g.ps.some((p) => !p.left && p.id === 'member:' + uid))
+      .filter((x) => (x.g.ps || []).some((p) => !p.left && p.id === 'member:' + uid))
       .slice(0, 4)
       .map((x) => ({ code: x.code, mode: x.g.mode, title: x.g.title }))
     for (const f of friends)
@@ -264,7 +264,7 @@ export function accounts(
           (x) =>
             !x.g.solo &&
             !x.g.locked &&
-            x.g.ps.some(
+            (x.g.ps || []).some(
               (p) =>
                 !p.left &&
                 p.id?.startsWith('member:') &&
