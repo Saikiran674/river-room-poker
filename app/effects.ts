@@ -1,3 +1,4 @@
+import {output} from './audio-mix'
 import {useEffect,useRef} from 'react'
 export function useEffects(g:any,audio:any,sound:boolean){
  const last=useRef<any>(null),handled=useRef(new Set<string>())
@@ -39,7 +40,7 @@ export function useEffects(g:any,audio:any,sound:boolean){
      const notes=tune==='Arcade'?[440,880,660,1320]:tune==='Chimes'?[659,988,1318]:[392,523,659,784,1046]
      notes.forEach((hz,i)=>{
       const o=ctx.createOscillator(),v=ctx.createGain(),at=ctx.currentTime+i*.115
-      o.connect(v);v.connect(ctx.destination);o.type=tune==='Arcade'?'triangle':'sine';o.frequency.value=hz
+      o.connect(v);v.connect(output(ctx));o.type=tune==='Arcade'?'triangle':'sine';o.frequency.value=hz
       v.gain.setValueAtTime(.06,at);v.gain.exponentialRampToValueAtTime(.0001,at+.38);o.start(at);o.stop(at+.4)
      })
     }

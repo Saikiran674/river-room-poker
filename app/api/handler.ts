@@ -20,7 +20,8 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  const start=a.start??1000,seconds=a.seconds??60
  if(!Number.isInteger(start)||start<100||start>10000||start<2*(a.blind??5)||![15,30,45,60,90,120].includes(seconds))return reply({error:'Choose 100 to 10,000 chips, at least the big blind, and a valid timer.'})
  const banter=comment&&["Friendly","Savage","No Mercy"].includes(a.banter)?a.banter:null
- const g={...room(a),solo:a.solo===true,pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
+ const g={...room(a),solo:a.solo===true,difficulty:['Easy','Medium','Hard'].includes(a.difficulty)?a.difficulty:'Medium',pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
+ if(member)g.ps[0].flair=member.cosmetics?.flair||'none'
  if(g.solo)seatBots(g)
  await db.prepare("INSERT INTO rooms(code,data,updated) VALUES(?,?,?)").bind(code,JSON.stringify(g),Date.now()).run()
  if(comment?.content)void comment.content(db,code,g)
@@ -32,7 +33,7 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  if(!row)return reply({error:'Table not found. Check the code.'})
  const g=JSON.parse(row.data)
  if(g.solo&&g.ps[0]?.id!==id)return reply({error:'This is a solo practice room.'})
- if(g.solo&&a.type==='night'&&a.op==='propose')return reply({error:'Start a new practice room to change games.'})
+
  if(g.language && g.language!=='English')delete g.previousLines
  delete g.language;delete g.liveBanter;delete g.quip;delete g.quipMemory
  if(a.type==='join'&&g.pinHash&&!g.ps.some((q:any)=>q.id===id&&!q.left)&&(!a.pin||await hash(code,a.pin)!==g.pinHash))return reply({error:'Enter the room password.'})
@@ -63,7 +64,10 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  let expired=!g.paused&&g.turn>=0&&Date.now()>g.until
  if(expired){const p=g.ps[g.turn];move(g,p.id,{type:p.bet===g.price?'call':'fold',seq:g.seq})}
  if(!expired&&g.ps.some((q:any)=>q.id===id&&!q.left))expired=advanceClock(g)
+ const previousMode=g.mode
  if(!expired&&a.type!=='poll')move(g,id,a)
+ if(member){const player=g.ps.find(p=>p.id===id);if(player)player.flair=member.cosmetics?.flair||'none'}
+ if(g.solo&&previousMode!==g.mode)seatBots(g)
  if(g.solo){
    if(!expired&&a.type==='poll')expired=playBot(g)
    if(expired||a.type!=='poll')prepareSolo(g,a)

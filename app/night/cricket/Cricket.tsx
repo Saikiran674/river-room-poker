@@ -1,3 +1,4 @@
+import {output} from '../../audio-mix'
 import { useRef, useEffect, useState } from 'react'
 import { stadium } from './stadium.mjs'
 import { clamp, runup } from './match.mjs'
@@ -8,7 +9,7 @@ function sound(ctx, freq, duration) {
   const osc = ctx.createOscillator(),
     gain = ctx.createGain()
   osc.connect(gain)
-  gain.connect(ctx.destination)
+  gain.connect(output(ctx))
   osc.frequency.value = freq
   osc.frequency.exponentialRampToValueAtTime(
     freq * 0.4,

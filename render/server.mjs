@@ -1,3 +1,4 @@
+import {feedback} from './feedback.mjs'
 import { gzipSync } from 'node:zlib'
 import { accounts, accountConfig, AccountError } from './accounts.mjs'
 import { Server } from 'socket.io'
@@ -56,7 +57,7 @@ const server = createServer(async (req, res) => {
       .end(JSON.stringify({ available: !!comment }))
   }
   if (path === '/healthz') return res.end('ok')
-  if (req.method === 'POST' && ['/api', '/api/account'].includes(path)) {
+  if (req.method === 'POST' && ['/api', '/api/account', '/api/feedback'].includes(path)) {
     res.setHeader('Cache-Control', 'private, no-store')
     res.setHeader('Content-Type', 'application/json')
     if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
@@ -72,6 +73,10 @@ const server = createServer(async (req, res) => {
         chunks.push(chunk)
       }
       const who = await club?.identify(req.headers.authorization)
+      if (path === '/api/feedback') {
+        try { return res.end(JSON.stringify(await feedback(db, who, JSON.parse(Buffer.concat(chunks).toString()), req.socket.remoteAddress))) }
+        catch(e) { return res.writeHead(400).end(JSON.stringify({error:e.message})) }
+      }
       if (path === '/api/account') {
         if (!club) throw new AccountError('Accounts unavailable')
         const response = await club.action(

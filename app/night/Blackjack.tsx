@@ -1,3 +1,4 @@
+import {output} from '../audio-mix'
 import { useState, useEffect, useRef } from 'react'
 import {
   CircleHelp,
@@ -93,7 +94,7 @@ function chime(win = false) {
       v.gain.setValueAtTime(0.06, at)
       v.gain.exponentialRampToValueAtTime(0.0001, at + (win ? 0.34 : 0.08))
       o.connect(v)
-      v.connect(sound.destination)
+      v.connect(output(sound))
       o.start(at)
       o.stop(at + 0.4)
     }

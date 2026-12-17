@@ -18,7 +18,7 @@ export function Identity({prefs,update,entering=false,creating=false,registered=
  </div>
 }
 export function Avatar({p,active,left,seconds,click}:any){
- return <button type="button" className="portrait" aria-label={'React to '+p.name} onClick={click} style={{background:active?'conic-gradient('+(left<=10?'#ff876d':'#ffcf68')+' '+Math.min(100,100*left/seconds)+'%,#062e27 0)':p.color||palette[0]}}>
+ return <button type="button" className="portrait" data-flair={p.flair} aria-label={'React to '+p.name} onClick={click} style={{background:active?'conic-gradient('+(left<=10?'#ff876d':'#ffcf68')+' '+Math.min(100,100*left/seconds)+'%,#062e27 0)':p.color||palette[0]}}>
  <span style={{background:p.color||palette[0]}}>{p.face||faces[2]}</span>{p.voice&&<em>{p.voice.muted?<MicOff/>:<Mic/>}</em>}</button>
 }
 const positions=[
@@ -73,7 +73,7 @@ export function Lounge({g,send,target,aim,prefs,update}:any){
  <small>Everyone at the table can see the last 60 messages.</small></>:active==='Standings'?<>
  <Scores g={g}/><table><thead><tr><th>Player</th><th>Chips</th><th>Net</th><th>Wins</th><th>Owes</th></tr></thead><tbody>{g.ps.filter((p:any)=>!p.left).map((p:any)=>({...p,net:p.stack+p.total+(p.lent||0)-(p.borrowed||0)-(g.start||1000)})).sort((a:any,b:any)=>b.net-a.net).map((p:any)=><tr key={p.name}><td>{p.face} {p.name}</td><td>{p.stack}</td><td>{p.net>0?'+':''}{p.net}</td><td>{p.wins||0}</td><td>{p.borrowed||0}</td></tr>)}</tbody></table>
  <small>Net includes chips in play and adjusts for loans. Split pots count as wins.</small></>:<>
- <p>Host · {g.ps[g.hostSeat]?.name} · {g.seconds||60}s per turn</p>
+ <p>Host · {g.ps[g.hostSeat]?.name} · {g.seconds||60}s per turn</p>{g.solo&&g.hostSeat===g.me&&<label className="botDifficulty">Chintu difficulty<select value={g.difficulty||'Medium'} disabled={g.turn>=0||g.round&&!g.round.done} onChange={e=>send('difficulty',{value:e.target.value})}>{['Easy','Medium','Hard'].map(x=><option key={x}>{x}</option>)}</select><small>Change between rounds. Chance games use the same fair dice and cards.</small></label>}
  {g.hostSeat===g.me&&g.ps.filter((p:any)=>p.offline&&!p.left&&p!==me).map((p:any)=><button key={p.name} onClick={()=>{if(confirm('Remove '+p.name+' from the table?'))send('remove',{target:p.name})}}>Remove {p.name} · offline</button>)}
  <Identity prefs={prefs} update={update}/><button className="gold" onClick={()=>{send('profile',{face:prefs.face,color:prefs.color});panel('')}}>Save preferences</button></>}
  {error&&<p role="alert">{error}</p>}</aside>}

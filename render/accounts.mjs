@@ -1,3 +1,4 @@
+import { unlocks } from '../app/achievements.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import { profile } from '../app/social.mjs'
@@ -44,6 +45,7 @@ export function accounts(
   const rows = async (s, ...p) => (await pool.query(s, p)).rows
   const first = async (...args) => (await rows(...args))[0]
   const cache = new Map()
+  let roomCache = { until: 0, items: [] }
   async function identify(header) {
     if (!header) return null
     requireThat(/^Bearer [^ ]+$/.test(header), 'Sign in again.')
@@ -225,6 +227,15 @@ export function accounts(
         uid,
       )
     if (op === 'progress') return { games: await gameTotals() }
+    if (op === 'cosmetics') {
+      const choices = unlocks(await gameTotals(), a.value || {})
+      me = await first(
+        'UPDATE chai.members SET cosmetics=$2::jsonb WHERE uid=$1 RETURNING *',
+        uid,
+        JSON.stringify(choices),
+      )
+      cache.clear()
+    }
     const { invites, friends, news } = await first(
       `SELECT
       COALESCE((SELECT json_agg(inv) FROM (SELECT m.handle,i.room,i.created,r.data::json->>'mode' AS mode FROM chai.invites i JOIN chai.members m ON m.uid=i.sender JOIN rooms r ON r.code=i.room WHERE recipient=$1 AND created>$2 AND NOT m.suspended ORDER BY created DESC LIMIT 20) inv),'[]') AS invites,
@@ -234,7 +245,39 @@ export function accounts(
       now - 3600000,
       now - 70000,
     )
-    if (op === 'ping') return { friends, invites, news }
+    // Only advertise open friends' rooms; password-protected and solo rooms stay private.
+    if (roomCache.until < now || op !== 'ping') {
+      const recentRooms = await rows(
+        `SELECT code,jsonb_build_object('mode',data::jsonb->'mode','title',data::jsonb->'title','solo',data::jsonb->'solo','locked',COALESCE(data::jsonb->>'pinHash','')<>'','ps',(SELECT jsonb_agg(jsonb_build_object('id',p->'id','name',p->'name','left',p->'left','ping',p->'ping')) FROM jsonb_array_elements(data::jsonb->'ps') p)) AS g FROM rooms WHERE updated>$1 ORDER BY updated DESC LIMIT 100`,
+        now - 86400000,
+      )
+      roomCache = { until: now + 10000, items: recentRooms }
+    }
+    const parsed = roomCache.items
+    const ownRooms = parsed
+      .filter((x) => x.g.ps.some((p) => !p.left && p.id === 'member:' + uid))
+      .slice(0, 4)
+      .map((x) => ({ code: x.code, mode: x.g.mode, title: x.g.title }))
+    for (const f of friends)
+      if (f.accepted && f.online) {
+        const active = parsed.find(
+          (x) =>
+            !x.g.solo &&
+            !x.g.locked &&
+            x.g.ps.some(
+              (p) =>
+                !p.left &&
+                p.id?.startsWith('member:') &&
+                p.name === f.handle &&
+                p.ping > now - 70000,
+            ),
+        )
+        if (active) {
+          f.room = active.code
+          f.mode = active.g.mode
+        }
+      }
+    if (op === 'ping') return { friends, invites, news, rooms: ownRooms }
     const clubs = await rows(
       `SELECT c.id,c.title,c.owner=$1 AS owner, array_agg(m.handle ORDER BY m.handle) AS roster FROM chai.clubs c JOIN chai.roster r ON r.club=c.id JOIN chai.members m ON r.uid=m.uid WHERE EXISTS(SELECT 1 FROM chai.roster WHERE uid=$1 AND club=c.id) GROUP BY c.id ORDER BY c.title`,
       uid,
@@ -264,6 +307,13 @@ export function accounts(
     const { handle: name, gender, avatar, color, bio, favorite } = me
     return {
       me: { handle: name, gender, face: avatar, color, bio, favorite },
+      cosmetics: unlocks(games, me.cosmetics),
+      rooms: ownRooms,
+      reports: admin
+        ? await rows(
+            'SELECT id,created,room,mode,body,details FROM feedback_reports ORDER BY created DESC LIMIT 40',
+          )
+        : undefined,
       friends,
       invites,
       games,

@@ -6,7 +6,12 @@ import { accounts } from './accounts.mjs'
 import { postgres } from './postgres.mjs'
 const pg = new PGlite()
 await pg.exec('CREATE ROLE anon; CREATE ROLE authenticated;')
-for (const file of ['supabase-base', 'accounts', 'supabase-access'])
+for (const file of [
+  'supabase-base',
+  'accounts',
+  'supabase-access',
+  'experience',
+])
   await pg.exec(readFileSync(new URL(file + '.sql', import.meta.url), 'utf8'))
 await pg.exec('SET ROLE chai_app')
 process.env.CHAI_MIGRATED = 'true'
@@ -106,7 +111,32 @@ assert.deepEqual(progress([{ played: 4, wins: 4 }]), {
   earned: 0,
   title: 'Rookie',
 })
-await pg.close()
+
 console.log(
   'Verified accounts, private seats, profiles, friends, groups, invites, admin and persisted results',
 )
+
+const cosmetics = await act(0, 'cosmetics', {
+  value: { theme: 'plum', flair: 'crown', celebration: 'sparkle' },
+})
+assert.equal(cosmetics.cosmetics.theme, 'classic')
+assert.equal(cosmetics.cosmetics.flair, 'none')
+assert(cosmetics.rooms.some((r) => r.code === code))
+const friendsRoom = await act(1, 'load')
+assert.equal(friendsRoom.friends.find((f) => f.handle === 'sai').room, code)
+await pg.query(
+  "UPDATE rooms SET data=jsonb_set(data::jsonb,'{pinHash}','\"test\"'::jsonb)::text WHERE code=$1",
+  [code],
+)
+assert.equal(
+  (await act(1, 'load')).friends.find((f) => f.handle === 'sai').room,
+  undefined,
+)
+assert.equal((await act(1, 'load')).reports, undefined)
+await pg.exec('RESET ROLE')
+await pg.exec('SET ROLE anon')
+await assert.rejects(pg.query('SELECT * FROM public.feedback_reports'))
+await pg.exec('RESET ROLE; SET ROLE chai_app')
+console.log('Account room discovery, locked cosmetics and report access passed')
+
+await pg.close()

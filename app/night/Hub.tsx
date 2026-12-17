@@ -4,22 +4,28 @@ import { useState, useEffect } from 'react'
 import { ArrowUpRight, Users, Plus } from 'lucide-react'
 import { catalog } from './catalog.mjs'
 import './night.css'
-export function saved() {
+export function saved(user = 'guest') {
   try {
-    return JSON.parse(localStorage.chaiClub || '{}')
+    return JSON.parse(
+      localStorage['chaiClub:' + user] ||
+        (user === 'guest' ? localStorage.chaiClub : null) ||
+        '{}',
+    )
   } catch {
     return {}
   }
 }
-export function useClub(g) {
+export function useClub(g, user = 'guest') {
   useEffect(() => {
     if (!g) return
-    const store = saved(),
+    const store = saved(user),
       me = g.ps[g.me].name
     const group = {
       code: g.code,
       title: g.title || g.code,
       mode: g.mode || 'poker',
+      solo: !!g.solo,
+      at: Date.now(),
       members: g.ps.filter((p) => !p.left).map((p) => p.name),
     }
     const prior = store.rooms?.find((x) => x.code === g.code)
@@ -36,9 +42,10 @@ export function useClub(g) {
         history.unshift({ ...m, me, code: g.code, group: g.title || g.code })
     store.history = history.slice(0, 300)
     try {
-      localStorage.chaiClub = JSON.stringify(store)
+      localStorage['chaiClub:' + user] = JSON.stringify(store)
     } catch {}
   }, [
+    user,
     g?.code,
     g?.mode,
     g?.matches?.[0]?.key,
@@ -48,7 +55,7 @@ export function useClub(g) {
 export function Hub({ children, create, join, name, account }) {
   const [filter, set] = useState('All games'),
     [selected, select] = useState(''),
-    store = account.data?.me ? {} : saved(),
+    store = saved(account.data?.me?.handle || 'guest'),
     history = store.history || []
   const records = history.filter((m) => !selected || m.group === selected)
   const people = [...new Set(records.flatMap((m) => m.names))]
@@ -109,6 +116,91 @@ export function Hub({ children, create, join, name, account }) {
           </button>
         </div>
       )}
+      <div className="quickChai">
+        <section className="quickCard">
+          <small>Pick up where you left off</small>
+          <h3>Back to your table</h3>
+          {(account.data?.rooms?.length
+            ? account.data.rooms
+            : store.rooms || []
+          )
+            .slice(0, 2)
+            .map((x) => (
+              <div key={x.code}>
+                <p>
+                  {catalog[x.mode]?.[0] || 'Game room'} · {x.title || x.code}
+                </p>
+                <button onClick={() => join(x.code)}>Continue room ↗</button>
+              </div>
+            ))}
+          {!account.data?.rooms?.length && !store.rooms?.length && (
+            <p>Your recent rooms will appear here.</p>
+          )}
+        </section>
+        <section className="quickCard">
+          <small>The gang is here</small>
+          <h3>Friends online</h3>
+          {account.data?.friends
+            ?.filter((f) => f.accepted && f.online)
+            .slice(0, 4)
+            .map((f) => (
+              <div className="friendQuick" key={f.handle}>
+                <span>{f.avatar}</span>
+                <b>{f.handle}</b>
+                {f.room ? (
+                  <button onClick={() => join(f.room)}>
+                    Join {catalog[f.mode]?.[0] || 'game'}
+                  </button>
+                ) : (
+                  <small>In the lounge</small>
+                )}
+              </div>
+            ))}
+          {!account.data?.friends?.some((f) => f.accepted && f.online) && (
+            <p>No friends online yet. Chintu is always ready.</p>
+          )}
+          <button
+            onClick={() =>
+              account.data?.me
+                ? document.querySelector('.presenceChai')?.click()
+                : account.show('Sign in')
+            }
+          >
+            Find your friends
+          </button>
+        </section>
+        <section className="quickCard">
+          <small>Your next favourite</small>
+          <h3>Make a night of it</h3>
+          <p>
+            Start a room, invite the group, then vote on the next game without
+            leaving voice.
+          </p>
+          <button
+            className="gold"
+            onClick={() => create(account.data?.me?.favorite || 'poker')}
+          >
+            Start game night
+          </button>
+        </section>
+      </div>
+      <div className="recentChai" aria-label="Recently played">
+        {[
+          ...new Set([
+            ...(account.data?.history || []).map((x) => x.game),
+            ...(store.rooms || []).map((x) => x.mode),
+          ]),
+        ]
+          .slice(0, 6)
+          .map(
+            (k) =>
+              catalog[k] && (
+                <button key={k} onClick={() => create(k)}>
+                  {catalog[k][1]} Play {catalog[k][0]} again
+                </button>
+              ),
+          )}
+      </div>
       <div className="tabsN">
         {categories.map((x) => (
           <button

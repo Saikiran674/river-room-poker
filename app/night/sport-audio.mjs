@@ -1,3 +1,4 @@
+import {output} from '../audio-mix.ts'
 // Procedural effects only. No downloads, and no audio before a user gesture.
 export function sportAudio() {
   let ctx, engine, volume
@@ -18,7 +19,7 @@ export function sportAudio() {
     g.gain.setValueAtTime(level, t)
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
     o.connect(g)
-    g.connect(ctx.destination)
+    g.connect(output(ctx))
     o.start()
     o.stop(t + duration)
   }
@@ -38,7 +39,7 @@ export function sportAudio() {
         volume = ctx.createGain()
         engine.type = 'sawtooth'
         engine.connect(volume)
-        volume.connect(ctx.destination)
+        volume.connect(output(ctx))
         volume.gain.value = 0
         engine.start()
       }

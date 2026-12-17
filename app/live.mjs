@@ -2,7 +2,8 @@
 import { move, limits, score, ranks } from './game.mjs'
 import { catalog } from './night/catalog.mjs'
 import { random } from './night/core.mjs'
-import { total } from './night/blackjack.mjs'
+import { safe, square } from './night/board.mjs'
+import { total, choices, value } from './night/blackjack.mjs'
 import { declare } from './night/cards.mjs'
 import { gate, step, lengthM } from './night/drive.mjs'
 import { group, cleared, pockets, free, R } from './night/pool.mjs'
@@ -11,7 +12,11 @@ import { clues, partyMove } from './practice-party.mjs'
 
 export function seatBots(g) {
   const names = ['Chintu', 'Bunty', 'Chutki', 'Golu']
+  const wanted = Math.max(1, catalog[g.mode][2] - 1)
+  for (const p of g.ps)
+    if (p.bot && Number(p.id.split(':')[1]) >= wanted) p.left = true
   for (let j = 0; j < Math.max(1, catalog[g.mode][2] - 1); j++) {
+    if (g.ps.some((p) => p.id === 'bot:' + j && !p.left)) continue
     const name =
       names[j] +
       (g.ps[0].name.toLowerCase() === names[j].toLowerCase() ? ' ☕' : '')
@@ -21,7 +26,10 @@ export function seatBots(g) {
       gender: 'Male',
       face: ['🤖', '🐼', '🦊', '🐯'][j],
     })
-    Object.assign(g.ps.at(-1), { bot: true, ping: 0 })
+    Object.assign(
+      g.ps.find((p) => p.id === 'bot:' + j),
+      { bot: true, ping: 0 },
+    )
   }
 }
 export function prepareSolo(g, a) {
@@ -62,6 +70,9 @@ export function prepareSolo(g, a) {
     clues(g.round)
 }
 function poker(g, p) {
+  const difficulty = g.difficulty || 'Medium'
+  if (difficulty === 'Easy')
+    return { type: g.price > p.bet && Math.random() < 0.12 ? 'fold' : 'call' }
   const [a, b] = p.cards.map((c) => ranks.indexOf(c[0]))
   const strength = g.board.length
     ? Math.floor(score([...p.cards, ...g.board]) / 16 ** 5)
@@ -73,7 +84,11 @@ function poker(g, p) {
   const due = g.price - p.bet,
     { raise, min, max } = limits(g, p)
   const risk = due / (g.ps.reduce((s, q) => s + q.total, 0) + due)
-  if (due > g.blind && strength < 2 && random(100) < risk * 150 - strength * 28)
+  if (
+    due > g.blind &&
+    strength < 2 &&
+    random(100) < risk * (difficulty === 'Hard' ? 180 : 150) - strength * 28
+  )
     return { type: 'fold' }
   if (
     raise &&
@@ -83,7 +98,7 @@ function poker(g, p) {
     return { type: 'raise', n: Math.min(max, min + random(3) * g.blind) }
   return { type: 'call' }
 }
-function rummy(r, i) {
+function rummy(r, i, difficulty) {
   const hand = r.hands[i]
   function fit(c) {
     if (c === 'X' || c[0] === r.wild) return 100
@@ -116,7 +131,8 @@ function rummy(r, i) {
     .map((c, j) => ({ j, v: fit(c) + Math.random() }))
     .filter((x) => hand[x.j] !== r.pickup)
     .sort((a, b) => a.v - b.v)
-  const value = order[0].j
+  const value =
+    difficulty === 'Easy' ? order[random(order.length)].j : order[0].j
   return {
     op: declare(
       hand.filter((_, j) => j !== value),
@@ -127,12 +143,14 @@ function rummy(r, i) {
     value,
   }
 }
-function chess(r) {
+function chess(r, difficulty) {
   const board = new Chess(r.fen),
     cost = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
   const options = board
     .moves({ verbose: true })
     .filter((m) => !m.promotion || m.promotion === 'q')
+  if (difficulty === 'Easy')
+    return { op: 'move', value: options[random(options.length)] }
   const ranked = options.map((m) => {
     board.move(m)
     const danger = Math.max(
@@ -146,12 +164,12 @@ function chess(r) {
       (m.promotion ? 8 : 0) +
       (m.san.includes('#') ? 100 : m.san.includes('+') ? 0.6 : 0) +
       (/[c-f][3-6]/.test(m.to) ? 0.3 : 0) +
-      Math.random()
+      Math.random() * (difficulty === 'Hard' ? 0.12 : 1)
     return { rating, from: m.from, to: m.to, promotion: 'q' }
   })
   return { op: 'move', value: ranked.sort((a, b) => b.rating - a.rating)[0] }
 }
-function shoot(r, i) {
+function shoot(r, i, difficulty) {
   if (r.shot && Date.now() < r.shot.at + r.shot.duration + 450) return
   let cue = r.balls[0]
   if (r.hand) {
@@ -211,12 +229,19 @@ function shoot(r, i) {
       x,
       y,
       call: best.call,
-      angle: best.angle + (Math.random() - 0.5) * 0.026,
+      angle:
+        best.angle +
+        (Math.random() - 0.5) *
+          (difficulty === 'Easy'
+            ? 0.18
+            : difficulty === 'Hard'
+              ? 0.008
+              : 0.026),
       power: 54 + random(22),
     },
   }
 }
-function drive(r, i) {
+function drive(r, i, difficulty) {
   const car = { ...r.cars[i] },
     at = car.t
   if (car.d >= lengthM) return
@@ -224,14 +249,15 @@ function drive(r, i) {
   const until = Math.min(1800, Math.floor((Date.now() - r.go) / 50))
   while (car.t < until && car.d < lengthM) {
     const o = gate(Math.max(0, Math.ceil((car.d - 79.99999) / 75)), r.seed)
-    const goal = o.turbo ? o.x : o.x === 0 ? 0.55 : 0
+    const goal =
+      difficulty === 'Easy' ? 0 : o.turbo ? o.x : o.x === 0 ? 0.55 : 0
     const key = Math.abs(car.x - goal) < 0.08 ? 1 : goal > car.x ? 2 : 0
     step(car, key, r.seed)
     keys += key
   }
   if (keys) return { op: 'drive', value: { at, keys } }
 }
-function cricket(r) {
+function cricket(r, difficulty) {
   const ball = r.delivery
   if (r.phase === 'toss') return { op: random(2) ? 'bat' : 'bowl', ball }
   if (r.phase === 'bowl') {
@@ -252,14 +278,34 @@ function cricket(r) {
     op: 'swing',
     ball,
     value: {
-      time: r.flight.contact + random(205) - 102,
+      time:
+        r.flight.contact +
+        (Math.random() - 0.5) *
+          (difficulty === 'Easy' ? 360 : difficulty === 'Hard' ? 85 : 205),
       aim: random(141) - 70,
       loft: !!random(2),
     },
   }
 }
-function action(r, i) {
-  if (r.kind === 'racing') return drive(r, i)
+function ludoValue(r, i, k) {
+  const n = r.pawns[i][k] < 0 ? 0 : r.pawns[i][k] + r.die,
+    spot = square(r, i, n)
+  const capture =
+    n < 51 &&
+    !safe.includes(spot) &&
+    r.pawns.some(
+      (ps, j) =>
+        j !== i && ps.some((p) => p >= 0 && p < 51 && square(r, j, p) === spot),
+    )
+  return (
+    (n === 56 ? 100 : 0) +
+    (capture ? 60 : 0) +
+    (safe.includes(spot) ? 12 : 0) +
+    n / 5
+  )
+}
+function action(r, i, difficulty) {
+  if (r.kind === 'racing') return drive(r, i, difficulty)
   if (r.kind === 'blackjack' && r.stage === 'bets')
     return r.stake[i] === null
       ? { op: 'wager', value: Math.min(20, r.balance[i]) }
@@ -268,19 +314,21 @@ function action(r, i) {
   if (r.turn !== i || r.readyAt > Date.now()) return
   switch (r.kind) {
     case 'rummy':
-      return rummy(r, i)
+      return rummy(r, i, difficulty)
     case 'pool':
-      return shoot(r, i)
+      return shoot(r, i, difficulty)
     case 'chess':
-      return chess(r)
+      return chess(r, difficulty)
     case 'cricket':
-      return cricket(r)
+      return cricket(r, difficulty)
     case 'bowling':
       return {
         op: 'bowl',
         value: {
           x: 0,
-          aim: (random(90) - 45) / 100,
+          aim:
+            (Math.random() - 0.5) *
+            (difficulty === 'Easy' ? 1.4 : difficulty === 'Hard' ? 0.25 : 0.9),
           hook: (random(40) - 20) / 100,
           power: 70 + random(31),
         },
@@ -289,10 +337,42 @@ function action(r, i) {
       return { op: 'roll' }
     case 'ludo':
       return r.die
-        ? { op: 'move', value: r.legal[random(r.legal.length)] }
+        ? {
+            op: 'move',
+            value:
+              difficulty === 'Easy'
+                ? r.legal[random(r.legal.length)]
+                : [...r.legal].sort(
+                    (a, b) => ludoValue(r, i, b) - ludoValue(r, i, a),
+                  )[0],
+          }
         : { op: 'roll' }
-    case 'blackjack':
-      return { op: total(r.lanes[i][r.index].cards) < 17 ? 'hit' : 'stand' }
+    case 'blackjack': {
+      const cards = r.lanes[i][r.index].cards,
+        points = total(cards),
+        up = value(r.dealer[0]),
+        legal = choices(r, i)
+      if (difficulty === 'Easy') return { op: points < 15 ? 'hit' : 'stand' }
+      if (difficulty === 'Hard') {
+        if (legal.includes('split') && ['A', '8'].includes(cards[0][0]))
+          return { op: 'split' }
+        if (legal.includes('double') && points === 11 && up < 11)
+          return { op: 'double' }
+        const soft =
+          cards.some((c) => c[0] === 'A') &&
+          cards.reduce((s, c) => s + value(c), 0) === points
+        return {
+          op: soft
+            ? points < 18
+              ? 'hit'
+              : 'stand'
+            : points >= 17 || (points >= 12 && up >= 4 && up <= 6)
+              ? 'stand'
+              : 'hit',
+        }
+      }
+      return { op: points < 17 ? 'hit' : 'stand' }
+    }
     case 'teen':
       return {
         op:
@@ -340,7 +420,7 @@ export function playBot(g) {
   if (!r || r.done) return false
   for (const [i, id] of r.players.entries()) {
     if (!id.startsWith('bot:')) continue
-    const a = action(r, i)
+    const a = action(r, i, g.difficulty || 'Medium')
     if (!a) continue
     move(g, id, {
       type: 'night',

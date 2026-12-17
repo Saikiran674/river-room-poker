@@ -1,3 +1,4 @@
+import {volume} from '../audio-mix'
 import Tambola, { TambolaLobby } from './Tambola'
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { Chess } from 'chess.js'
@@ -255,6 +256,7 @@ export default function Arcade(props) {
       return
     const line = new SpeechSynthesisUtterance(String(number))
     line.lang = 'en-IN'
+    line.volume = volume('effects')
     window.speechSynthesis.speak(line)
     return () => window.speechSynthesis.cancel()
   }, [number, announce, props.soundOn])

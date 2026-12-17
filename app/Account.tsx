@@ -722,6 +722,7 @@ export function Account({ account, room, join }) {
                 ) : (
                   d.staff && (
                     <>
+                      <details><summary>Player reports ({d.reports?.length||0})</summary>{d.reports?.map(r=><article key={r.id}><b>{r.mode} · {r.id.slice(0,8)}</b><p>{r.body}</p><small>{r.room} · {new Date(Number(r.created)).toLocaleString()}</small><pre style={{whiteSpace:'pre-wrap'}}>{r.details}</pre></article>)}</details>
                       <p>
                         {d.staff.total} players · {d.staff.online} online ·{' '}
                         {d.staff.rooms} active rooms

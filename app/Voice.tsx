@@ -1,3 +1,4 @@
+import {output} from './audio-mix'
 import {headers} from './session'
 import {identity,relay,videoRelay} from './relay'
 import {useEffect,useRef,useState} from 'react'
@@ -82,7 +83,7 @@ export function Voice({g}:{g:any}){
      const media=new MediaStream([e.track])
      if(e.track.kind==='video'){x.video=media;return}
      x.el=new Audio();x.el.muted=true;x.el.srcObject=media;x.el.play().catch(()=>{})
-     x.src=audio.current.createMediaStreamSource(media);x.src.connect(audio.current.destination)
+     x.src=audio.current.createMediaStreamSource(media);x.src.connect(output(audio.current,'voice'))
    }
    try{
     const input=stream.current!
@@ -122,7 +123,7 @@ export function Voice({g}:{g:any}){
    C([...peers.current.values()].filter(x=>x.pc.connectionState==='connected').length)
   }
   sync();const timer=setInterval(sync,750)
-  return()=>clearInterval(timer)
+  return()=>{clearInterval(timer);stopRelay();stopVideo()}
  },[session])
  const others=g.ps.filter((p:any,i:number)=>i!==g.me&&p.voice).length
  return <div className="audioBar">{!session?<button aria-label={busy?'Joining voice':'Join voice'} disabled={busy} onClick={start}><Mic/>{busy?'Joining…':'Join voice'}</button>:<>

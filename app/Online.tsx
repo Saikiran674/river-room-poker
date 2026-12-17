@@ -204,6 +204,7 @@ export default function Online({ account, room, join }) {
                     {f.handle}
                     <small>{f.online ? '🟢 Online' : 'Offline'}</small>
                   </div>
+                  {f.room && f.room !== room && <button onClick={()=>{join(f.room);open(false)}}>Join game</button>}
                   {room && (
                     <button
                       disabled={busy}

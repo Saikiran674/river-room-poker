@@ -1,3 +1,4 @@
+import {output} from './audio-mix'
 // A short encrypted jitter buffer for peers without a working direct route.
 const enc=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes))
 const dec=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
@@ -63,7 +64,7 @@ export function relay(ctx:AudioContext,input:MediaStream,session:string,secret:C
      if(closed||!missing().some(p=>p.session===f.sender))continue
      const buffer=ctx.createBuffer(1,bytes.length,rate),out=buffer.getChannelData(0)
      bytes.forEach((b,i)=>{const u=(b-128)/127;out[i]=Math.sign(u)*(Math.pow(256,Math.abs(u))-1)/255})
-     const dest=ctx.createBufferSource();dest.buffer=buffer;dest.connect(ctx.destination)
+     const dest=ctx.createBufferSource();dest.buffer=buffer;dest.connect(output(ctx,'voice'))
      const time=Math.max(ctx.currentTime+.045,next[f.sender]||0)
      if(time>ctx.currentTime+1)continue
      dest.start(time);next[f.sender]=time+buffer.duration

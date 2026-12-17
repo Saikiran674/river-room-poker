@@ -46,12 +46,13 @@ export function useReward(account, g) {
       return
     let active = true
     const before = progress(account.data.games)
-    member({ op: 'progress' })
-      .then(({ games }) => {
+    member({ op: 'load' })
+      .then((fresh) => {
+        const {games}=fresh
         if (!active || !games) return
         const after = progress(games)
         account.set((old) =>
-          old?.me?.handle === user ? { ...old, games } : old,
+          old?.me?.handle === user ? { ...old, ...fresh } : old,
         )
         if (after.xp > before.xp)
           set(

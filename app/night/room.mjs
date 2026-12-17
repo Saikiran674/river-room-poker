@@ -74,7 +74,7 @@ export function night(g, p, a) {
       v[a.value === true ? 'yes' : 'no'].push(p.name)
     }
     const v = g.proposal,
-      n = g.ps.filter((q) => !q.left && !idle(q)).length
+      n = g.ps.filter((q) => !q.left && !q.bot && !idle(q)).length
     if (v.yes.length > n / 2) {
       Object.assign(g, {
         mode: v.mode,

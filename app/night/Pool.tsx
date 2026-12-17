@@ -1,3 +1,4 @@
+import {output} from '../audio-mix'
 import { useState, useLayoutEffect, useRef, useMemo } from 'react'
 import { ChevronLeft, ChevronRight, CircleHelp, X, Target } from 'lucide-react'
 import {
@@ -88,7 +89,7 @@ function tap(kind) {
   gain.gain.setValueAtTime(0.12, t)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + (pot ? 0.23 : 0.07))
   osc.connect(gain)
-  gain.connect(ctx.destination)
+  gain.connect(output(ctx))
   osc.start()
   osc.stop(t + 0.25)
 }

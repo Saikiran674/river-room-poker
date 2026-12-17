@@ -22,6 +22,7 @@ export async function postgres(
       await db.query(
         readFileSync(new URL('./accounts.sql', import.meta.url), 'utf8'),
       )
+      await db.query(readFileSync(new URL('./experience.sql',import.meta.url),'utf8'))
     },
     prepare(sql) {
       if (

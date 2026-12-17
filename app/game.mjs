@@ -139,6 +139,19 @@ export function move(g,id,a){
  }
  check(p,'Seat unavailable. Join again.')
  if(a.type==='join')return
+ if(a.type==='difficulty'){
+   check(g.host===id&&g.solo&&g.turn<0&&(!g.round||g.round.done),'Change difficulty between practice rounds.')
+   check(['Easy','Medium','Hard'].includes(a.value),'Choose Easy, Medium or Hard.')
+   g.difficulty=a.value;g.seq++;return
+ }
+ if(a.type==='openRoom'){
+   check(g.host===id&&g.solo&&g.turn<0&&(!g.round||g.round.done),'Finish this practice round first.')
+   check(!(g.loans||[]).length,'Settle chip loans before replacing Chintu.')
+   g.ps=g.ps.filter(q=>!q.bot);g.solo=false;g.title='Game night';g.round=null;g.award=null;g.proposal=null;g.hand=0;g.dealer=-1;g.first=-1;g.board=[];g.result=[];g.show=false;g.pending=[]
+   delete g.think;delete g.lastPlay
+   for(const q of g.ps)Object.assign(q,{cards:[],bet:0,total:0,ready:false,won:false,fold:false,status:''})
+   g.seq++;return
+ }
  if(a.type==='night'){night(g,p,a);g.seq++;return}
  if(social(g,p,a)){
    if(!g.proposal&&a.type==='sit'&&g.hand&&g.turn<0&&allReady(g)){deal(g);g.seq++}
