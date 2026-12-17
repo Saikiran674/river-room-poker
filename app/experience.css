@@ -191,22 +191,6 @@
 .friendQuick b {
   flex: 1;
 }
-.nightNext {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 12px;
-  border: 1px solid #d3b97744;
-  border-radius: 16px;
-  margin: 10px auto;
-  max-width: 800px;
-  background: #052b25;
-}
-.nightNext small {
-  align-self: center;
-  color: #c6dcd1;
-}
 .botDifficulty {
   display: flex;
   align-items: center;

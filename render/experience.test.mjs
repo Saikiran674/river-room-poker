@@ -33,15 +33,8 @@ assert.equal(
 )
 g = await api({ type: 'difficulty', code, value: 'Easy', seq: g.seq })
 assert.equal(g.difficulty, 'Easy')
-g = await api({
-  type: 'night',
-  op: 'propose',
-  value: 'mafia',
-  code,
-  seq: g.seq,
-})
-assert.equal(g.mode, 'mafia')
-assert.equal(g.ps.filter((p) => p.bot).length, 4)
+const switchAttempt=await api({type:'night',op:'propose',value:'mafia',code,seq:g.seq})
+assert.match(switchAttempt.error,/home screen/)
 g = await api({ type: 'openRoom', code, seq: g.seq })
 assert(!g.solo)
 assert.equal(g.ps.length, 1)
@@ -122,5 +115,5 @@ for (const mode of [
     assert.equal(view(state, 'human').mode, mode)
   }
 console.log(
-  'Room conversion, solo switching, difficulty, reward gating, streaks and private feedback passed',
+  'Room conversion, retired switching, difficulty, reward gating, streaks and private feedback passed',
 )

@@ -75,7 +75,7 @@ export function Lounge({g,send,target,aim,prefs,update}:any){
  <small>Net includes chips in play and adjusts for loans. Split pots count as wins.</small></>:<>
  <p>Host · {g.ps[g.hostSeat]?.name} · {g.seconds||60}s per turn</p>{g.solo&&g.hostSeat===g.me&&<label className="botDifficulty">Chintu difficulty<select value={g.difficulty||'Medium'} disabled={g.turn>=0||g.round&&!g.round.done} onChange={e=>send('difficulty',{value:e.target.value})}>{['Easy','Medium','Hard'].map(x=><option key={x}>{x}</option>)}</select><small>Change between rounds. Chance games use the same fair dice and cards.</small></label>}
  {g.hostSeat===g.me&&g.ps.filter((p:any)=>p.offline&&!p.left&&p!==me).map((p:any)=><button key={p.name} onClick={()=>{if(confirm('Remove '+p.name+' from the table?'))send('remove',{target:p.name})}}>Remove {p.name} · offline</button>)}
- <Identity prefs={prefs} update={update}/><button className="gold" onClick={()=>{send('profile',{face:prefs.face,color:prefs.color});panel('')}}>Save preferences</button></>}
+ {g.solo&&g.hostSeat===g.me&&g.turn<0&&(!g.round||g.round.done)&&<button onClick={()=>{send('openRoom',{});panel('')}}>Invite friends instead of Chintu</button>}<Identity prefs={prefs} update={update}/><button className="gold" onClick={()=>{send('profile',{face:prefs.face,color:prefs.color});panel('')}}>Save preferences</button></>}
  {error&&<p role="alert">{error}</p>}</aside>}
  </>
 }

@@ -81,7 +81,7 @@ export function Hub({ children, create, join, name, account }) {
             Chai’s ready.
             <br /> <em>Who’s playing?</em>
           </h1>
-          <p>One room for every game. Bring your friends and stay on voice.</p>
+          <p>Your favourite games, your favourite people. Bring the chai.</p>
           <div className="rowN">
             <button
               className="gold"
@@ -173,8 +173,7 @@ export function Hub({ children, create, join, name, account }) {
           <small>Your next favourite</small>
           <h3>Make a night of it</h3>
           <p>
-            Start a room, invite the group, then vote on the next game without
-            leaving voice.
+            Pick a game, invite your friends and catch up on voice while you play.
           </p>
           <button
             className="gold"
@@ -296,80 +295,6 @@ export function Hub({ children, create, join, name, account }) {
         </section>
       )}
     </main>
-  )
-}
-export function Menu({ g, act }) {
-  const host = g.hostSeat === g.me
-  const present = g.ps.filter((p) => !p.left && !p.offline && !p.away).length
-  const recent = (g.matches || []).map((m) => m.mode)
-  const suitable = Object.keys(catalog).filter(
-    (k) =>
-      k !== (g.mode || 'poker') &&
-      catalog[k][2] <= present &&
-      catalog[k][3] >= present,
-  )
-  const pick = suitable.includes(g.round?.commentary?.next)
-    ? g.round.commentary.next
-    : suitable.find((k) => !recent.includes(k)) || suitable[0]
-  return (
-    <>
-      <h2>Switch games</h2>
-      <p>
-        {g.turn >= 0 || (g.round && !g.round.done)
-          ? 'Finish this round to switch.'
-          : host
-            ? 'Choose a game for the room to vote on.'
-            : 'The host can propose a game.'}{' '}
-        Voice and chat stay connected.
-      </p>
-      {pick && (
-        <p>
-          <strong>
-            ☕ Chai Mama’s pick for {present} · {catalog[pick][0]}
-          </strong>
-        </p>
-      )}
-      <div className="choicesN">
-        {Object.entries(catalog).map(([k, [title, icon]]) => (
-          <button
-            key={k}
-            disabled={
-              !host ||
-              g.proposal ||
-              g.turn >= 0 ||
-              (g.round && !g.round.done) ||
-              k === (g.mode || 'poker')
-            }
-            onClick={() => act('propose', k)}
-          >
-            {icon} {title}
-          </button>
-        ))}
-      </div>
-    </>
-  )
-}
-export function Vote({ g, act }) {
-  const v = g.proposal
-  if (!v) return null
-  const voted = [...v.yes, ...v.no].includes(g.ps[g.me].name)
-  return (
-    <div className="ballotN">
-      <strong>
-        Switch to {catalog[v.mode][0]}? · {v.yes.length} yes · {v.no.length} no
-      </strong>
-      {!voted && (
-        <>
-          <button className="gold" onClick={() => act('vote', true)}>
-            Yes
-          </button>
-          <button onClick={() => act('vote', false)}>No</button>
-        </>
-      )}
-      {g.me === g.hostSeat && (
-        <button onClick={() => act('cancel')}>Cancel vote</button>
-      )}
-    </div>
   )
 }
 export function Scores({ g }) {

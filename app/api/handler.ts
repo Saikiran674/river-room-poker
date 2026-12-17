@@ -34,6 +34,8 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  const g=JSON.parse(row.data)
  if(g.solo&&g.ps[0]?.id!==id)return reply({error:'This is a solo practice room.'})
 
+ const clearedProposal=!!g.proposal;delete g.proposal
+ if(a.type==='night'&&['propose','vote','cancel'].includes(a.op))return reply({error:'Choose a game from the home screen to start a new room.'})
  if(g.language && g.language!=='English')delete g.previousLines
  delete g.language;delete g.liveBanter;delete g.quip;delete g.quipMemory
  if(a.type==='join'&&g.pinHash&&!g.ps.some((q:any)=>q.id===id&&!q.left)&&(!a.pin||await hash(code,a.pin)!==g.pinHash))return reply({error:'Enter the room password.'})
@@ -79,7 +81,7 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
    const owner=g.ps.find((p:any)=>p.id===g.host&&!p.left)
    if(!owner||Date.now()-(owner.ping||0)>60000)g.host=id
  }
- if(expired||heartbeat||a.type!=='poll'){
+ if(expired||heartbeat||clearedProposal||a.type!=='poll'){
  const announce=comment&&g.banter&&!hadAward&&(g.award||g.round?.commentary)
  if(announce)announce.pendingAI=true
  const result=await db.prepare("UPDATE rooms SET data=?,updated=?,rev=rev+1 WHERE code=? AND rev=?").bind(JSON.stringify(g),Date.now(),code,row.rev).run()
