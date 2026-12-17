@@ -1,4 +1,4 @@
-import { creditTambola, refundTambola } from './tambola.mjs'
+import { creditTambola, refundTambola, ledgerFor } from './tambola.mjs'
 import { prepareContent, canonical } from './content.mjs'
 import { begin, arcade, arcadeTick } from './arcade.mjs'
 import {
@@ -103,9 +103,18 @@ export function night(g, p, a) {
     return
   }
   check(g.mode && g.mode !== 'poker' && !g.proposal)
-  if (g.mode === 'tambola' && ['ticketPrice', 'tickets'].includes(a.op)) {
+  if (
+    g.mode === 'tambola' &&
+    ['ticketPrice', 'tickets', 'callSeconds'].includes(a.op)
+  ) {
     check(!live && a.seq === g.seq, 'Finish this round first.')
-    if (a.op === 'ticketPrice') {
+    if (a.op === 'callSeconds') {
+      check(
+        host && [10, 15, 20, 30].includes(a.value),
+        'Choose 10, 15, 20 or 30 seconds.',
+      )
+      g.tambolaSeconds = a.value
+    } else if (a.op === 'ticketPrice') {
       check(
         host && Number.isInteger(a.value) && a.value >= 1 && a.value <= 1000,
         'Ticket price must be 1–1,000 chips.',
@@ -117,7 +126,7 @@ export function night(g, p, a) {
         'Choose zero to three tickets.',
       )
       check(
-        p.stack >= a.value * (g.ticketPrice || 25),
+        p.stack >= a.value * (g.ticketPrice || 5),
         'Not enough chips for these tickets.',
       )
       ;(g.tambolaOrders ??= {})[p.name] = a.value
@@ -138,7 +147,7 @@ export function night(g, p, a) {
           (g.mode !== 'tambola' ||
             ((g.tambolaOrders?.[q.name] ?? 1) > 0 &&
               q.stack >=
-                (g.tambolaOrders?.[q.name] ?? 1) * (g.ticketPrice || 25))),
+                (g.tambolaOrders?.[q.name] ?? 1) * (g.ticketPrice || 5))),
       )
       .slice(0, max)
     check(
@@ -166,11 +175,16 @@ export function night(g, p, a) {
       round.initial = seats.map((q) => q.stack)
     }
     if (g.mode === 'tambola') {
-      round.ticketPrice = g.ticketPrice || 25
+      round.callSeconds = g.tambolaSeconds || 15
+      round.ticketPrice = g.ticketPrice || 5
       round.ticketCounts = seats.map((q) => g.tambolaOrders?.[q.name] ?? 1)
       round.costs = round.ticketCounts.map((n) => n * round.ticketPrice)
       round.pot = round.costs.reduce((a, b) => a + b, 0)
-      seats.forEach((q, i) => (q.stack -= round.costs[i]))
+      seats.forEach((q, i) => {
+        q.stack -= round.costs[i]
+        const ledger = ledgerFor(g, q.name)
+        ledger.spent += round.costs[i]
+      })
     }
     if (g.mode === 'teen') {
       round.boot = g.blind

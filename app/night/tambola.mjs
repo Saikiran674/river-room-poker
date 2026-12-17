@@ -1,3 +1,14 @@
+export function ledgerFor(g, name, spent = 0) {
+  const ledger = (g.tambolaLedger ??= {})
+  if (!Object.hasOwn(ledger, name))
+    Object.defineProperty(ledger, name, {
+      value: { spent, won: 0 },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
+  return ledger[name]
+}
 export const tambolaPrizes = [
   ['Early five', 10],
   ['Four corners', 10],
@@ -39,6 +50,8 @@ export function creditTambola(g, r) {
     const p = g.ps.find((p) => p.id === id)
     if (p) p.stack += delta
     else (g.departed ??= {})[id] = (g.departed[id] || 0) + delta
+    const ledger = ledgerFor(g, r.names[i], r.costs[i])
+    ledger.won += delta
     r.credited[i] += delta
   })
 }
@@ -51,6 +64,8 @@ export function refundTambola(g, r) {
   for (let i = 0; spare > 0; i++, spare--) refunds[i % refunds.length]++
   r.players.forEach((id, i) => {
     const p = g.ps.find((p) => p.id === id)
+    const ledger = g.tambolaLedger?.[r.names[i]]
+    if (ledger) ledger.spent -= refunds[i]
     if (p) p.stack += refunds[i]
     else (g.departed ??= {})[id] = (g.departed[id] || 0) + refunds[i]
   })

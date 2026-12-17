@@ -317,7 +317,15 @@ export default function Arcade(props) {
           )
         })}
       </div>
-      {g.mode === 'tambola' && (!r || r.done) && <TambolaLobby {...props} />}
+      {g.mode === 'tambola' &&
+        (!r ? (
+          <TambolaLobby {...props} />
+        ) : r.done ? (
+          <details className="tambNextSettings">
+            <summary>Next round settings</summary>
+            <TambolaLobby {...props} />
+          </details>
+        ) : null)}
       {!r ? (
         <div className="waitA">
           <div>{help}</div>

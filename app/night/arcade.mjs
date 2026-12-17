@@ -78,7 +78,7 @@ export function begin(r) {
         prizePayouts: {},
         called: [],
         prizes: {},
-        deadline: Date.now() + 3500,
+        deadline: Date.now() + (r.callSeconds || 15) * 1000,
       })
       r.hands = r.ticketSets.map((set) => set[0])
       break
@@ -247,5 +247,5 @@ export function arcadeTick(r) {
   }
   if (r.prizes['Full house'])
     finish(r, r.prizes['Full house'], 'Full house · ' + n)
-  else r.deadline = Date.now() + 6500
+  else r.deadline = Date.now() + (r.callSeconds || 15) * 1000
 }

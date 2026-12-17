@@ -86,3 +86,33 @@ assert.equal(
 console.log(
   'Tambola: ticket pricing, ownership, six prizes, tie splits, conservation, idempotent payouts, refunds, departures and insufficient funds passed',
 )
+
+const paced = lobby()
+assert.throws(() => run(paced, 1, 'callSeconds', 20))
+assert.throws(() => run(paced, 0, 'callSeconds', 2))
+run(paced, 0, 'callSeconds', 20)
+run(paced, 0, 'start')
+assert.equal(paced.round.ticketPrice, 5)
+assert.equal(paced.round.pot, 15)
+assert.equal(advanceClock(paced), false)
+paced.round.deadline = 1
+advanceClock(paced)
+assert(paced.round.deadline - Date.now() > 19000)
+while (!paced.round.done) {
+  paced.round.deadline = 1
+  advanceClock(paced)
+}
+for (const [i, name] of paced.round.names.entries())
+  assert.deepEqual(paced.tambolaLedger[name], {
+    spent: 5,
+    won: paced.round.payouts[i],
+  })
+const old = structuredClone(paced.tambolaLedger)
+run(paced, 0, 'start')
+for (const name of paced.round.names)
+  assert.equal(paced.tambolaLedger[name].spent, old[name].spent + 5)
+run(paced, 0, 'abort')
+assert.deepEqual(paced.tambolaLedger, old)
+console.log(
+  'Tambola pace, 5-chip entry and cumulative net/refund tracking passed',
+)
