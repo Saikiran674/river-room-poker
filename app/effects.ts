@@ -3,6 +3,15 @@ import {useEffect,useRef} from 'react'
 export function useEffects(g:any,audio:any,sound:boolean){
  const last=useRef<any>(null),handled=useRef(new Set<string>())
  useEffect(()=>{
+   // Flight coordinates belong to the old table geometry after a resize.
+   const clear=()=>document.querySelectorAll('.coinFX,.throwFX').forEach(el=>{
+     el.getAnimations().forEach(animation=>animation.cancel())
+     el.remove()
+   })
+   window.addEventListener('resize',clear)
+   return ()=>{window.removeEventListener('resize',clear);clear()}
+ },[])
+ useEffect(()=>{
    const old=last.current
    last.current=g
    if(!g||!old||old.code!==g.code)return

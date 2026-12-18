@@ -24,6 +24,7 @@ const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 }
 const files = new Map()
 for (const file of readdirSync(root, { recursive: true })) {

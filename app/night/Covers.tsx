@@ -1,311 +1,408 @@
-import { useEffect, useRef } from 'react'
-const tones = {
-  pool: '#168a93',
-  blackjack: '#b22f52',
-  chess: '#637dae',
-  racing: '#c64985',
-  snakes: '#209e7f',
-  bowling: '#834ed7',
-  tambola: '#d67834',
-  ludo: '#397dc6',
-  cricket: '#438d4e',
-  poker: '#226859',
-  teen: '#9463bb',
-  rummy: '#bd6643',
-  mafia: '#554b9c',
-  draw: '#198d88',
-  act: '#b1395c',
-  quiz: '#a96d27',
-  dare: '#895698',
-  vote: '#367ea1',
-  lie: '#45816d',
+const cream = '#f5ead2',
+  ink = '#263c35',
+  red = '#a64b38',
+  gold = '#d7a64b'
+function Suit({ x = 0, y = 0, redSuit = false }) {
+  return (
+    <g transform={`translate(${x} ${y})`} fill={redSuit ? red : ink}>
+      {redSuit ? (
+        <path d="M0-20 15 0 0 20-15 0Z" />
+      ) : (
+        <path d="M0-22C-8-10-22-4-21 7c1 12 17 14 21 2 4 12 20 10 21-2C22-4 8-10 0-22Zm-4 30-5 16H9L4 8Z" />
+      )}
+    </g>
+  )
 }
-function cover(c, k, t) {
-  const ink = tones[k] || '#446285'
-  const box = (x, y, w, h, r, f) => {
-    c.beginPath()
-    c.roundRect(x, y, w, h, r)
-    c.fillStyle = f
-    c.fill()
-  }
-  const dot = (x, y, r, f) => {
-    c.beginPath()
-    c.arc(x, y, r, 0, 7)
-    c.fillStyle = f
-    c.fill()
-  }
-  const text = (s, x, y, n, f, font = 'Georgia') => {
-    c.fillStyle = f
-    c.font = 'bold ' + n + 'px ' + font
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillText(s, x, y)
-  }
-  const grad = (x, y, a, b) => {
-    const g = c.createLinearGradient(0, x, 0, y)
-    g.addColorStop(0, a)
-    g.addColorStop(1, b)
-    return g
-  }
-  c.save()
-  box(0, 0, 320, 145, 0, grad(0, 145, ink, '#0a1725'))
-  c.translate(160, 74)
-  c.rotate(0.15 * t)
-  for (let j = 0; j < 28; j++) {
-    c.rotate(Math.PI / 14)
-    c.beginPath()
-    c.moveTo(0, 0)
-    c.lineTo(200, 0)
-    c.lineTo(200, 21)
-    c.fillStyle = '#ffffff08'
-    c.fill()
-  }
-  c.restore()
-  for (let j = 0; j < 27; j++)
-    dot((j * 79) % 320, (j * 31) % 145, 1 + Math.sin(j + t * 5), '#fff5')
-  const ball = (x, y, r, f, n = '') => {
-    const g = c.createRadialGradient(x - r * 0.35, y - r * 0.48, 0, x, y, r)
-    g.addColorStop(0, '#fff')
-    g.addColorStop(0.25, f)
-    g.addColorStop(0.68, f)
-    g.addColorStop(1, '#080c21')
-    dot(x + 3, y + 6, r, '#0004')
-    dot(x, y, r, g)
-    if (n) {
-      dot(x + 2, y + 1, r * 0.49, '#ffffef')
-      text(n, x + 2, y + 3, r * 0.75, '#101023')
-    }
-  }
-  if (k === 'pool') {
-    ball(204 + t * 26, 48 - t * 18, 31, '#ffb01e', '1')
-    ball(242 + t * 45, 92, 26, '#cd214d', '3')
-    ball(164 + t * 28, 86, 42, '#282435', '8')
-    ball(69 + t * 48, 90, 27, '#fff5dd')
-    box(-45 + t * 48, 86, 84, 7, 0, '#dc9261')
-  } else if (['poker', 'teen', 'rummy', 'blackjack'].includes(k)) {
-    const pack = { poker: 'TJQKA', teen: 'AAA', rummy: '789', blackjack: 'AJ' }[
-      k
-    ]
-    ;[...pack].forEach((n, j) => {
-      c.save()
-      c.translate(160, 176)
-      c.rotate((j - (pack.length - 1) / 2) * (0.32 + t * 0.095))
-      c.translate(0, -t * 8)
-      box(-33, -147, 72, 101, 8, '#0006')
-      box(-36, -150, 72, 101, 8, grad(-150, -49, '#ffffef', '#e8cfae'))
-      const suit = k === 'poker' ? '♠' : k === 'rummy' ? '♥' : '♥♣♦'[j],
-        f = '♥♦'.includes(suit) ? '#c02039' : '#151329'
-      text(n === 'T' ? '10' : n, -22, -132, 22, f)
-      text(suit, 2, -94, 44, f)
-      c.restore()
-    })
-    for (let j = 0; j < 4; j++) {
-      dot(222, 119 - j * 5, 22, '#781631')
-      dot(222, 116 - j * 5, 20, '#ee5349')
-    }
-    text('♣', 222, 104, 27, '#fff9cf')
-  } else if (k === 'racing') {
-    dot(189, 60, 49, '#ffc074')
-    for (let j = 0; j < 7; j++) box(0, 53 + j * 6, 320, 2, 0, '#be4071')
-    box(0, 79, 320, 70, 0, '#30204d')
-    for (let j = -5; j <= 5; j++) {
-      c.beginPath()
-      c.moveTo(160 + j * 15, 79)
-      c.lineTo(160 + j * 66, 150)
-      c.strokeStyle = '#ff72d0'
-      c.stroke()
-    }
-    c.translate(157 + 30 * Math.sin(5 * t), 97 - t * 11)
-    c.scale(1 - t * 0.22, 1 - t * 0.22)
-    box(-55, -39, 110, 49, 20, '#fc395a')
-    box(-47, -35, 94, 32, 15, '#241944')
-    box(-69, -15, 138, 48, 8, '#120c28')
-    box(-71, -20, 142, 42, 8, '#ef2245')
-    box(-66, -14, 132, 22, 5, '#40122a')
-    box(-64, -10, 128, 6, 2, '#ffdcc1')
-    box(-16, 1, 32, 12, 2, '#ffca64')
-    box(-74, -23, 148, 6, 3, '#111428')
-  } else if (k === 'bowling') {
-    for (let j = -2; j <= 2; j++) {
-      c.save()
-      c.translate(160 + j * 27, 105)
-      c.rotate(t * (j || 1) * 0.8)
-      c.fillStyle = '#fff6ee'
-      c.beginPath()
-      c.moveTo(-9, 0)
-      c.bezierCurveTo(-24, -20, 0, -34, -8, -56)
-      c.lineTo(8, -56)
-      c.bezierCurveTo(0, -34, 24, -20, 9, 0)
-      c.fill()
-      dot(0, -57, 9, '#fff')
-      box(-7, -43, 14, 7, 1, '#ff485b')
-      c.restore()
-    }
-    ball(105 + 52 * t, 98 - 24 * t, 40 - 10 * t, '#4c46e0')
-    for (let j = 0; j < 3; j++)
-      dot(
-        118 + 52 * t + 9 * Math.sin(2 * j),
-        86 - 24 * t + 8 * Math.cos(2 * j),
-        4,
-        '#100c42',
-      )
-  } else if (k === 'tambola') {
-    box(67, 28, 186, 90, 7, '#ffe4ad')
-    for (let j = 0; j < 27; j++)
-      text(
-        String(1 + ((j * 7) % 90)),
-        80 + (j % 9) * 20,
-        47 + Math.floor(j / 9) * 27,
-        13,
-        '#462334',
-      )
-    ball(85 - t * 22, 91 - t * 30, 33, '#dc283d', '9')
-    ball(220 + t * 31, 70 + t * 20, 37, '#ffc138', '7')
-  } else if (k === 'chess') {
-    for (let j = 0; j < 16; j++)
-      box(
-        32 + (j % 8) * 32,
-        94 + (j >> 3) * 24,
-        32,
-        24,
-        0,
-        (j + (j >> 3)) % 2 ? '#423953' : '#d3ac7d',
-      )
-    text('♚', 198, 60, 108, '#111526', 'serif')
-    text(
-      '♞',
-      115 + 62 * t,
-      67 - 14 * Math.sin(Math.PI * t),
-      108,
-      '#fff5de',
-      'serif',
+function Cards({ mode }) {
+  const ranks =
+    mode === 'blackjack'
+      ? ['A', 'J']
+      : mode === 'teen'
+        ? ['A', 'A', 'A']
+        : mode === 'rummy'
+          ? ['7', '8', '9', '10']
+          : ['A', 'K']
+  return (
+    <g>
+      {ranks.map((rank, i) => (
+        <g
+          className={'piece piece' + i}
+          key={i}
+          transform={`translate(${(320 - (76 + (ranks.length - 1) * 42)) / 2 + i * 42} ${43 - Math.sin(i) * 8}) rotate(${(i - (ranks.length - 1) / 2) * 12} 35 53)`}
+        >
+          <rect
+            x="5"
+            y="6"
+            width="76"
+            height="108"
+            rx="5"
+            fill="#000"
+            opacity=".14"
+          />
+          <rect width="76" height="108" rx="5" fill={cream} />
+          <text
+            x="9"
+            y="23"
+            fontFamily="Georgia"
+            fontSize="21"
+            fill={i % 2 ? red : ink}
+          >
+            {rank}
+          </text>
+          <Suit x={38} y={63} redSuit={i % 2 === 1} />
+        </g>
+      ))}
+      {mode === 'poker' && (
+        <g transform="translate(242 140)">
+          {[12, 6, 0].map((y) => (
+            <g key={y}>
+              <ellipse
+                cy={y}
+                rx="28"
+                ry="10"
+                fill={red}
+                stroke={cream}
+                strokeWidth="2"
+                strokeDasharray="7 7"
+              />
+              <ellipse cy={y} rx="18" ry="6" fill="none" stroke={cream} />
+            </g>
+          ))}
+        </g>
+      )}
+    </g>
+  )
+}
+function Die({ x = 0, y = 0 }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(12 27 27)`}>
+      <rect x="4" y="6" width="54" height="54" rx="9" fill="#0002" />
+      <rect width="54" height="54" rx="8" fill={cream} />
+      {[
+        [13, 13],
+        [40, 13],
+        [27, 27],
+        [13, 40],
+        [40, 40],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="3.7" fill={ink} />
+      ))}
+    </g>
+  )
+}
+function Illustration({ mode }) {
+  if (['poker', 'rummy', 'teen', 'blackjack'].includes(mode))
+    return <Cards mode={mode} />
+  if (mode === 'pool')
+    return (
+      <g className="piece">
+        <path d="M26 171 283 20" stroke={cream} strokeWidth="7" />
+        <circle cx="174" cy="110" r="44" fill={ink} />
+        <circle cx="174" cy="110" r="19" fill={cream} />
+        <text
+          x="174"
+          y="119"
+          textAnchor="middle"
+          fontSize="27"
+          fontFamily="Georgia"
+          fill={ink}
+        >
+          8
+        </text>
+        <circle cx="105" cy="65" r="23" fill={cream} />
+        <path
+          d="M151 84q8-10 19-10"
+          stroke="#fff6"
+          strokeWidth="4"
+          fill="none"
+        />
+      </g>
     )
-  } else if (k === 'snakes' || k === 'ludo') {
-    for (let j = 0; j < 24; j++)
-      box(
-        76 + (j % 6) * 28,
-        18 + Math.floor(j / 6) * 28,
-        26,
-        26,
-        4,
-        ['#fc6466', '#ffe087', '#58c7ce', '#70d589'][
-          (j + Math.floor(j / 6)) % 4
-        ],
-      )
-    if (k === 'snakes') {
-      c.lineWidth = 11
-      c.strokeStyle = '#134139'
-      c.beginPath()
-      c.moveTo(210, 115)
-      c.bezierCurveTo(290, 35, 107, 107, 183, 39)
-      c.stroke()
-      dot(185, 38, 11, '#11362e')
-      dot(188, 35, 3, 'white')
-    }
-    c.translate(120 + t * 24, 83 - t * 18)
-    c.rotate(t * 3 - 0.25)
-    box(-33, -31, 66, 70, 10, '#bd8764')
-    box(-33, -33, 66, 66, 10, '#fffaed')
-    for (let j = -1; j <= 1; j++) dot(j * 20, j * 20, 6, '#273451')
-  } else if (k === 'cricket') {
-    c.save()
-    c.translate(191, 72)
-    c.rotate(0.65 + t)
-    box(-5, -91, 10, 59, 3, '#22efb1')
-    box(-17, -38, 34, 110, 6, '#edb675')
-    box(-13, -33, 26, 37, 3, '#19334b')
-    text('C', 0, -14, 23, 'white')
-    c.restore()
-    ball(94 + t * 58, 87 - t * 55, 26, '#db2946')
-  } else if (k === 'mafia') {
-    dot(165, 74, 58, '#fee7bf')
-    box(128, 43, 75, 79, 26, '#101328')
-    box(91, 44, 150, 15, 6, '#1f1a39')
-    box(121, 5, 90, 45, 13, '#171229')
-    box(121, 32, 90, 11, 1, '#ba3357')
-    for (let j of [-1, 1])
-      dot(164 + j * 15 + 4 * Math.sin(7 * t), 74, 5, '#fec977')
-    box(111, 106, 105, 45, 27, '#151426')
-  } else if (k === 'quiz' || k === 'act') {
-    c.save()
-    c.translate(160, 70)
-    c.rotate(-0.09)
-    box(-73, -22, 146, 85, 6, '#171629')
-    text(k === 'quiz' ? 'TRIVIA' : 'ACTION', 0, 28, 24, '#fff2bb')
-    c.translate(-73, -22)
-    c.rotate(-0.12 - 0.22 * t)
-    box(0, -17, 146, 19, 2, '#eee2cf')
-    for (let j = 0; j < 6; j++) box(j * 24 + 2, -17, 13, 19, 0, '#1b1929')
-    c.restore()
-  } else if (k === 'draw') {
-    c.save()
-    c.translate(155, 70)
-    c.rotate(0.13)
-    box(-75, -51, 150, 105, 7, '#ffefce')
-    c.beginPath()
-    c.moveTo(-50, 28)
-    c.quadraticCurveTo(0, -70, 28 + t * 30, 14)
-    c.strokeStyle = '#f86368'
-    c.lineWidth = 8
-    c.stroke()
-    c.translate(28 + t * 30, 14)
-    c.rotate(0.65)
-    box(-9, -94, 18, 94, 3, '#ffb021')
-    box(-9, -12, 18, 12, 3, '#262139')
-    c.restore()
-  } else {
-    const glyph = {
-      mafia: '🕵🏽',
-      draw: '🎨',
-      act: '🎭',
-      quiz: '🎬',
-      lie: '🤥',
-      dare: '🔥',
-      vote: '🏆',
-    }[k]
-    c.translate(160, 76)
-    c.rotate(Math.sin(7 * t) * 0.22)
-    text(glyph, 0, 0, 78 + t * 13, '#ffcc5c', 'sans-serif')
-  }
+  if (mode === 'bowling')
+    return (
+      <g>
+        <g className="piece" fill={cream}>
+          {[105, 144, 183].map((x, i) => (
+            <g
+              key={x}
+              transform={`translate(${x} ${29 + (i % 2) * 13}) rotate(${(i - 1) * 12} 15 60)`}
+            >
+              <path d="M8 0h14q8 4 1 23c-8 21 14 35 12 66q-1 17-20 17T-5 89C-7 58 15 44 7 23Q0 4 8 0" />
+              <path d="M7 26h17m-18 8h19" stroke={red} strokeWidth="5" />
+            </g>
+          ))}
+        </g>
+        <circle cx="211" cy="136" r="34" fill={ink} />
+        {[
+          [204, 124],
+          [216, 121],
+          [212, 135],
+        ].map(([x, y]) => (
+          <circle key={x} cx={x} cy={y} r="4" fill="#728777" />
+        ))}
+      </g>
+    )
+  if (mode === 'racing')
+    return (
+      <g>
+        <path
+          d="M-20 180 99-20h142L141 200"
+          stroke={cream}
+          strokeWidth="3"
+          fill={ink}
+        />
+        <path
+          d="M56 190 182-20"
+          stroke={cream}
+          strokeWidth="3"
+          strokeDasharray="18 14"
+        />
+        <g className="piece" transform="translate(154 43) rotate(30)">
+          <rect x="-7" y="16" width="54" height="56" rx="5" fill="#182824" />
+          <rect width="40" height="91" rx="12" fill={red} />
+          <path d="M5 26h30l-3 20H8Z" fill="#d6d9c3" />
+          <path d="M8 62h24v14H8Z" fill={ink} />
+          <path d="M19 3v20m0 56v10" stroke={cream} strokeWidth="4" />
+        </g>
+      </g>
+    )
+  if (mode === 'chess')
+    return (
+      <g>
+        <path d="m64 151 126-99 85 55-126 91Z" fill={cream} opacity=".3" />
+        <g className="piece" fill={ink}>
+          <path d="M124 147h89v12h-89zm8-15h73v13h-73zm13-9c2-24 27-36 25-59l-24 17-16-15 18-28 32-15 8-17 8 17c35 40 5 63 3 100Z" />
+          <circle cx="170" cy="45" r="3" fill={cream} />
+        </g>
+      </g>
+    )
+  if (mode === 'ludo' || mode === 'snakes')
+    return (
+      <g>
+        <g transform="translate(71 24) rotate(-9 75 65)">
+          <rect width="152" height="134" rx="3" fill={cream} />
+          {Array.from({ length: 25 }, (_, i) => (
+            <rect
+              key={i}
+              x={9 + (i % 5) * 27}
+              y={9 + Math.floor(i / 5) * 23}
+              width="26"
+              height="22"
+              fill={(i + (i % 5)) % 3 === 0 ? red : ink}
+              opacity=".28"
+            />
+          ))}
+          {mode === 'snakes' ? (
+            <>
+              <path
+                d="M31 103 101 31m-53 83 70-72M43 90l17 10m0-29 17 10m0-28 17 10m0-28 17 10"
+                stroke={red}
+                strokeWidth="4"
+              />
+              <path
+                d="M30 38c85-31 1 60 84 60"
+                stroke={ink}
+                strokeWidth="8"
+                fill="none"
+                strokeLinecap="round"
+              />
+            </>
+          ) : (
+            <g fill={red}>
+              <circle cx="44" cy="43" r="16" />
+              <circle cx="109" cy="91" r="16" />
+            </g>
+          )}
+        </g>
+        <g className="piece">
+          <Die x={207} y={105} />
+        </g>
+      </g>
+    )
+  if (mode === 'cricket')
+    return (
+      <g className="piece">
+        <g transform="translate(113 18) rotate(32 30 80)">
+          <rect x="20" width="15" height="65" rx="5" fill={ink} />
+          <rect x="7" y="53" width="42" height="110" rx="7" fill={cream} />
+          <rect x="16" y="70" width="24" height="32" fill={red} />
+        </g>
+        <circle cx="223" cy="121" r="26" fill={red} />
+        <path
+          d="M205 103q32 2 33 37"
+          stroke={cream}
+          fill="none"
+          strokeWidth="3"
+          strokeDasharray="3 3"
+        />
+      </g>
+    )
+  if (mode === 'tambola')
+    return (
+      <g>
+        <g transform="translate(49 36) rotate(-9 90 60)">
+          <rect width="185" height="112" rx="5" fill={cream} />
+          <rect x="9" y="9" width="167" height="22" fill={red} />
+          {Array.from({ length: 15 }, (_, i) => (
+            <g key={i}>
+              <rect
+                x={9 + (i % 5) * 33}
+                y={37 + Math.floor(i / 5) * 22}
+                width="33"
+                height="22"
+                stroke="#bcad8e"
+                fill="none"
+              />
+              <text
+                x={25 + (i % 5) * 33}
+                y={53 + Math.floor(i / 5) * 22}
+                textAnchor="middle"
+                fill={ink}
+                fontSize="13"
+              >
+                {[7, 22, 43, 61, 88, 4, 18, 37, 58, 73, 9, 26, 46, 65, 90][i]}
+              </text>
+            </g>
+          ))}
+        </g>
+        <g className="piece">
+          <circle cx="245" cy="126" r="34" fill={gold} />
+          <circle cx="245" cy="126" r="24" fill={cream} />
+          <text
+            x="245"
+            y="135"
+            textAnchor="middle"
+            fontSize="27"
+            fontFamily="Georgia"
+            fill={ink}
+          >
+            22
+          </text>
+        </g>
+      </g>
+    )
+  if (mode === 'draw')
+    return (
+      <g>
+        <path d="M66 30h165v129H66Z" fill={cream} />
+        <path
+          d="m96 124 33-50 33 50Zm56-52 17-19 24 13-9 31"
+          fill="none"
+          stroke={red}
+          strokeWidth="3"
+        />
+        <g className="piece" transform="translate(230 22) rotate(35)">
+          <path d="M0 0h17v116L8 137 0 116Z" fill={gold} />
+          <path d="m0 116 8 21 9-21" fill={cream} />
+          <path d="m5 130 3 7 4-7" fill={ink} />
+          <path d="M0 10h17" stroke={red} strokeWidth="16" />
+        </g>
+      </g>
+    )
+  if (mode === 'mafia')
+    return (
+      <g className="piece">
+        <path d="m102 90 16-59h82l18 59Z" fill={ink} />
+        <ellipse cx="160" cy="91" rx="88" ry="12" fill={ink} />
+        <path d="m119 63-4 14h90l-4-14" fill={red} />
+        <path
+          d="M103 119q29-25 57 0 29-25 57 0l-12 30q-25 14-45-7-20 21-45 7Z"
+          fill={ink}
+        />
+        <path d="m119 123 23 6m36 0 23-6" stroke={cream} strokeWidth="5" />
+      </g>
+    )
+  if (mode === 'act')
+    return (
+      <g className="piece" transform="translate(79 42) rotate(-8 80 50)">
+        <rect y="31" width="164" height="92" rx="5" fill={ink} />
+        <path d="M0 13 157-13l5 26L5 40Z" fill={cream} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <path
+            key={i}
+            d={`m${i * 33 + 7} ${12 - i * 5} 17 -3 13 22 -18 3Z`}
+            fill={ink}
+          />
+        ))}
+        <path d="M23 61h119M23 86h79" stroke={cream} strokeWidth="3" />
+      </g>
+    )
+  if (mode === 'dare')
+    return (
+      <g className="piece">
+        <path
+          d="M166 15c17 36-12 38 3 58 6-17 18-20 24-24-4 29 30 38 25 73-6 52-94 57-112 8-17-46 52-65 60-115Z"
+          fill={red}
+        />
+        <path
+          d="M159 82c7 28-24 27-17 56 5 23 42 24 45-2 3-20-14-28-13-42-8 9-5 16-15 22Z"
+          fill={gold}
+        />
+      </g>
+    )
+  return (
+    <g className="piece">
+      <path d="M64 39h142v85h-87l-27 25v-25H64Z" fill={cream} />
+      <path d="M179 76h76v69h-17v19l-24-19h-35Z" fill={red} />
+      {mode === 'quiz' ? (
+        <text
+          x="133"
+          y="106"
+          textAnchor="middle"
+          fontSize="68"
+          fontFamily="Georgia"
+          fill={ink}
+        >
+          ?
+        </text>
+      ) : mode === 'vote' ? (
+        <path
+          d="m103 82 19 18 35-38"
+          stroke={ink}
+          strokeWidth="8"
+          fill="none"
+        />
+      ) : (
+        <>
+          <path d="M87 65h95M87 83h78M87 101h48" stroke={ink} strokeWidth="4" />
+          <path d="m203 96 27 27m0-27-27 27" stroke={cream} strokeWidth="4" />
+        </>
+      )}
+    </g>
+  )
+}
+const grounds = {
+  pool: '#a6b7a0',
+  blackjack: '#c5ad8c',
+  racing: '#bd7758',
+  chess: '#c2bba0',
+  bowling: '#d4ad70',
+  tambola: '#b5bca5',
+  snakes: '#c4987c',
+  ludo: '#c7b998',
+  rummy: '#b7bd9d',
+  teen: '#c7957c',
+  cricket: '#b5c1b2',
+  poker: '#c5a16f',
+  mafia: '#a6aea0',
+  draw: '#d2b270',
+  act: '#b6b9a6',
+  quiz: '#c8a98b',
+  lie: '#acb8ae',
+  dare: '#cdb78b',
+  vote: '#b3b99b',
 }
 export default function Cover({ mode }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const canvas = ref.current,
-      b = canvas.parentElement,
-      ctx = canvas.getContext('2d')
-    let frame
-    const draw = (t) => {
-      ctx.setTransform(2, 0, 0, 2, 0, 0)
-      cover(ctx, mode, t)
-    }
-    function stop() {
-      cancelAnimationFrame(frame)
-      draw(0)
-    }
-    function start() {
-      if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
-      cancelAnimationFrame(frame)
-      const s = performance.now()
-      const animate = (now) => {
-        draw((1 - Math.cos((now - s) / 360)) / 2)
-        frame = requestAnimationFrame(animate)
-      }
-      frame = requestAnimationFrame(animate)
-    }
-    draw(0)
-    const handlers = {
-      mouseenter: start,
-      mouseleave: stop,
-      focus: start,
-      blur: stop,
-    }
-    for (const [k, fn] of Object.entries(handlers)) b.addEventListener(k, fn)
-    return () => {
-      cancelAnimationFrame(frame)
-      for (const [k, fn] of Object.entries(handlers))
-        b.removeEventListener(k, fn)
-    }
-  }, [mode])
-  return <canvas ref={ref} width="640" height="290" aria-hidden="true" />
+  return (
+    <svg
+      className="gameCover"
+      viewBox="0 0 320 190"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect width="320" height="190" fill={grounds[mode] || '#b6b7a0'} />
+      <circle cx="276" cy="-8" r="115" fill={cream} opacity=".1" />
+      <Illustration mode={mode} />
+    </svg>
+  )
 }

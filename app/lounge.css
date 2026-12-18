@@ -1,0 +1,537 @@
+@font-face {
+  font-family: Chai Sans;
+  src: url("/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Chai Sans;
+  src: url("/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Chai Display;
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --lounge-ink: #191d1c;
+  --lounge-paper: #f2e9d6;
+  --lounge-muted: #b8baad;
+  --lounge-amber: #e0ad60;
+}
+body {
+  font-family:
+    Chai Sans,
+    Arial,
+    sans-serif;
+  background: #191d1c;
+  color: var(--lounge-paper);
+}
+body:before {
+  opacity: 0.045;
+}
+header {
+  background: #191d1cf5;
+  border-bottom: 1px solid #f2e9d620;
+}
+.brand {
+  font-family:
+    Chai Display,
+    Georgia,
+    serif;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.6px;
+}
+button {
+  border-radius: 8px;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #efc783;
+  outline-offset: 4px;
+}
+button.gold {
+  background: #e0ad60;
+  color: #211d16;
+  border: 1px solid #e0ad60;
+  box-shadow: none;
+  font-weight: 600;
+}
+button.gold:hover {
+  background: #efbf77;
+  box-shadow: none;
+}
+header nav button {
+  border-radius: 7px;
+}
+.tableTools > button,
+.tableTools .tools button,
+.tools > button {
+  border-color: #e8e0ca38;
+  background: #202b25;
+  border-radius: 8px;
+}
+.dialog,
+.experiencePanel {
+  background: #222a26;
+  border-color: #e6d8b340;
+  border-radius: 16px;
+  box-shadow: 0 24px 100px #0008;
+}
+.dialog h2,
+.experiencePanel h2 {
+  font-family:
+    Chai Display,
+    Georgia,
+    serif;
+  font-weight: 400;
+}
+.hub {
+  width: min(1200px, 90%);
+  padding-bottom: 0;
+}
+.hub .hero {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 45px;
+  padding: 58px 0 44px;
+  align-items: center;
+}
+.hub .hero > div {
+  width: auto;
+}
+.hub .hero small,
+.collectionHeading small {
+  font-size: 10px;
+  letter-spacing: 2.2px;
+  color: #d4b789;
+  font-weight: 600;
+}
+.hub h1 {
+  font-family:
+    Chai Display,
+    Georgia,
+    serif;
+  font-size: clamp(65px, 7.5vw, 108px);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -2.5px;
+  margin: 24px 0;
+}
+.hub h1 em {
+  color: var(--lounge-amber);
+  font-style: normal;
+}
+.hub .hero p {
+  max-width: 360px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #bec1b6;
+  margin: 0 0 25px;
+}
+.hub .hero .rowN {
+  gap: 12px;
+}
+.hub .hero button {
+  font-size: 14px;
+  min-height: 48px;
+  padding: 13px 20px;
+  background: transparent;
+  border-color: #d6d2bd55;
+}
+.hub .hero button.gold {
+  background: var(--lounge-amber);
+  border-color: var(--lounge-amber);
+}
+.hub .hero .rowN svg {
+  width: 18px;
+  height: 18px;
+}
+.hub .loungeArt {
+  width: 100%;
+  margin: 0;
+  position: relative;
+}
+.loungeArt svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.loungeArt figcaption {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-align: right;
+  color: #b7b7a7;
+  margin: 12px 0 0;
+}
+.loungeRail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 66px;
+  border-top: 1px solid #f2e9d629;
+  border-bottom: 1px solid #f2e9d629;
+  font-size: 13px;
+  color: #c8cbbf;
+}
+.loungeRail > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.loungeRail button {
+  padding: 7px 0;
+  min-height: 36px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+  gap: 8px;
+  color: #ead6b1;
+}
+.loungeRail svg {
+  width: 16px;
+  height: 16px;
+}
+.statusDot {
+  width: 6px;
+  height: 6px;
+  background: #8cae80;
+  border-radius: 50%;
+}
+.loungeRail .loungeNote {
+  font-size: 12px;
+  color: #aeb2a4;
+}
+.hub .recentChai {
+  margin: 12px 0 0;
+  gap: 15px;
+}
+.hub .recentChai:empty {
+  display: none;
+}
+.hub .recentChai button {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: 12px;
+  padding: 4px 0;
+  color: #c0c3b5;
+  min-height: 32px;
+}
+.collectionHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  padding-top: 52px;
+}
+.collectionHeading h2 {
+  font:
+    400 49px/1.1 Chai Display,
+    Georgia,
+    serif;
+  letter-spacing: -0.6px;
+  margin: 10px 0 20px;
+}
+.collectionHeading p {
+  color: #aeb4a6;
+  font-size: 13px;
+  margin: 0 0 24px;
+}
+.hub .tabsN {
+  border-top: 0;
+  border-bottom: 1px solid #f2e9d625;
+  padding: 0;
+  gap: 25px;
+  margin: 0 0 28px;
+  flex-wrap: wrap;
+}
+.hub .tabsN button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #adb4a6;
+  padding: 13px 0;
+  font-size: 13px;
+  min-height: 44px;
+  transform: none;
+}
+.hub .tabsN button[aria-pressed="true"] {
+  color: #f3dfb7;
+  border-bottom-color: #e0ad60;
+}
+.hub .shelf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px 22px;
+}
+.hub .shelf button {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0 0 10px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  transform: none;
+}
+.hub .shelf button:is(:hover, :focus-visible) {
+  background: none;
+  box-shadow: none;
+}
+.hub .shelf button svg.gameCover {
+  display: block;
+  position: static;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  border-radius: 6px;
+  overflow: hidden;
+  color: initial;
+  transition: filter 0.2s;
+}
+.hub .shelf b {
+  font-size: 17px;
+  letter-spacing: -0.2px;
+  font-weight: 600;
+  margin: 14px 26px 0 0;
+  color: #f2e9d6;
+}
+.hub .shelf span {
+  font-size: 12px;
+  color: #aeb5a7;
+  margin: 5px 0 0;
+}
+.hub .shelf button > svg:not(.gameCover) {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: 29px;
+  width: 18px;
+  height: 18px;
+  color: #c7ad84;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.hub .shelf button:is(:hover, :focus-visible) > svg:not(.gameCover) {
+  opacity: 1;
+}
+.gameCover .piece {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    translate 0.28s ease,
+    rotate 0.28s ease;
+}
+.hub .shelf button:is(:hover, :focus-visible) .piece {
+  translate: 0 -5px;
+  rotate: -3deg;
+}
+.hub .shelf button:is(:hover, :focus-visible) .piece1 {
+  translate: 0 -10px;
+  rotate: 0deg;
+}
+.hub .shelf button:is(:hover, :focus-visible) .piece2 {
+  rotate: 3deg;
+}
+.loungeFooter {
+  border-top: 1px solid #f2e9d625;
+  margin-top: 64px;
+  padding: 30px 0 35px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.loungeFooter > span {
+  font:
+    27px Chai Display,
+    Georgia,
+    serif;
+}
+.loungeFooter p {
+  font-size: 12px;
+  color: #aeb4a6;
+  margin: 0;
+  flex: 1;
+}
+.loungeFooter small {
+  color: #929b8e;
+  font-size: 10px;
+}
+@media (min-width: 1000px) {
+  body:has(.hub) > #root > header {
+    padding-left: max(5%, calc((100vw - 1200px) / 2));
+    padding-right: max(5%, calc((100vw - 1200px) / 2));
+  }
+}
+@media (max-width: 900px) {
+  .hub .shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px 18px;
+  }
+  .hub .hero {
+    gap: 20px;
+  }
+  .hub h1 {
+    font-size: 76px;
+  }
+  .loungeRail .loungeNote {
+    display: none;
+  }
+  .collectionHeading p {
+    max-width: 190px;
+    text-align: right;
+  }
+}
+@media (max-width: 600px) {
+  .hub {
+    width: 90%;
+  }
+  .hub .hero {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 36px 0 25px;
+  }
+  .hub h1 {
+    font-size: 76px;
+    line-height: 0.95;
+    margin: 21px 0;
+    letter-spacing: -1.8px;
+  }
+  .hub .hero p {
+    font-size: 14px;
+    max-width: 295px;
+    margin-bottom: 22px;
+  }
+  .hub .loungeArt {
+    width: 83%;
+    max-width: 330px;
+    justify-self: center;
+    margin-top: 5px;
+  }
+  .loungeArt figcaption {
+    font-size: 7px;
+    letter-spacing: 1.5px;
+    margin-top: 2px;
+  }
+  .hub .hero button {
+    font-size: 13px;
+    min-height: 46px;
+    padding: 12px 16px;
+  }
+  .loungeRail {
+    padding: 12px 0;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .loungeRail > div {
+    gap: 8px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .loungeRail > div button {
+    margin-left: auto;
+  }
+  .loungeRail > button {
+    font-size: 12px;
+  }
+  .collectionHeading {
+    padding-top: 32px;
+  }
+  .collectionHeading h2 {
+    font-size: 40px;
+    margin-bottom: 16px;
+  }
+  .collectionHeading p {
+    display: none;
+  }
+  .hub .tabsN {
+    gap: 7px 18px;
+    margin-bottom: 22px;
+  }
+  .hub .tabsN button {
+    font-size: 12px;
+    padding: 10px 0;
+    min-height: 38px;
+  }
+  .hub .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 14px;
+  }
+  .hub .shelf b {
+    font-size: 15px;
+    margin: 11px 0 0;
+    letter-spacing: -0.35px;
+  }
+  .hub .shelf span {
+    font-size: 11px;
+  }
+  .hub .shelf button > svg:not(.gameCover) {
+    display: none;
+  }
+  .loungeFooter {
+    margin-top: 40px;
+    gap: 12px;
+    padding: 25px 0;
+  }
+  .loungeFooter p {
+    flex-basis: 100%;
+    line-height: 1.5;
+  }
+  .hub .recentChai {
+    gap: 3px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gameCover .piece {
+    transition: none !important;
+    translate: none !important;
+    rotate: none !important;
+  }
+}
+body:has(.hub) {
+  background: #191d1c;
+}
+.hub .shelf b,
+.hub .shelf span {
+  font-family:
+    Chai Sans,
+    Arial,
+    sans-serif;
+}
+.hub .hero h1 {
+  text-shadow: none;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+.nightN > h2 {
+  font-family:
+    Chai Display,
+    Georgia,
+    serif;
+  font-weight: 400;
+  font-style: normal;
+}
+/* Resize controls immediately when rotating a phone or narrowing a window. */
+header nav button {
+  transition:
+    background-color 0.17s,
+    color 0.17s,
+    border-color 0.17s;
+}
+header nav .acctBtn{border-radius:8px}
+@media(max-width:395px){body:has(.hub) header:has(.signupBtn) .brand{font-size:21px}}

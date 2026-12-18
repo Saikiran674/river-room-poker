@@ -74,21 +74,24 @@ export function Hub({ children, create, join, name, account }) {
           <small>
             {account.data?.me
               ? 'WELCOME BACK · ' + account.data.me.handle.toUpperCase()
-              : 'PRIVATE GAME NIGHTS'}
+              : 'THE GAME NIGHT CLUB'}
           </small>
           {account.data?.news && <p>{account.data.news}</p>}
           <h1>
-            Chai’s ready.
-            <br /> <em>Who’s playing?</em>
+            Stay for
+            <br /> <em>one more.</em>
           </h1>
-          <p>Your favourite games, your favourite people. Bring the chai.</p>
+          <p>
+            Good games. Great company. A little friendly rivalry. Your table is
+            waiting.
+          </p>
           <div className="rowN">
             <button
               className="gold"
               onClick={() => create(account.data?.me?.favorite || 'poker')}
             >
               <Plus />
-              Create room
+              Start a game
             </button>
             <button onClick={() => join('')}>
               <Users />
@@ -99,89 +102,38 @@ export function Hub({ children, create, join, name, account }) {
         </div>
         {children}
       </section>
-      {account.data?.me && (
-        <div className="onlineRail">
-          <b>● Friends online</b>
-          {account.data.friends
-            .filter((f) => f.accepted && f.online)
-            .map((f) => (
-              <span key={f.handle}>
-                {f.avatar} {f.handle}
-              </span>
-            ))}
-          <button
-            onClick={() => document.querySelector('.presenceChai')?.click()}
-          >
-            <Users /> Friends
-          </button>
-        </div>
-      )}
-      <div className="quickChai">
-        <section className="quickCard">
-          <small>Pick up where you left off</small>
-          <h3>Back to your table</h3>
-          {(account.data?.rooms?.length
-            ? account.data.rooms
-            : store.rooms || []
-          )
-            .slice(0, 2)
-            .map((x) => (
-              <div key={x.code}>
-                <p>
-                  {catalog[x.mode]?.[0] || 'Game room'} · {x.title || x.code}
-                </p>
-                <button onClick={() => join(x.code)}>Continue room ↗</button>
-              </div>
-            ))}
-          {!account.data?.rooms?.length && !store.rooms?.length && (
-            <p>Your recent rooms will appear here.</p>
-          )}
-        </section>
-        <section className="quickCard">
-          <small>The gang is here</small>
-          <h3>Friends online</h3>
-          {account.data?.friends
-            ?.filter((f) => f.accepted && f.online)
-            .slice(0, 4)
-            .map((f) => (
-              <div className="friendQuick" key={f.handle}>
-                <span>{f.avatar}</span>
-                <b>{f.handle}</b>
-                {f.room ? (
-                  <button onClick={() => join(f.room)}>
-                    Join {catalog[f.mode]?.[0] || 'game'}
-                  </button>
-                ) : (
-                  <small>In the lounge</small>
-                )}
-              </div>
-            ))}
-          {!account.data?.friends?.some((f) => f.accepted && f.online) && (
-            <p>No friends online yet. Chintu is always ready.</p>
-          )}
+      <div className="loungeRail">
+        <div>
+          <span className="statusDot" />
+          <span>
+            {account.data?.friends?.filter((f) => f.accepted && f.online)
+              .length || 0}{' '}
+            friends online
+          </span>
           <button
             onClick={() =>
               account.data?.me
-                ? document.querySelector('.presenceChai')?.click()
+                ? document
+                    .querySelector<HTMLButtonElement>('.presenceChai')
+                    ?.click()
                 : account.show('Sign in')
             }
           >
-            Find your friends
+            Find your people <ArrowUpRight />
           </button>
-        </section>
-        <section className="quickCard">
-          <small>Your next favourite</small>
-          <h3>Make a night of it</h3>
-          <p>
-            Pick a game, invite your friends and catch up on voice while you play.
-          </p>
-          <button
-            className="gold"
-            onClick={() => create(account.data?.me?.favorite || 'poker')}
-          >
-            Start game night
-          </button>
-        </section>
+        </div>
+        {(account.data?.rooms?.length ? account.data.rooms : store.rooms || [])
+          .slice(0, 1)
+          .map((x) => (
+            <button key={x.code} onClick={() => join(x.code)}>
+              Back to {catalog[x.mode]?.[0] || 'your table'} <ArrowUpRight />
+            </button>
+          ))}
+        {!account.data?.rooms?.length && !store.rooms?.length && (
+          <span className="loungeNote">
+            Solo tonight? Play a round with Chintu.
+          </span>
+        )}
       </div>
       <div className="recentChai" aria-label="Recently played">
         {[
@@ -195,12 +147,19 @@ export function Hub({ children, create, join, name, account }) {
             (k) =>
               catalog[k] && (
                 <button key={k} onClick={() => create(k)}>
-                  {catalog[k][1]} Play {catalog[k][0]} again
+                  Play {catalog[k][0]} again ↗
                 </button>
               ),
           )}
       </div>
-      <div className="tabsN">
+      <div className="collectionHeading">
+        <div>
+          <small>SOMETHING FOR EVERYONE</small>
+          <h2>Pick your game.</h2>
+        </div>
+        <p>Bring your friends. We’ll bring the games.</p>
+      </div>
+      <div className="tabsN" aria-label="Game categories">
         {categories.map((x) => (
           <button
             key={x}
@@ -281,7 +240,11 @@ export function Hub({ children, create, join, name, account }) {
             if (filter !== categories[0] && filter !== categories[category])
               return null
             return (
-              <button key={k} onClick={() => create(k)}>
+              <button
+                key={k}
+                aria-label={`Play ${title}`}
+                onClick={() => create(k)}
+              >
                 <Cover mode={k} />
                 <ArrowUpRight />
                 <b>{title}</b>
@@ -294,6 +257,11 @@ export function Hub({ children, create, join, name, account }) {
           })}
         </section>
       )}
+      <footer className="loungeFooter">
+        <span>Chips With Chai</span>
+        <p>Made for the people you never want to say goodnight to.</p>
+        <small>Private rooms · Play chips · Good company</small>
+      </footer>
     </main>
   )
 }
