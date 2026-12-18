@@ -144,10 +144,15 @@ function Snake({ r, act, own }) {
           {Object.entries(links).map(([s, t]) => {
             const [x, y] = at(+s),
               [a, b] = at(t),
-              d = Math.hypot(x - a, y - b)
+              d = Math.hypot(x - a, y - b),
+              giant = +s === 99,
+              curve = giant
+                ? `M0 0 C${d*.12} -9 ${d*.2} 9 ${d/3} 0 S${d*.54} -9 ${d*2/3} 0 S${d*.88} 9 ${d} 0`
+                : `M0 0C${d*.35} -9 ${d*.6} 9 ${d} 0`
             return (
               <g
                 key={s}
+                data-snake={+s > t ? `${s}-${t}` : undefined}
                 transform={
                   'translate(' +
                   x +
@@ -168,9 +173,9 @@ function Snake({ r, act, own }) {
                 ) : (
                   <>
                     {[
-                      ['#550f3c', 3],
-                      ['#ff6585', 2.4],
-                      ['#ffcad0', 1],
+                      [giant ? '#681e1c' : '#550f3c', giant ? 4.4 : 3],
+                      [giant ? '#ed6549' : '#ff6585', giant ? 3.6 : 2.4],
+                      [giant ? '#ffd090' : '#ffcad0', giant ? 1.5 : 1],
                     ].map(([stroke, w], j) => (
                       <path
                         key={j}
@@ -178,18 +183,10 @@ function Snake({ r, act, own }) {
                         strokeWidth={w}
                         strokeDasharray={j === 2 ? '1 2' : undefined}
                         fill="none"
-                        d={
-                          'M0 0C' +
-                          d * 0.35 +
-                          ' -9 ' +
-                          d * 0.6 +
-                          ' 9 ' +
-                          d +
-                          ' 0'
-                        }
+                        d={curve}
                       />
                     ))}
-                    <ellipse rx="2.5" ry="2" fill="#fc5876" />
+                    <ellipse rx={giant ? 3.4 : 2.5} ry={giant ? 2.7 : 2} fill={giant ? "#ed6549" : "#fc5876"} />
                     <circle cx="-1" cy="-.85" r=".55" />
                     <circle cx="-1" cy=".85" r=".55" />
                   </>

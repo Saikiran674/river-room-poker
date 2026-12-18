@@ -18,7 +18,7 @@ export const links = {
   76: 54,
   89: 68,
   95: 74,
-  99: 78,
+  99: 12,
 }
 export function scorecard(frames) {
   let sum = 0

@@ -447,6 +447,20 @@ console.log(
       ),
     )
   const snake = start('snakes', 4)
+  const rollRandom = crypto.getRandomValues
+  try {
+    crypto.getRandomValues = (values) => { values.fill(0); return values }
+    const player = snake.round.turn
+    snake.round.spots[player] = 98
+    run(snake, player, 'roll')
+    assert.equal(snake.round.roll.to, 99)
+    assert.equal(snake.round.roll.end, 12)
+    assert.equal(snake.round.spots[player], 12, 'The top snake slides from 99 to 12')
+    assert.match(snake.round.message, /Snake!/)
+    assert(!snake.round.done)
+  } finally {
+    crypto.getRandomValues = rollRandom
+  }
   for (let j = 0; j < 6000 && !snake.round.done; j++) {
     snake.round.readyAt = 0
     run(snake, snake.round.turn, 'roll')
