@@ -74,17 +74,14 @@ export function Hub({ children, create, join, name, account }) {
           <small>
             {account.data?.me
               ? 'WELCOME BACK · ' + account.data.me.handle.toUpperCase()
-              : 'THE GAME NIGHT CLUB'}
+              : 'YOUR GAME NIGHT, SORTED'}
           </small>
           {account.data?.news && <p>{account.data.news}</p>}
           <h1>
-            Stay for
-            <br /> <em>one more.</em>
+            Chai’s ready.
+            <br /> <em>Who’s playing?</em>
           </h1>
-          <p>
-            Good games. Great company. A little friendly rivalry. Your table is
-            waiting.
-          </p>
+          <p>Your favourite games, your favourite people. Pull up a chair.</p>
           <div className="rowN">
             <button
               className="gold"
@@ -119,7 +116,7 @@ export function Hub({ children, create, join, name, account }) {
                 : account.show('Sign in')
             }
           >
-            Find your people <ArrowUpRight />
+            Friends <ArrowUpRight />
           </button>
         </div>
         {(account.data?.rooms?.length ? account.data.rooms : store.rooms || [])
@@ -154,10 +151,10 @@ export function Hub({ children, create, join, name, account }) {
       </div>
       <div className="collectionHeading">
         <div>
-          <small>SOMETHING FOR EVERYONE</small>
-          <h2>Pick your game.</h2>
+          <small>THE LOUNGE</small>
+          <h2>What are we playing?</h2>
         </div>
-        <p>Bring your friends. We’ll bring the games.</p>
+        <p>19 games. One place to hang out.</p>
       </div>
       <div className="tabsN" aria-label="Game categories">
         {categories.map((x) => (
@@ -259,7 +256,7 @@ export function Hub({ children, create, join, name, account }) {
       )}
       <footer className="loungeFooter">
         <span>Chips With Chai</span>
-        <p>Made for the people you never want to say goodnight to.</p>
+        <p>A little chai. A little competition.</p>
         <small>Private rooms · Play chips · Good company</small>
       </footer>
     </main>
