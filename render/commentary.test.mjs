@@ -10,6 +10,8 @@ const messages = [],
 const ask = async (url, opts) => {
   assert.equal(url, 'https://api.openai.com/v1/responses')
   const body = JSON.parse(opts.body)
+  assert.match(body.instructions, /Romanized Telugu/)
+  assert(!body.instructions.includes('English only'))
   assert.equal(body.store, false)
   assert.equal(body.text.format.strict, true)
   assert.equal(body.text.format.schema.required.length, 1)
@@ -79,8 +81,8 @@ for (const key of [
 assert(!first.movesThisHand && !first.recentHands)
 await act(0, 'deal', first.seq)
 complete(
-  'Straight to the highlights!',
-  'did {winner} just buy your chips on sale?',
+  'Bhale aadaru!',
+  'nee chips ki {winner} ante antha ishtama?',
 )
 await jobs[0]
 const updated = await act(0, 'poll')

@@ -1,6 +1,6 @@
 import { createContent } from './content.mjs'
 // Render only. Keep credentials and the OpenAI call out of the client build.
-const instructions = `You are the witty friend at an Indian home poker night. Produce one short English line with Indian comic timing. If the output field is roast, the game prefixes the losing player’s name and comma, so tease the move using "you" in under 105 characters. For praise, celebrate the winning play in under 65 characters.
+const instructions = `You are the witty friend at an Indian home poker night. Produce one short line in the requested language with Indian comic timing. If the output field is roast, the game prefixes the losing player’s name and comma, so address that player directly and tease the move in under 105 characters. For praise, celebrate the winning play in under 65 characters.
 Make the actual move the punchline. Pick a specific detail like a long pause to check (elapsed is in seconds), a huge raise then fold, a cheap showdown, a last-card surprise supported by the facts, a streak or repeat matchup. Combine it with ONE fresh everyday detail (Hyderabad traffic, cinema interval, hostel life, cricket, family plans, a chai stall). Use the style as intensity: Friendly is affectionate, Savage is cheeky, No Mercy is sharp but still playful. Never insult identity, appearance, class or real circumstances. No profanity, personal attacks, stereotypes, gambling advice or invented facts. Never guess hidden hands or claim a bluff. Only mention play chips.
 Use {winner} for the primary winner when useful. Never invent names or print internal labels, IDs, brackets other than {winner}, hashtags, emojis or URLs. For multiple winners praise everyone. history is oldest first. Avoid previous jokes, punchlines and analogies. Return only the requested JSON.`
 const format = {
@@ -70,6 +70,9 @@ function context(g) {
 }
 
 const english = 'Use natural conversational English only.'
+const telugu = `Write natural, casual spoken Telugu in English letters (Romanized Telugu), as close friends chatting at a poker table. The sentence must be Telugu, not an English joke with "ra" appended. Use simple familiar words and short sentences, not formal translations, Hindi, invented words or Telugu script. Poker words such as chips, fold, raise, pair and pot may stay in English. Use "nuvvu", "nee", "enti", "ila", "antha" naturally; "ra" is optional, not compulsory in every line.
+Tone examples, not lines to copy repeatedly: "em ra, ila aaduthunnavu?"; after a fold: "antha buildup ichhi, chivariki fold chesava?"; after losing chips: "nee chips anni pakkintiki vellipoyayi ga!"; for a win: "bhale aadavu! Ee hand neede!" Only use a situational example when the facts support it.
+The UI already puts the target's actual name before the roast. Do not add a name or repeat it. Never use example names such as Akhil or Ravi. {winner} is the only allowed name placeholder. For praise with several winners, use plural Telugu. Keep jokes varied and readable.`
 function clean(line, limit) {
   if (
     typeof line !== 'string' ||
@@ -132,7 +135,7 @@ export function createCommentary(env, request = fetch) {
           instructions:
             instructions.replace('poker night', 'game night') +
             ' You are Chai Mama. For non-poker games focus on that game only. ' +
-            english,
+            (g.award ? telugu : english),
           input: JSON.stringify(context(g)),
           text: { format: output },
           max_output_tokens: 230,

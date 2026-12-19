@@ -167,6 +167,8 @@ assert(
 )
 const ai = createCommentary({ OPENAI_API_KEY: 'fake' }, async (_, opts) => {
   assert(!opts.body.includes('Seat0'))
+  assert.match(JSON.parse(opts.body).instructions, /English only/)
+  assert(!JSON.parse(opts.body).instructions.includes('Romanized Telugu'))
   return Response.json({
     status: 'completed',
     output: [
