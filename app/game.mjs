@@ -1,7 +1,7 @@
 import {setup,night,roundView,depart,record} from './night/room.mjs'
 import {social,profile,idle,bestFive,sounds} from './social.mjs'
 import {dealOrder} from './deal-order.mjs'
-import {loanAction,privateLoans} from './loans.mjs'
+import {loanAction,privateLoans,settleApprovedLoans} from './loans.mjs'
 import {settleAwards} from "./awards.mjs"
 import {reactions} from './reactions.mjs'
 export const hands=['High Card','One Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush','Royal Flush']
@@ -99,6 +99,7 @@ function advance(g,i){
  })
  g.result=[...paid].map(([p,n])=>p.name+' wins '+n+(g.show?' · '+label([...p.cards,...g.board]):' · All others folded'))
  for(let p of g.ps){p.total=p.bet=0;if(!p.fold)p.status=''}
+ settleApprovedLoans(g)
 }
 export function limits(g,p){
  let min=g.price+g.min,max=p.stack+p.bet
@@ -183,11 +184,11 @@ export function move(g,id,a){
  if(wasResult&&allReady(g))deal(g)
  g.seq++;return
  }
+ if(['borrow','lend','decline','cancelLoan','repay'].includes(a.type)){check(a.seq===g.seq);return loanAction(g,p,a)}
  check(!g.paused,'The host paused this hand.')
  check(a.seq===g.seq)
  check(!g.proposal,'Finish voting first.')
  check(!g.round||g.round.done,'Finish this round first.')
- if(['borrow','lend','decline','cancelLoan','repay'].includes(a.type))return loanAction(g,p,a)
  check(!g.mode||g.mode==='poker')
  if(a.type==='deal'){
    check(!p.away&&p.stack>0,'You need chips to play.')

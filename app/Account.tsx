@@ -1,3 +1,5 @@
+import GoogleSignIn from './GoogleSignIn'
+import { finishGoogleReturn } from './google-auth.mjs'
 import { Medal } from './Progress'
 import { useEffect, useState } from 'react'
 import { member, setToken } from './session'
@@ -19,6 +21,7 @@ export function useAccount() {
       const cfg = await fetch('/api/config').then((r) => (r.ok ? r.json() : {}))
       if (!cfg.url) return
       const { createClient } = await import('@supabase/supabase-js')
+      const callbackLocation = {search: location.search, hash: location.hash}
       const client = createClient(cfg.url, cfg.key, {
         auth: { flowType: 'pkce', detectSessionInUrl: true },
       })
@@ -44,7 +47,12 @@ export function useAccount() {
         else show(p=>['Sign in','Sign up','Profile','Reconnect'].includes(p)?'':p)
       }
       const result = await client.auth.getSession()
-      if (result.error) throw result.error
+      const oauthReturn = finishGoogleReturn(callbackLocation, history, sessionStorage)
+      if (result.error && !oauthReturn) throw result.error
+      if (oauthReturn && (result.error || !result.data.session)) {
+        fail('Google sign-in was canceled or could not finish. Please try again.')
+        show('Sign in')
+      }
       await changed(result.data.session).catch((e) => {
         fail(e.message)
         show('Reconnect')
@@ -102,7 +110,7 @@ export function useAccount() {
   return { auth, data, set, panel, show, error, fail, ready, retry }
 }
 
-function Login({ auth, close, initial }) {
+function Login({ auth, close, initial, initialError }) {
   const [mode, setMode] = useState(initial)
   const [email, address] = useState('')
   const [password, change] = useState('')
@@ -110,7 +118,7 @@ function Login({ auth, close, initial }) {
   const [code, enter] = useState('')
   const [sent, wait] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [err, fail] = useState('')
+  const [err, fail] = useState(initialError || '')
   const [notice, inform] = useState('')
   const signup = mode === 'Sign up'
   const reset = mode === 'Reset password'
@@ -226,6 +234,7 @@ function Login({ auth, close, initial }) {
           'Welcome back. Pick up where you left off.'
         )}
       </p>
+      {!reset&&!sent&&<GoogleSignIn auth={auth} busy={busy} setBusy={setBusy} fail={fail}/>}
       <form onSubmit={submit}>
         {!sent && (
           <label>
@@ -527,6 +536,7 @@ export function Account({ account, room, join }) {
             {!d && panel==='Reconnect' ? <><h2>Could not load your account</h2><p>Your saved session is still on this device. Retry loading your profile.</p>{error&&<p role="alert">{error}</p>}<button className="gold" onClick={()=>account.retry()}>Retry account</button><button onClick={logout}>Sign out</button></> : !d ? (
               <Login
                 auth={auth}
+                initialError={error}
                 close={close}
                 initial={panel === 'Sign up' ? panel : 'Sign in'}
               />

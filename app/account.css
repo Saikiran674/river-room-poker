@@ -124,3 +124,8 @@ header nav .acctBtn {
     font-size: 16px;
   }
 }
+
+.acct .googleSignIn{width:100%;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:8px;font-weight:600;min-height:44px}
+.acct .googleSignIn:hover{background:#f3f4f5;color:#1f1f1f}
+.authDivider{display:flex;align-items:center;gap:12px;margin:18px 0;color:#bfd0c7;font-size:12px}
+.authDivider:before,.authDivider:after{content:'';height:1px;background:#d6e3da33;flex:1}

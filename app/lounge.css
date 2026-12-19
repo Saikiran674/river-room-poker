@@ -457,3 +457,10 @@ body:has(.hub) {
     transform: none !important;
   }
 }
+
+.tableTools .chipsToggle{position:relative;gap:5px;white-space:nowrap}
+.loanBadge{background:#ffcf75;color:#123b2c;border-radius:50%;font-size:11px;min-width:17px;padding:1px 4px}
+.dialog.loans{width:min(520px,94vw);max-height:85dvh;overflow-y:auto}
+.dialog.loans>.loans{border:0;padding:0;max-width:100%;margin:0}
+.dialog.loans p{line-height:1.5}
+@media(max-width:600px){.tableTools .chipsToggle{min-width:32px;padding:6px}.chipsToggle>span{display:none}.chipsToggle .loanBadge{position:absolute;right:-3px;top:-5px}}
