@@ -25,6 +25,7 @@ export function sportAudio() {
   }
   return {
     unlock,
+    horn() {tone(392,370,.28,.045,'square');tone(494,466,.28,.025,'triangle')},
     roll() {
       tone(95, 45, 2.4, 0.045, 'sawtooth')
     },

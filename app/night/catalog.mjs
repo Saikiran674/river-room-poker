@@ -15,10 +15,10 @@ export const catalog = {
   ],
   racing: [
     'Racing',
-    '🏎️',
+    '🛺',
     1,
     6,
-    'Race the 2.2 km coastal highway in 90 seconds. Automatic acceleration. Steer with arrow keys or A/D and brake with Space. Collect turquoise boost gates and dodge traffic. Fastest finish wins.',
+    'Chai Rush: race auto-rickshaws through 2.2 km of Indian city streets in 90 seconds. Automatic acceleration. Steer with arrow keys or A/D and brake with Space. Press H to honk. Collect turquoise boost gates and dodge traffic. Fastest finish wins.',
   ],
   chess: [
     'Chess',

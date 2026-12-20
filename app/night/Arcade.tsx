@@ -6,6 +6,7 @@ import { CircleHelp, X, Dices } from 'lucide-react'
 import { links } from './sports.mjs'
 const Bowl = lazy(() => import('./Bowl'))
 const Drive = lazy(() => import('./Drive'))
+const RacingLobby = lazy(() => import('./Drive').then(m=>({default:m.RacingLobby})))
 import './arcade.css'
 const array = (n) => Array.from({ length: n }, (_, i) => i)
 const colors = [
@@ -325,7 +326,9 @@ export default function Arcade(props) {
             <TambolaLobby {...props} />
           </details>
         ) : null)}
-      {!r ? (
+      {!r && g.mode==='racing' ? (
+        <Suspense fallback={<p>Opening Chai Chowk…</p>}><RacingLobby host={host} busy={busy} count={active.length} min={min} blocked={!!g.proposal} start={()=>act('start')}/></Suspense>
+      ) : !r ? (
         <div className="waitA">
           <div>{help}</div>
           <strong>
