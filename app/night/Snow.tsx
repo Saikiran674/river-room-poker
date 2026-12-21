@@ -77,11 +77,14 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
     keys = useRef(new Set()),
     live = useRef(null)
   const [error, setError] = useState(''),
+    [detailReady, setDetailReady] = useState(false),
     [expanded, expand] = useState(false)
   const seat = Math.max(0, r.i)
   live.current = { r, act, busy, soundOn }
   useEffect(() => {
-    let scene, raf
+    let scene,
+      raf,
+      activeScene = true
     try {
       scene = snowScene(canvas.current, r.names, seat, r.seed)
     } catch {
@@ -90,6 +93,14 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
       )
       return
     }
+    scene.ready
+      .then(() => {
+        if (activeScene) setDetailReady(true)
+      })
+      .catch(() => {
+        if (activeScene)
+          setError('Mountain textures could not load. Refresh to try again.')
+      })
     const audio = snowAudio(),
       held = keys.current
     const unlock = () => {
@@ -220,6 +231,7 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
     document.addEventListener('visibilitychange', reset)
     window.addEventListener('pointerdown', unlock)
     return () => {
+      activeScene = false
       cancelAnimationFrame(raf)
       held.clear()
       scene.dispose()
@@ -277,6 +289,11 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
         aria-label="Snowboarding down a snowy alpine mountain"
       />
       <div className="summitShade" />
+      {!detailReady && !error && (
+        <div className="summitLoading" role="status">
+          Loading mountain detail…
+        </div>
+      )}
       <div className="summitHud" ref={hud}>
         <div className="summitBrand">
           <MountainSnow size={22} />
@@ -401,15 +418,25 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
 }
 export function SnowLobby({ host, busy, count, min, blocked, start }) {
   const canvas = useRef(null),
-    [error, setError] = useState(false)
+    [error, setError] = useState(false),
+    [ready, setReady] = useState(false)
   useEffect(() => {
-    let s, frame
+    let s,
+      frame,
+      mounted = true
     try {
       s = snowScene(canvas.current, [], 0)
     } catch {
       setError(true)
       return
     }
+    s.ready
+      .then(() => {
+        if (mounted) setReady(true)
+      })
+      .catch(() => {
+        if (mounted) setError(true)
+      })
     const c = { ...rider(), d: 12 }
     function loop(t) {
       s.draw(c, { preview: true, cars: [] }, -4000, t)
@@ -417,6 +444,7 @@ export function SnowLobby({ host, busy, count, min, blocked, start }) {
     }
     frame = requestAnimationFrame(loop)
     return () => {
+      mounted = false
       cancelAnimationFrame(frame)
       s.dispose()
     }
@@ -455,10 +483,15 @@ export function SnowLobby({ host, busy, count, min, blocked, start }) {
         </p>
         <button
           className="gold"
-          disabled={!host || busy || count < min || blocked || error}
+          disabled={!host || busy || count < min || blocked || error || !ready}
           onClick={start}
         >
-          {host ? 'Drop in' : 'Waiting for host'} <ArrowUp size={18} />
+          {!ready && !error
+            ? 'Loading mountain…'
+            : host
+              ? 'Drop in'
+              : 'Waiting for host'}{' '}
+          <ArrowUp size={18} />
         </button>
         <small>
           {error

@@ -2,6 +2,14 @@ import { T, stage, material, box, label } from './sport-scene.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { ground, trail, obstacle, hash, snowLength } from './snow.mjs'
+import {
+  fbm,
+  skyDome,
+  loadMaterials,
+  mountainRange,
+  forest,
+  powderMaterial,
+} from './snow-art.mjs'
 const colors = [
   '#ed652d',
   '#2ca9b7',
@@ -19,7 +27,7 @@ function body(parent, geometry, mat, x = 0, y = 0, z = 0) {
   return m
 }
 function capsule(parent, x, y, z, r, len, mat) {
-  return body(parent, new T.CapsuleGeometry(r, len, 5, 10), mat, x, y, z)
+  return body(parent, new T.CapsuleGeometry(r, len, 8, 16), mat, x, y, z)
 }
 function mergeStatic(group) {
   const byMaterial = new Map()
@@ -46,14 +54,33 @@ function makeRider(color) {
     pose = new T.Group()
   root.add(tilt)
   tilt.add(pose)
-  const orange = material(color, 0.86),
+  const orange = new T.MeshPhysicalMaterial({
+      color,
+      roughness: 0.8,
+      sheen: 0.6,
+      sheenColor: new T.Color(color),
+    }),
     dark = material('#253346', 0.9),
     glove = material('#17222e'),
     white = material('#e4e9e9', 0.3),
     visor = material('#202c3d', 0.15, 0.65),
     boot = material('#151d28'),
     strap = material('#73796c'),
-    boardMat = material('#db522d', 0.3)
+    boardMat = material('#d95c30', 0.3)
+  orange.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 clothP;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nclothP=position;',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 clothP;')
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\nfloat weave=sin(clothP.x*450.)*sin(clothP.y*450.);float folds=sin(clothP.y*38.+sin(clothP.x*12.)*2.);diffuseColor.rgb*=.95+weave*.015+folds*.035;',
+      )
+  }
   const shape = new T.Shape()
   shape.moveTo(-0.9, -0.16)
   shape.quadraticCurveTo(-1.14, 0, -0.9, 0.16)
@@ -75,6 +102,13 @@ function makeRider(color) {
     0.05,
     0,
   )
+  const bp = board.geometry.attributes.position
+  for (let i = 0; i < bp.count; i++) {
+    const x = bp.getX(i)
+    bp.setX(i, x * 0.82)
+    bp.setZ(i, bp.getZ(i) + Math.pow(Math.max(0, Math.abs(x) - 0.65), 2) * 1.4)
+  }
+  board.geometry.computeVertexNormals()
   board.rotation.x = -Math.PI / 2
   box(pose, 0, 0.1, 0, 1.1, 0.015, 0.12, dark)
   for (const x of [-0.4, 0.4]) {
@@ -92,7 +126,12 @@ function makeRider(color) {
     const calf = capsule(pose, side * 0.39, 0.45, 0.1, 0.13, 0.29, dark)
     calf.rotation.x = 0.48
   }
-  capsule(hips, 0, 0.34, 0, 0.33, 0.35, orange)
+  capsule(hips, 0, 0.34, 0, 0.275, 0.38, orange)
+  capsule(hips, 0, 0.72, 0, 0.21, 0.06, orange)
+  for (const side of [-1, 1]) {
+    box(hips, side * 0.14, 0.28, -0.26, 0.17, 0.1, 0.035, dark)
+    box(hips, side * 0.24, 0.48, -0.17, 0.035, 0.27, 0.025, white)
+  }
   box(hips, 0, 0.4, -0.315, 0.025, 0.67, 0.02, glove)
   const backpack = body(
     hips,
@@ -134,72 +173,65 @@ function makeRider(color) {
     arms.push(arm)
   }
   ;[pose, hips, head, ...arms].forEach(mergeStatic)
+  let lastAir = false,
+    compression = 0,
+    smoothSpin = 0
   return {
     root,
-    draw(c, time) {
+    draw(c, time, dt = 0.016) {
       const lean = c.steer || 0,
         air = c.y > 0
-      root.rotation.y = -lean * 0.5 + (air ? c.spin : 0)
+      if (lastAir && !air) compression = 0.18
+      lastAir = air
+      compression *= Math.exp(-dt * 9)
+      const spinTarget = air
+        ? c.spin
+        : Math.round(smoothSpin / (Math.PI * 2)) * Math.PI * 2
+      smoothSpin += (spinTarget - smoothSpin) * (1 - Math.exp(-dt * 18))
+      root.rotation.y = Math.PI / 2 - lean * 0.55 + smoothSpin
       tilt.rotation.z =
-        -lean * 0.22 + (c.hit ? Math.sin(time * 0.025) * 0.16 : 0)
+        -lean * 0.28 + (c.hit ? Math.sin(time * 0.025) * 0.18 : 0)
       tilt.rotation.x = c.hit ? -0.35 : air ? 0.12 : 0.04
-      hips.rotation.x = air ? 0.38 : 0.14 + Math.abs(lean) * 0.15
-      hips.position.y = 0.78 - (air ? 0.15 : Math.abs(lean) * 0.06)
+      hips.rotation.x = air ? 0.32 : 0.15 + Math.abs(lean) * 0.23
+      hips.rotation.y = -0.25 - lean * 0.15
+      hips.position.y =
+        0.78 - (air ? 0.15 : Math.abs(lean) * 0.06) - compression
+      pose.position.y = air ? 0 : Math.sin(time * 0.014) * 0.008 * (c.v / 31)
       arms.forEach((a, i) => {
-        a.rotation.z = (i ? 1 : -1) * (air ? 1.25 : 0.65) + lean * 0.3
+        a.rotation.z = (i ? 1 : -1) * (air ? 1.0 : 0.42) + lean * 0.3
         a.rotation.x = air ? -0.6 : (i ? 1 : -1) * 0.3
       })
-      head.rotation.y = -lean * 0.3
+      head.rotation.y = -0.8 - lean * 0.25
     },
   }
 }
-function firCrown(radius, height) {
-  const g = new T.ConeGeometry(radius, height, 24, 7),
-    p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i),
-      angle = Math.atan2(z, x)
-    const irregular =
-      0.88 +
-      Math.sin(angle * 9) * 0.1 +
-      Math.sin(angle * 17) * 0.06
-    p.setXYZ(
-      i,
-      x * irregular,
-      y + Math.sin(angle * 11) * 0.08 * (1 - y / height),
-      z * irregular,
-    )
-  }
-  g.computeVertexNormals()
-  return g
-}
-function noise(x, z) {
-  return (
-    Math.sin(x * 0.12 + z * 0.07) * 0.5 +
-    Math.sin(x * 0.29 - z * 0.11) * 0.25 +
-    Math.sin(x * 0.67 + z * 0.33) * 0.15 +
-    Math.sin(x * 1.3 - z * 0.7) * 0.1
-  )
-}
 export function snowScene(canvas, names, seat, seed = 42) {
-  const s = stage(canvas, '#c4d6e3', 420),
+  const s = stage(canvas, '#c4d6e3', 1900),
     { scene, camera, renderer, sun } = s
   renderer.setPixelRatio(
     Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.25 : 1.6),
   )
-  renderer.toneMappingExposure = 1.05
+  renderer.toneMappingExposure = 0.85
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  scene.fog = new T.Fog('#bccedb', 160, 2200)
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const windTime = { value: 0 },
+    assets = loadMaterials(renderer)
   camera.far = 2200
   camera.fov = 58
   camera.updateProjectionMatrix()
   const hemi = scene.children.find((x) => x.isHemisphereLight)
   hemi.color.set('#d0e7ff')
   hemi.groundColor.set('#a3b2bd')
-  hemi.intensity = 1.5
+  hemi.intensity = 1.15
   sun.color.set('#ffe2b7')
-  sun.intensity = 3
-  sun.position.set(-50, 75, -90)
+  sun.intensity = 3.2
+  sun.position.set(-64, 42, -72)
+  sun.shadow.mapSize.set(
+    innerWidth < 700 ? 1024 : 2048,
+    innerWidth < 700 ? 1024 : 2048,
+  )
+  sun.shadow.normalBias = 0.035
   sun.shadow.camera.far = 220
   sun.shadow.camera.top = 35
   sun.shadow.camera.bottom = -50
@@ -207,74 +239,10 @@ export function snowScene(canvas, names, seat, seed = 42) {
   target.position.set(0, -8, -20)
   scene.add(target)
   sun.target = target
-  // A distant sky dome and snowy ridge silhouette stay separate from the local slope fog.
-  const sky = new T.Mesh(
-    new T.SphereGeometry(1700, 32, 20),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: {},
-      vertexShader:
-        'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:
-        'varying vec3 v; void main(){vec3 n=normalize(v);float h=smoothstep(-.08,.6,n.y);vec3 col=mix(vec3(.88,.88,.82),vec3(.32,.54,.72),h);float sun=max(0.,dot(n,normalize(vec3(-.65,.35,-1.))));col+=vec3(1.,.74,.4)*pow(sun,90.)*.7;col+=vec3(1.,.9,.7)*pow(sun,1500.);gl_FragColor=vec4(col,1.);}',
-    }),
-  )
-  scene.add(sky)
-  const mountainGeo = new T.PlaneGeometry(2400, 800, 240, 60)
-  mountainGeo.rotateX(-Math.PI / 2)
-  const mp = mountainGeo.attributes.position,
-    mc = []
-  for (let i = 0; i < mp.count; i++) {
-    const x = mp.getX(i),
-      z = mp.getZ(i),
-      peak = Math.max(0, 1 - Math.abs(z) / 470)
-    const ridge =
-      Math.abs(Math.sin(x * 0.009)) +
-      Math.abs(Math.sin(x * 0.021 + 1)) * 0.45 +
-      Math.abs(Math.sin(x * 0.05)) * 0.13
-    const y = peak * (100 + ridge * 210) + noise(x, z) * 30
-    mp.setY(i, y)
-    const snow =
-      noise(x * 0.25, z * 0.25) + Math.sin(x * 0.08 + z * 0.12) * 0.3 > 0.15 ||
-      y > 240
-    const col = new T.Color(snow ? '#e5ebed' : '#728393')
-    col.multiplyScalar(0.86 + hash(i) * 0.16)
-    mc.push(col.r, col.g, col.b)
-  }
-  mountainGeo.setAttribute('color', new T.Float32BufferAttribute(mc, 3))
-  mountainGeo.computeVertexNormals()
-  const mountains = new T.Mesh(
-    mountainGeo,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 1,
-      fog: false,
-    }),
-  )
-  mountains.position.set(0, -90, -950)
-  mountains.scale.y = 0.65
+  const sky = skyDome(scene),
+    mountains = mountainRange(assets.mountain)
   scene.add(mountains)
-  const snow = material('#e2ecf2', 0.93),
-    rock = material('#657784', 0.96),
-    bark = material('#4a5355'),
-    pine = material('#2b4a53', 0.95)
-  // Fine wind-ripple shading provides snow surface detail without a downloaded texture.
-  snow.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 snowPos;')
-      .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nsnowPos=position;',
-      )
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 snowPos;')
-      .replace(
-        '#include <color_fragment>',
-        '#include <color_fragment>\nfloat grain=sin(snowPos.x*19.+sin(snowPos.z*9.))*sin(snowPos.z*27.);float ripple=sin(snowPos.z*4.+snowPos.x*.8);diffuseColor.rgb*=.97+grain*.018+ripple*.025;',
-      )
-  }
+  const { snow, rock } = assets
   const world = new T.Group()
   scene.add(world)
   const terrainGeo = new T.PlaneGeometry(230, 680, 92, 170)
@@ -283,6 +251,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
   terrain.receiveShadow = true
   world.add(terrain)
   const tp = terrainGeo.attributes.position,
+    terrainUV = terrainGeo.attributes.uv,
     originX = new Float32Array(tp.count),
     originZ = new Float32Array(tp.count)
   for (let i = 0; i < tp.count; i++) {
@@ -292,14 +261,18 @@ export function snowScene(canvas, names, seat, seed = 42) {
   let origin = -999
   const visualGround = (x, d) => ground(Math.max(-14, Math.min(14, x)), d)
   const ridgeHeight = (x, d) =>
-    Math.max(0, Math.abs(x) - 13) * (0.1 + Math.max(0, noise(x, d)) * 0.1) +
-    noise(x, d) * Math.min(1, Math.max(0, Math.abs(x) - 12) / 15) * 3
+    Math.max(0, Math.abs(x) - 13) *
+      (0.16 + Math.max(0, fbm(x * 0.05, d * 0.03)) * 0.35) +
+    fbm(x * 0.08, d * 0.05) *
+      Math.min(1, Math.max(0, Math.abs(x) - 12) / 15) *
+      5
   function updateTerrain(d) {
     origin = Math.floor(d / 8) * 8
     for (let i = 0; i < tp.count; i++) {
       const x = originX[i],
         z = originZ[i],
         at = origin - z
+      terrainUV.setXY(i, (x + trail(at)) / 5, at / 5)
       tp.setXYZ(
         i,
         x + trail(at) - trail(origin),
@@ -307,34 +280,28 @@ export function snowScene(canvas, names, seat, seed = 42) {
         z,
       )
     }
+    terrainUV.needsUpdate = true
     tp.needsUpdate = true
     terrainGeo.computeVertexNormals()
   }
-  // Instanced fir trees: trunks, dark branches, and thick white crowns.
-  const trees = 260,
-    treeMeshes = []
-  function instance(geo, mat) {
-    const m = new T.InstancedMesh(geo, mat, trees)
-    m.castShadow = true
-    m.receiveShadow = true
-    m.frustumCulled = false
-    scene.add(m)
-    treeMeshes.push(m)
-    return m
-  }
-  instance(new T.CylinderGeometry(0.12, 0.24, 1.4, 5), bark)
-  for (let layer = 0; layer < 3; layer++) {
-    instance(firCrown(1.7 - layer * 0.36, 2.7 - layer * 0.4), pine)
-    instance(firCrown(1.65 - layer * 0.36, 2.55 - layer * 0.4), snow)
-  }
-  const dummy = new T.Object3D(),
+  const trees = 190,
+    woods = forest(scene, trees, windTime),
     obs = []
   for (let i = 0; i < 20; i++) {
     const root = new T.Group()
     scene.add(root)
-    const stone = body(root, new T.DodecahedronGeometry(1.3, 1), rock)
+    const stone = body(root, new T.IcosahedronGeometry(1.3, 2), rock)
+    const pos = stone.geometry.attributes.position
+    for (let j = 0; j < pos.count; j++) {
+      const x = pos.getX(j),
+        y = pos.getY(j),
+        z = pos.getZ(j),
+        f = 1 + fbm(x * 3 + 1, z * 3 + i) * 0.18
+      pos.setXYZ(j, x * f, y * f, z * f)
+    }
+    stone.geometry.computeVertexNormals()
     stone.scale.set(1.15, 0.7, 1)
-    const cap = body(root, new T.DodecahedronGeometry(1.2, 1), snow, 0, 0.42, 0)
+    const cap = body(root, new T.IcosahedronGeometry(1.2, 2), snow, 0, 0.42, 0)
     cap.scale.set(1.1, 0.38, 0.96)
     obs.push({ root })
   }
@@ -373,21 +340,14 @@ export function snowScene(canvas, names, seat, seed = 42) {
     riders.push(makeRider(colors[0]))
     scene.add(riders[0].root)
   }
-  const particleCount = 300,
+  const particleCount = 480,
     positions = new Float32Array(particleCount * 3),
     particles = Array.from({ length: particleCount }, () => ({ life: 0 })),
+    life = new Float32Array(particleCount),
     pg = new T.BufferGeometry()
   pg.setAttribute('position', new T.BufferAttribute(positions, 3))
-  const flakes = new T.Points(
-    pg,
-    new T.PointsMaterial({
-      color: '#fff7e6',
-      size: 0.075,
-      transparent: true,
-      opacity: 0.65,
-      depthWrite: false,
-    }),
-  )
+  pg.setAttribute('life', new T.BufferAttribute(life, 1))
+  const flakes = new T.Points(pg, powderMaterial())
   flakes.frustumCulled = false
   scene.add(flakes)
   const trackGeo = new T.BufferGeometry(),
@@ -398,7 +358,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
     new T.MeshBasicMaterial({
       color: '#9eb5c5',
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.16,
       side: T.DoubleSide,
       depthWrite: false,
     }),
@@ -409,10 +369,27 @@ export function snowScene(canvas, names, seat, seed = 42) {
   let prevTime = 0,
     particleIndex = 0,
     lastTrack = -10,
-    smoothed = new T.Vector3(0, 3.4, 8)
+    smoothed = new T.Vector3(0, 2.6, 5.8),
+    smoothRider = { x: 0, d: 0, y: 0, steer: 0, v: 0 },
+    lastHit = 0,
+    kick = 0
   function draw(c, r, age, time = performance.now()) {
     const dt = Math.min(0.05, (time - prevTime) / 1000 || 0.016)
     prevTime = time
+    windTime.value = time / 1000
+    sky.update(time / 1000)
+    // Interpolate the fixed physics ticks so the rider and the scenery move at display refresh rate.
+    const alpha = 1 - Math.exp(-dt * 22)
+    if (!smoothRider.started || Math.abs(c.d - smoothRider.d) > 8) {
+      for (const key of ['x', 'd', 'y', 'steer', 'v']) smoothRider[key] = c[key]
+      smoothRider.started = true
+    } else
+      for (const key of ['x', 'd', 'y', 'steer', 'v'])
+        smoothRider[key] += (c[key] - smoothRider[key]) * alpha
+    c = { ...c, ...smoothRider, t: c.t, hit: c.hit, spin: c.spin }
+    if (c.hit > lastHit) kick = 0.14
+    lastHit = c.hit
+    kick *= Math.exp(-dt * 8)
     if (Math.abs(c.d - origin) >= 8) updateTerrain(c.d)
     const by = ground(0, c.d),
       tx = trail(c.d)
@@ -427,22 +404,17 @@ export function snowScene(canvas, names, seat, seed = 42) {
       if (count >= trees) return
       const [px, py, pz] = place(x, d),
         bank = ridgeHeight(x, d)
-      const offsets = [0.5, 1.8, 1.96, 3.15, 3.31, 4.3, 4.46]
-      treeMeshes.forEach((m, j) => {
-        dummy.position.set(px, py + bank + offsets[j] * scale, pz)
-        dummy.scale.setScalar(scale)
-        dummy.rotation.set(0, hash(d) * 6.28, 0)
-        dummy.updateMatrix()
-        m.setMatrixAt(count, dummy.matrix)
-      })
+      woods.set(count, px, py + bank, pz, scale, hash(d) * 6.28)
       count++
     }
     const forestStart = Math.floor((c.d - 50) / 7)
-    for (let i = 0; i < 220; i++) {
+    for (let i = 0; i < 170; i++) {
       const k = forestStart + Math.floor(i / 4),
         at = k * 7 + hash(k + (i % 4)) * 5,
         side = i % 2 ? 1 : -1,
-        x = side * (16 + hash(k * 9 + (i % 4)) * 58)
+        x =
+          side *
+          (15 + hash(k * 9 + (i % 4)) * (at > 550 && at < 1250 ? 32 : 65))
       tree(x, at, 0.75 + hash(k * 11 + (i % 4)) * 1.3)
     }
     const start = Math.max(0, Math.floor((c.d - 60) / 38))
@@ -457,10 +429,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
       } else tree(o.x, o.d, 1.1)
     }
     obs.forEach((o, i) => (o.root.visible = i < rocks))
-    treeMeshes.forEach((m) => {
-      m.count = count
-      m.instanceMatrix.needsUpdate = true
-    })
+    woods.update(count)
     for (let i = 0; i < ramps.length; i++) {
       const k = Math.max(0, Math.floor((c.d - 150) / 220)) + i,
         at = 150 + k * 220
@@ -478,7 +447,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
         model.root.position.copy(targetPosition)
       else model.root.position.lerp(targetPosition, 1 - Math.exp(-dt * 8))
       model.started = true
-      model.draw(p, time)
+      model.draw(p, time, dt)
     })
     if (c.d - lastTrack > 0.35 && c.y < 0.1) {
       history.push({ x: c.x + tx, d: c.d, y: ground(c.x, c.d) + 0.04 })
@@ -506,7 +475,11 @@ export function snowScene(canvas, names, seat, seed = 42) {
     trackGeo.setDrawRange(0, at / 3)
     trackGeo.attributes.position.needsUpdate = true
     if (c.v > 3 && c.y < 0.15) {
-      for (let n = 0; n < (Math.abs(c.steer) > 0.25 ? 7 : 2); n++) {
+      for (
+        let n = 0;
+        n < Math.ceil(dt * 60 * (Math.abs(c.steer) > 0.25 ? 8 : 2));
+        n++
+      ) {
         const p = particles[particleIndex++ % particleCount]
         Object.assign(p, {
           life: 0.6 + Math.random() * 0.5,
@@ -519,6 +492,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
       }
     }
     particles.forEach((p, i) => {
+      life[i] = Math.max(0, p.life)
       if (p.life > 0) {
         p.life -= dt
         p.x += p.vx * dt
@@ -530,23 +504,34 @@ export function snowScene(canvas, names, seat, seed = 42) {
       } else positions[i * 3 + 1] = -1000
     })
     pg.attributes.position.needsUpdate = true
+    pg.attributes.life.needsUpdate = true
     const intro = age < 0 || r.preview,
       ideal = new T.Vector3(
-        intro ? c.x + 5 : c.x - c.steer * 0.65,
-        intro ? 2.5 : 3.4 + Math.min(c.y * 0.55, 1.7),
-        intro ? 5 : 8.3 + c.v * 0.025,
+        intro ? c.x + 4.5 : c.x - c.steer * 0.8,
+        intro ? 2.1 : 2.25 + Math.min(c.y * 0.75, 2.7),
+        intro ? 4.4 : 5.6 + c.v * 0.018,
       )
     smoothed.lerp(ideal, 1 - Math.exp(-dt * 5))
     camera.position.copy(smoothed)
     camera.lookAt(
       c.x + c.steer * 0.5,
-      intro ? 1 : 0.4 + Math.min(c.y * 0.3, 1),
-      intro ? 0 : -13,
+      intro ? 1 : ground(c.x, c.d + 10) - by + 1.9 + Math.min(c.y * 0.4, 1.4),
+      intro ? 0 : -10,
     )
-    camera.rotation.z += c.steer * 0.025
-    camera.fov = 58 + c.v * 0.2
+    if (!reduceMotion)
+      camera.rotation.z += c.steer * 0.035 + kick * Math.sin(time * 0.04)
+    camera.fov = (innerWidth < 650 ? 61 : 54) + c.v * 0.18
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
   }
-  return { draw, dispose: s.dispose, renderer }
+  return {
+    draw,
+    ready: assets.ready,
+    dispose() {
+      woods.dispose()
+      s.dispose()
+      assets.dispose()
+    },
+    renderer,
+  }
 }
