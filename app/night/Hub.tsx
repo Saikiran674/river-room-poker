@@ -228,6 +228,7 @@ export function Hub({ children, create, join, name, account }) {
                     'cricket',
                     'pool',
                     'racing',
+                    'snow',
                     'bowling',
                     'chess',
                     'snakes',

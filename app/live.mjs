@@ -5,6 +5,7 @@ import { random } from './night/core.mjs'
 import { safe, square } from './night/board.mjs'
 import { total, choices, value } from './night/blackjack.mjs'
 import { declare } from './night/cards.mjs'
+import { snowStep, snowLength, snowTicks, snowBot } from './night/snow.mjs'
 import { gate, step, lengthM } from './night/drive.mjs'
 import { group, cleared, pockets, free, R } from './night/pool.mjs'
 import { Chess } from 'chess.js'
@@ -40,7 +41,7 @@ export function prepareSolo(g, a) {
     r &&
     !r.done &&
     r.players[r.turn]?.startsWith('bot:') &&
-    !['draw', 'act', 'racing', 'tambola'].includes(r.kind) &&
+    !['draw', 'act', 'racing', 'snow', 'tambola'].includes(r.kind) &&
     !(r.kind === 'cricket' && r.phase === 'bat') &&
     !(r.kind === 'lie' && r.options)
   // Store one deadline per decision. Polls, chat and reconnects don't reroll it.
@@ -305,6 +306,13 @@ function ludoValue(r, i, k) {
   )
 }
 function action(r, i, difficulty) {
+  if (r.kind === 'snow') {
+    const c={...r.cars[i]}, at=c.t; let keys=''
+    const until=Math.min(snowTicks,Math.floor((Date.now()-r.go)/50))
+    while(c.t<until && c.d<snowLength){ const key=snowBot(c,r.seed,difficulty);snowStep(c,key,r.seed);keys+=key.toString(36) }
+    if(keys)return {op:'drive',value:{at,keys}}
+    return
+  }
   if (r.kind === 'racing') return drive(r, i, difficulty)
   if (r.kind === 'blackjack' && r.stage === 'bets')
     return r.stake[i] === null

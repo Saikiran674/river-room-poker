@@ -13,6 +13,7 @@ export const catalog = {
     5,
     'Beat the dealer without going over 21. Aces count as 1 or 11. Dealer stands on all 17s. Natural blackjack pays 3 to 2, rounded down for odd bets. Ties return your bet. Double takes one card. Split equal values once, split aces get one card each. A split 21 pays even money. Missed bets sit out and timed-out hands stand. Play chips only.',
   ],
+  snow: ['Snowboarding', '🏂', 1, 6, 'Summit Run: carve down 1.8 km of mountain terrain. A/D or arrows steer, S or down brakes, Space jumps, and X spins in the air. Release X near 180° or 360° for a clean landing. Avoid trees and rocks; jump over low rocks. Fastest finish wins. Style points are a separate personal score. Touch controls available.'],
   racing: [
     'Racing',
     '🛺',

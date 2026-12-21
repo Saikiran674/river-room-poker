@@ -72,3 +72,11 @@ Set the Supabase Auth site URL to the canonical game site. Verify a dedicated se
 Signed-in players have one permanent username. The game server uses Supabase Auth to verify bearer tokens, caches verification for up to 20 seconds and saves results in the same transaction as match completion. Account records stay separate from guest browser history. Stars and badges are computed from completed games. Play chips stay room-specific. Voice and camera fallback frames use the existing rolling encrypted buffer. Account chat messages persist in PostgreSQL.
 
 Run node render/accounts.test.mjs for local database, authorization, privacy and scoring tests with PGlite and a fake identity provider. The suite does not contact production.
+
+## Summit Run snowboarding
+
+Snowboarding is available in the lounge for 1–6 riders, including solo practice with Chintu. A/D or arrows carve, S/down brakes, Space/up jumps and X spins in the air. Touch buttons support simultaneous steering and jumping. Finish the 1.8 km course within 120 seconds; the fastest completed run wins. Style points and wipeouts are shown separately in the persistent results overlay.
+
+The original procedural Three.js scene is lazy loaded, with instanced fir trees, merged rider meshes, capped pixel ratio, snow trails and spray. Gameplay uses fixed 50 ms steps shared by browser prediction and server replay. Clients submit bounded controls rather than distances or scores. Late joins watch the current round and can ride the next. This is a stylized browser game, not a reproduction of the reference video's photorealistic assets.
+
+Run `node render/snow.test.mjs` for movement, jump edges, collisions, bot completion, replay validation, retry safety, persisted two-player rounds and winner selection. It is also included in `npm run test:games`.

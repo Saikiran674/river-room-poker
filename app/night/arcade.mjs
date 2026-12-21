@@ -1,6 +1,7 @@
 import { tambolaPrizes, prizeAmounts, winsTicket } from './tambola.mjs'
 import { Chess } from 'chess.js'
 import { check, finish, random, shuffle, next } from './core.mjs'
+import { snowStep, snowLength, snowTicks, rider } from './snow.mjs'
 import { step, lengthM, driver } from './drive.mjs'
 import { links, throwBall, scorecard, bowlDuration } from './sports.mjs'
 const list = (n) => Array.from({ length: n }, (_, i) => i)
@@ -57,6 +58,15 @@ export function begin(r) {
         frames: each(() => [[]]),
         scores: each(() => 0),
         message: 'Find the pocket',
+      })
+      break
+    case 'snow':
+      Object.assign(r, {
+        turn: -1,
+        seed: random(100000),
+        cars: each(rider),
+        go: Date.now() + 4500,
+        deadline: Date.now() + 124500,
       })
       break
     case 'racing':
@@ -179,33 +189,39 @@ function bowl(r, i, v) {
   }
 }
 function raceEnd(r) {
-  const finishers = r.cars.filter((c) => c.d >= lengthM)
+  const end = r.kind === 'snow' ? snowLength : lengthM
+  const finishers = r.cars.filter((c) => c.d >= end)
   const t = Math.min(...finishers.map((c) => c.t))
   finish(
     r,
-    list(r.names.length).filter(
-      (i) => r.cars[i].d >= lengthM && r.cars[i].t === t,
-    ),
+    list(r.names.length).filter((i) => r.cars[i].d >= end && r.cars[i].t === t),
     finishers.length
       ? 'Fastest time · ' + (t / 20).toFixed(2) + 's'
       : 'Time up · No finishers',
   )
 }
 export function arcade(r, i, { op, value: v }) {
-  if (r.kind === 'racing') {
-    const c = r.cars[i]
+  if (['racing', 'snow'].includes(r.kind)) {
+    const c = r.cars[i],
+      snow = r.kind === 'snow',
+      end = snow ? snowLength : lengthM
     check(
       op === 'drive' &&
         v &&
         typeof v.keys === 'string' &&
-        /^[012456]{1,1800}$/.test(v.keys) &&
+        (snow
+          ? /^[0-9a-v]{1,2400}$/.test(v.keys) &&
+            [...v.keys].every((k) => (parseInt(k, 36) & 3) < 3)
+          : /^[012456]{1,1800}$/.test(v.keys)) &&
         Number.isInteger(v.at) &&
         v.at >= 0 &&
+        v.at + v.keys.length <= (snow ? snowTicks : 1800) &&
         v.at <= c.t &&
         v.at + v.keys.length <= Math.floor((Date.now() - r.go) / 50) + 2,
     )
-    for (const k of v.keys.slice(c.t - v.at)) step(c, +k, r.seed)
-    if (r.cars.every((x) => x.d >= lengthM)) raceEnd(r)
+    for (const k of v.keys.slice(c.t - v.at))
+      (snow ? snowStep : step)(c, snow ? parseInt(k, 36) : +k, r.seed)
+    if (r.cars.every((x) => x.d >= end)) raceEnd(r)
     return
   }
   check(i === r.turn && !(r.readyAt > Date.now()), 'Wait for your turn.')
@@ -217,7 +233,7 @@ export function arcade(r, i, { op, value: v }) {
   } else check(false)
 }
 export function arcadeTick(r) {
-  if (r.kind === 'racing') {
+  if (['racing', 'snow'].includes(r.kind)) {
     raceEnd(r)
     return
   }

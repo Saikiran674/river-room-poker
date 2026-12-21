@@ -4,6 +4,7 @@ const tones = {
   blackjack: '#b22f52',
   chess: '#637dae',
   racing: '#c64985',
+  snow: '#7fa6bd',
   snakes: '#209e7f',
   bowling: '#834ed7',
   tambola: '#d67834',
@@ -104,6 +105,13 @@ function cover(c, k, t) {
       dot(222, 116 - j * 5, 20, '#ee5349')
     }
     text('♣', 222, 104, 27, '#fff9cf')
+  } else if (k === 'snow') {
+    box(0,0,320,145,0,grad(0,145,'#83a8c4','#eef2ed'))
+    for(let i=0;i<7;i++){const x=i*65-30;c.beginPath();c.moveTo(x-70,130);c.lineTo(x+15,18+(i%3)*11);c.lineTo(x+100,130);c.fillStyle=i%2?'#bbcdd8':'#dce5e8';c.fill();c.beginPath();c.moveTo(x+15,18+(i%3)*11);c.lineTo(x+100,130);c.lineTo(x+30,105);c.fillStyle='#9bafbc';c.fill()}
+    c.beginPath();c.moveTo(0,70);c.quadraticCurveTo(100,125,320,110);c.lineTo(320,145);c.lineTo(0,145);c.fillStyle='#f4f6f0';c.fill()
+    const x=160+Math.sin(t*2)*35,y=100-Math.abs(Math.sin(t*2))*8
+    c.save();c.translate(x,y);c.rotate(Math.sin(t*2)*.2);box(-22,12,47,5,3,'#d56135');box(-10,-2,9,17,4,'#243a50');box(4,-2,9,17,4,'#243a50');box(-12,-29,26,31,7,'#eb713b');dot(0,-35,9,'#e1e7e8');box(-8,-37,16,5,2,'#1c354a');c.restore()
+    text('SUMMIT RUN',245,25,12,'#254559','Arial')
   } else if (k === 'racing') {
     box(0,0,320,150,0,'#83b6b3')
     for(let j=0;j<6;j++){
