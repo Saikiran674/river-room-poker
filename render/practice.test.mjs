@@ -44,7 +44,7 @@ for (const mode of Object.keys(catalog)) {
     assert(r.done)
   } else if (mode === 'act') {
     assert(r.rebus && !view(g, user).round.clue)
-  } else if (mode === 'racing') {
+  } else if (['racing','snow'].includes(mode)) {
     r.go = Date.now() - 10000
     assert(playBot(g))
     assert(r.cars[1].d > 0)

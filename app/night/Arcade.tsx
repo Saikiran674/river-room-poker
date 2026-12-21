@@ -5,6 +5,8 @@ import { Chess } from 'chess.js'
 import { CircleHelp, X, Dices } from 'lucide-react'
 import { links } from './sports.mjs'
 const Bowl = lazy(() => import('./Bowl'))
+const Snow = lazy(() => import('./Snow'))
+const SnowLobby = lazy(() => import('./Snow').then(m=>({default:m.SnowLobby})))
 const Drive = lazy(() => import('./Drive'))
 const RacingLobby = lazy(() => import('./Drive').then(m=>({default:m.RacingLobby})))
 import './arcade.css'
@@ -229,6 +231,7 @@ const components = {
   snakes: Snake,
   chess: Royal,
   racing: Drive,
+  snow: Snow,
   tambola: Tambola,
   bowling: Bowl,
 }
@@ -326,7 +329,9 @@ export default function Arcade(props) {
             <TambolaLobby {...props} />
           </details>
         ) : null)}
-      {!r && g.mode==='racing' ? (
+      {!r && g.mode==='snow' ? (
+        <Suspense fallback={<p>Opening the mountain…</p>}><SnowLobby host={host} busy={busy} count={active.length} min={min} blocked={!!g.proposal} start={()=>act('start')}/></Suspense>
+      ) : !r && g.mode==='racing' ? (
         <Suspense fallback={<p>Opening Chai Chowk…</p>}><RacingLobby host={host} busy={busy} count={active.length} min={min} blocked={!!g.proposal} start={()=>act('start')}/></Suspense>
       ) : !r ? (
         <div className="waitA">
@@ -371,7 +376,7 @@ export default function Arcade(props) {
             ) : anim ? (
               'In motion…'
             ) : (
-              g.mode !== 'racing' && (
+              !['racing','snow'].includes(g.mode) && (
                 <>
                   {r.turn >= 0 && (
                     <strong>

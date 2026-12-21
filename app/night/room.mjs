@@ -195,6 +195,7 @@ export function night(g, p, a) {
         pool: poolStart,
         chess: begin,
         racing: begin,
+        snow: begin,
         tambola: begin,
         bowling: begin,
         snakes: begin,
@@ -238,7 +239,7 @@ export function night(g, p, a) {
   const i = r.players.indexOf(p.id)
   check(i >= 0, 'Wait for the next round.')
   if (
-    !(r.kind === 'racing' && a.op === 'drive') &&
+    !(['racing','snow'].includes(r.kind) && a.op === 'drive') &&
     !(r.kind === 'blackjack' && a.op === 'wager') &&
     !['pick', 'guess', 'see', 'stroke'].includes(a.op)
   )
@@ -247,6 +248,7 @@ export function night(g, p, a) {
     ({
       chess: arcade,
       racing: arcade,
+      snow: arcade,
       bowling: arcade,
       snakes: arcade,
       blackjack,
@@ -394,7 +396,7 @@ export function depart(g, p) {
 
 export function advanceClock(g) {
   const r = g.round
-  if (r && !r.done && ['racing', 'tambola'].includes(r.kind)) {
+  if (r && !r.done && ['racing', 'snow', 'tambola'].includes(r.kind)) {
     if (Date.now() < r.deadline) return false
     arcadeTick(r)
     if (r.kind === 'tambola') creditTambola(g, r)

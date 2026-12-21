@@ -305,7 +305,7 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
         (g.mode !== 'blackjack' || p.stack > 0),
     )
     .slice(0, max)
-  if (['chess', 'snakes', 'racing', 'tambola', 'bowling'].includes(g.mode))
+  if (['chess', 'snakes', 'racing', 'snow', 'tambola', 'bowling'].includes(g.mode))
     return (
       <Suspense fallback={<p>Opening game…</p>}>
         <Arcade
