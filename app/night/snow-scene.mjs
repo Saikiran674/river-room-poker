@@ -80,13 +80,14 @@ export function snowScene(canvas, names, seat, seed = 42) {
       Math.min(1, Math.max(0, Math.abs(x) - 12) / 15) *
       5
   const chunks = []
-  for (let at = -200; at < 2600; at += 200) {
-    const geo = new T.PlaneGeometry(230, 200, 64, 64)
+  for (let at = -200; at < 4200; at += 200) {
+    const geo = new T.PlaneGeometry(900, 200, 128, 64)
     geo.rotateX(-Math.PI / 2)
     const pos = geo.attributes.position,
       uv = geo.attributes.uv
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
+      const u = pos.getX(i) / 450,
+        x = u * 25 + u * Math.abs(u) * 425,
         d = at + 100 - pos.getZ(i)
       pos.setXYZ(i, x + trail(d), visualGround(x, d) + ridgeHeight(x, d), -d)
       uv.setXY(i, (x + trail(d)) / 2, d / 2)
@@ -258,7 +259,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
       tx = trail(c.d)
     world.position.set(-tx, -by, c.d)
     for (const chunk of chunks)
-      chunk.mesh.visible = chunk.at < c.d + 600 && chunk.at + 200 > c.d - 90
+      chunk.mesh.visible = chunk.at < c.d + 3200 && chunk.at + 200 > c.d - 90
     const place = (x, d) => [
       x + trail(d) - tx,
       visualGround(x, d) - by,

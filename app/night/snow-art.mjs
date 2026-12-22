@@ -183,7 +183,7 @@ export function mountainRange(mat) {
     const mesh = new T.Mesh(g, mat)
     mesh.position.set(
       layer % 2 ? 260 : -160,
-      -230 - layer * 100,
+      -500 - layer * 260,
       -2100 - layer * 1100,
     )
     group.add(mesh)
