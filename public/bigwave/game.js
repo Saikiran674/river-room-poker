@@ -9,6 +9,8 @@ const SUN=norm([-.34,.36,-.87]);
 
 /* ---------- the wave, mirrored from shaders.js ---------- */
 const C=7,W0={H:15,L:215,wid:1.1,vr:.2,chop:.7,hol:.4,brk:-140,vb:0,flash:0,size:1};const HW=48,edgeAt=x=>Math.abs(x-W0.brk)-HW,ends=x=>ss(900,600,Math.abs(x)),sgn=v=>v<0?-1:1;let T=0,LV=LEVELS[0];
+/* ROOM: running inside a Chips With Chai room. HEAT: the shared heat, whose sea is worked out from its seed and clock (see heat.js). */
+const ROOM=location.hash==="#room"&&parent!==window;let HEAT=null;
 const secC=k=>k*W0.L+38*Math.sin(k*2.4+T*.09),secW=k=>(46+9*Math.sin(k*4.1))*W0.wid,RS=()=>W0.H*W0.size/16;
 function curlAt(x){const k=Math.floor(x/W0.L+.5),w=secW(k),d=edgeAt(x),on=ss(-17,-6,d);return ss(680,560,Math.abs(x))*Math.max((1-ss(w*.38,w,Math.abs(x-secC(k))))*(.93+.07*Math.sin(T*.5+k))*on,on*(1-ss(3,30,d)));}
 const brokenAt=x=>1-ss(-20,-5,edgeAt(x));
@@ -124,7 +126,7 @@ const axis=()=>[clamp((K.right?1:0)-(K.left?1:0)+stick.x,-1,1),clamp((K.up?1:0)-
 function call(big,small){if(!G.playing)return;const d=document.createElement("div");d.textContent=big;if(small){const s=document.createElement("small");s.textContent=small;d.append(s);}$("call").replaceChildren(d);d.onanimationend=()=>d.remove();}
 function gain(p){if(G.playing)G.score+=p*(G.set>0?2:1);}
 function award(pts,name){pts=Math.round(pts*G.mult*(G.set>0?2:1));if(!G.playing)return pts;G.score+=pts;P.flow=Math.min(1,P.flow+pts/9000+.10);if(pts>G.trickPts){G.trickPts=pts;G.trick=name;}G.mult=Math.min(5,G.mult+1);G.multT=8;return pts;}
-function respawn(){const R=RS();let D=sgn(P.x-W0.brk),x=clamp(P.x,-480,480);
+function respawn(){if(HEAT)return heatRespawn();const R=RS();let D=sgn(P.x-W0.brk),x=clamp(P.x,-480,480);
   if(Math.abs(P.z)<130){W0.brk=x-D*(HW+66);for(let i=0;i<8&&curlAt(x)>.02;i++){x+=D*14;W0.brk=x-D*(HW+66);}}
   const near=Math.abs(P.z)<130;Object.assign(P,{x:near?x:P.x,z:near?20*R:P.z,a:near?(D>0?-.1:Math.PI+.1):P.a,s:21,air:false,wipe:0,yaw:0,pit:0,vyS:0,lean:0,safe:2.5});P.y=waveH(P.x,P.z);W0.vb=0;trail=[];for(const o of OB)if(o.k!=="glass"&&o.k!=="stack"&&Math.hypot(o.x-P.x,o.z-P.z)<70)o.dead=1;}
 function wipeout(why){if(P.wipe>0||P.safe>0&&G.playing)return;P.wipe=2.1;P.why=why;if(G.playing){G.boards--;boards();}P.air=false;G.mult=1;G.multT=0;G.shake=1;call(G.playing&&G.boards<=0?"Out of boards":"Wipeout",why+(G.boards>0?"  ·  "+G.boards+(G.boards>1?" boards":" board")+" left":""));sting(0);splash(P.x,P.y,P.z,150,11,1.2);for(let i=0;i<5;i++)drop();thump(.9);}
@@ -161,14 +163,15 @@ function waveSpray(dt){
 let OB=[],STK=new Float32Array(24).fill(9999),RV={x:0,y:0,z:9,a:0,air:0,f:[1,0,0],u:[0,1,0],r:[0,0,1],lean:0,ph:0,D:1},spawnT=0,seaT=0,podT=9;
 const onWave=()=>P.z<50*RS()&&P.z>-14*RS()&&Math.abs(P.x)<800;
 function landmarks(){OB=[];STK.fill(9999);const at=[[-520,-190,14],[-170,-330,19],[230,-230,12],[610,-300,17],[-760,170,13],[330,250,11],[820,120,15]];
-  at.forEach(([x,z,q],i)=>{const o={k:"stack",x:x+rnd(50),z:z+rnd(35),y:q*.10-2,s:q,m:i%3,p:i*2.1};OB.push(o);STK.set([o.x,o.z,q*1.12],i*3);});}
+  const jit=(i,a)=>{if(!HEAT)return rnd(a);const v=Math.sin(HEAT.seed*.37+i*12.9898)*43758.5453;return(v-Math.floor(v)-.5)*2*a;};
+  at.forEach(([x,z,q],i)=>{const o={k:"stack",x:x+jit(i,50),z:z+jit(i+20,35),y:q*.10-2,s:q,m:i%3,p:i*2.1};OB.push(o);STK.set([o.x,o.z,q*1.12],i*3);});}
 function scatter(){ /* something to find in whichever direction you head */
   const lv=LV,R=RS(),h=P.air?P.ha:P.a,a=h+rnd(.75),d=75+Math.random()*70;let x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;if(Math.abs(x)>1250||z>390||z<-700)return;
   if(OB.some(o=>o.k==="stack"&&Math.hypot(o.x-x,o.z-z)<o.s+22))return;
   const face=z>-10*R&&z<36*R&&Math.abs(x)<640,D=sgn(Math.cos(h)),t=Math.random();
   if(face){const up=Math.random()<.5;for(let i=0;i<5;i++)OB.push({k:"glass",x:x+D*i*8,z:(up?21-i*3.9:7+Math.sin(i*1.3)*3.5)*R,s:.62,p:i});return;}
-  const danger=t<.24&&(lv.rocks||lv.sharks);
-  if(danger){{const v=sgn(rnd(1))*(16+Math.random()*14);x-=Math.sin(h)*v;z+=Math.cos(h)*v;if(z>-10*R&&z<20*R)return;}if(lv.sharks&&(!lv.rocks||Math.random()<.5)){if(OB.filter(o=>o.k==="fin").length<2)OB.push({k:"fin",x,z,s:1.5,p:Math.random()*6,born:T});}
+  const rocks=HEAT?0:lv.rocks,danger=t<.24&&(rocks||lv.sharks);
+  if(danger){{const v=sgn(rnd(1))*(16+Math.random()*14);x-=Math.sin(h)*v;z+=Math.cos(h)*v;if(z>-10*R&&z<20*R)return;}if(lv.sharks&&(!rocks||Math.random()<.5)){if(OB.filter(o=>o.k==="fin").length<2)OB.push({k:"fin",x,z,s:1.5,p:Math.random()*6,born:T});}
     else for(let i=0;i<3;i++)OB.push({k:"rock",x:x+rnd(16),z:z+rnd(16),s:1.5+Math.random()*1.7,m:Math.random()*3|0,p:Math.random()*6});return;}
   const c=Math.cos(h),q=Math.sin(h),ring=Math.random()<.4;for(let i=0;i<6;i++){const u=ring?Math.cos(i/6*TAU)*7:i*8.5,v=ring?Math.sin(i/6*TAU)*7:Math.sin(i*.9)*5;OB.push({k:"glass",x:x+c*u-q*v,z:z+q*u+c*v,s:.62,p:i});}}
 function world(dt){
@@ -176,10 +179,10 @@ function world(dt){
   /* the broken section hunts you along the wave, from whichever side it is on */
   let want;if(P.wipe>0)want=side*(gap>-14?22:3);else if(!wave)want=side*(gap>40?9:0);
   else want=gap<0?side*2:side*Math.max(G.playing?4:-12,lv.front*(G.playing?1:1.1)+(G.set>0?1.2:0)+clamp((gap-(G.playing?50-G.level*4:105))*.45,G.playing?-3:-24,18)+(P.air?-2:0)+(G.surge>0?clamp((gap-3)*.6,3,11):0));
-  W0.vb=lerp(W0.vb,want,1-Math.exp(-dt*2.2));W0.brk=clamp(W0.brk+W0.vb*dt,-820,820);
-  if(G.playing&&P.wipe<=0){if(G.surge>0)G.surge-=dt;else if((G.surgeT-=dt*(wave?1:.25))<=0&&wave){G.surge=3.4+G.level*.25;G.surgeT=G.surge+15-G.level*1.3+Math.random()*6;call("Closing out","Burn flow and outrun it");rumble();}}else G.surge=0;
+  W0.vb=lerp(W0.vb,want,1-Math.exp(-dt*2.2));W0.brk=HEAT?breakAt(T):clamp(W0.brk+W0.vb*dt,-820,820);
+  if(G.playing&&P.wipe<=0&&!HEAT){if(G.surge>0)G.surge-=dt;else if((G.surgeT-=dt*(wave?1:.25))<=0&&wave){G.surge=3.4+G.level*.25;G.surgeT=G.surge+15-G.level*1.3+Math.random()*6;call("Closing out","Burn flow and outrun it");rumble();}}else G.surge=0;
   G.danger=lerp(G.danger,G.playing&&P.wipe<=0&&wave?ss(20,3,gap):0,1-Math.exp(-dt*6));
-  if(G.playing){if(G.set>0){G.set-=dt;if(G.set<=0){G.setT=15+Math.random()*7;}}else if((G.setT-=dt)<=0&&G.left>9){G.set=11;G.surgeT=Math.max(G.surgeT,7);call("Monster set","Bigger wave. Double points.");rumble();}}
+  if(HEAT)heatSet();else if(G.playing){if(G.set>0){G.set-=dt;if(G.set<=0){G.setT=15+Math.random()*7;}}else if((G.setT-=dt)<=0&&G.left>9){G.set=11;G.surgeT=Math.max(G.surgeT,7);call("Monster set","Bigger wave. Double points.");rumble();}}
   W0.size=lerp(W0.size,G.set>0?1.34:1,1-Math.exp(-dt*.75));
   if(lv.storm){W0.flash*=Math.exp(-dt*7);if(Math.random()<dt*.16){W0.flash=1;setTimeout(()=>rumble(),500+Math.random()*900);}else if(W0.flash>.25&&Math.random()<dt*9)W0.flash=.9;}else W0.flash=0;
   if(G.playing&&(spawnT-=dt)<=0){spawnT=1.9+Math.random()*.9;scatter();}
@@ -205,6 +208,7 @@ function world(dt){
   }
   if(pod){gain(dt*110);P.flow=Math.min(1,P.flow+dt*.03);}
   OB=OB.filter(o=>!o.dead);
+  if(HEAT){friends(dt);return;}
   /* the rival surfs their own line, turning when you turn */
   const px=RV.x,pz=RV.z;RV.ph+=dt*.82;if(Math.abs(P.vx)>5&&wave)RV.D=sgn(P.vx);if(Math.abs(RV.x)>520)RV.D=-sgn(RV.x);
   let tx=wave?P.x+RV.D*(24+12*Math.sin(T*.21)):RV.x+RV.D*20;const bs=sgn((wave?P.x:RV.x)-W0.brk);if(edgeAt(tx)<26||sgn(tx-W0.brk)!==bs)tx=W0.brk+bs*(HW+30);tx=clamp(tx,-560,560);
@@ -231,7 +235,7 @@ function pilot(){ /* rides by itself behind the title screen */
   return P.air?[P.airT<1.0?1:0,0]:[clamp(d*3,-1,1),c>.3?.2:.9];
 }
 function step(dt){
-  T+=dt;world(dt);G.boost=lerp(G.boost,0,1-Math.exp(-dt*4));G.shake*=Math.exp(-dt*4);
+  T+=dt;if(HEAT)heatClock(dt);world(dt);if(HEAT&&heatHold(dt))return;G.boost=lerp(G.boost,0,1-Math.exp(-dt*4));G.shake*=Math.exp(-dt*4);
   let[ax,ay]=axis(),jump=!!K.jump,fl=!!K.flow;
   if(!G.playing){[ax,ay]=pilot();jump=fl=false;}
   if(P.wipe>0){P.wipe-=dt;P.x+=6*dt;P.z=Math.max(6,P.z-3*dt);P.y=waveH(P.x,P.z)-.7+Math.sin(T*6)*.25;if(Math.random()<.5)splash(P.x,P.y+.6,P.z,3,3,.9);if(P.wipe<=0){if(G.playing&&G.boards<=0)finish();else respawn();}return;}
@@ -294,7 +298,7 @@ function step(dt){
   if(!P.safe&&gap<-3&&P.z<40*R&&P.z>-5&&P.y<waveH(P.x,P.z)+2.5*R){wipeout("Buried by the whitewater");return;}
   if(G.playing){G.top=Math.max(G.top,P.s);if((G.multT-=dt)<=0)G.mult=1;P.flow=Math.min(1,P.flow+dt*.018);
     if(!P.air&&P.z<34*R&&P.z>-4)gain(dt*(8+(G.pocket?120:0)));
-    if((G.left-=dt)<=0)finish();}
+    if((G.left=HEAT?HEAT.seconds-heatAge():G.left-dt)<=0)finish();}
 }
 
 /* ---------- camera and lens ---------- */
@@ -310,7 +314,7 @@ function moveCamera(dt,snap){
   const R=RS(),back=lerp(P.air?9.4:7.6,5.8,tube)+G.boost*1.2+G.danger*1.2,face=ss(42*R,14*R,P.z)*ss(-6,6,P.z)*(1-tube);
   let w=[P.x-f[0]*back,P.y+lerp(P.air?.7:2.9,1.35,tube),P.z-f[2]*back+face*(3.4+2.2*R)];
   const l=[P.x+f[0]*5,P.y+lerp(P.air?.6:1.0,1.5,tube)+face*.9,P.z+f[2]*5-face*2.6];
-  if(!G.playing){cineT+=dt;const a=Math.sin(cineT*.13),z=(40+5*a)*R;w=[P.x+13*R+6*a,Math.max(3.4*R,waveH(P.x+13*R+6*a,z)+2.6),z];l[0]=P.x-5*R;l[1]=5.5*R;l[2]=0;}
+  if(!G.playing&&!G.spec){cineT+=dt;const a=Math.sin(cineT*.13),z=(40+5*a)*R;w=[P.x+13*R+6*a,Math.max(3.4*R,waveH(P.x+13*R+6*a,z)+2.6),z];l[0]=P.x-5*R;l[1]=5.5*R;l[2]=0;}
   if(tube>.05){const land=ampAt(P.x)*.9*c;w[2]=lerp(w[2],Math.min(w[2],Math.max(P.z+.5,land*.60)),tube);if(Math.hypot(w[0]-P.x,w[2]-P.z)<4.5)w[0]=P.x-sgn(P.vx||f[0])*lerp(Math.abs(w[0]-P.x),5.2,tube);}
   w[1]=Math.max(w[1],waveH(w[0],w[2])+(tube>.5?.9:1.5));if(!P.air&&G.playing)underLip(w);
   if(snap){cam=w;look=l;}
@@ -389,8 +393,8 @@ function render(dt){
   const surfer=(o,F,U,R,rival)=>{place(o,F,U,R,1.14);lit(o);gl.uniform1f(bodyP.u("uRival"),rival);gl.uniform1f(bodyP.u("uFlow"),rival?0:Math.max(G.boost,G.playing&&P.safe>.6?.22+.22*Math.sin(T*14):0));
     gl.uniformMatrix4fv(bodyP.u("uB"),false,boneM);gl.uniform1f(bodyP.u("uScl"),1/16000);gl.bindVertexArray(surferM.v);gl.drawElements(gl.TRIANGLES,surferM.n,gl.UNSIGNED_SHORT,0);
     gl.uniformMatrix4fv(bodyP.u("uB[0]"),false,I);gl.uniform1f(bodyP.u("uScl"),1);gl.bindVertexArray(boardM.v);gl.drawElements(gl.TRIANGLES,boardM.n,gl.UNSIGNED_INT,0);};
-  surfer(o,RF,RU,RR,0);
-  surfer([RV.x,RV.y+.03,RV.z],RV.f,RV.u,RV.r,1);
+  if(!G.spec)surfer(o,RF,RU,RR,HEAT?Math.max(0,HEAT.seat):0);
+  if(HEAT){for(const f of HEAT.friends)if(f.on)surfer([f.x,f.y+.03,f.z],f.f,f.u,f.r,f.i);}else surfer([RV.x,RV.y+.03,RV.z],RV.f,RV.u,RV.r,1);
   gl.uniform1f(bodyP.u("uRival"),0);gl.uniform1f(bodyP.u("uFlow"),0);
   for(const q of OB){const m=q.k==="glass"?glassM:q.k==="fin"?finM:q.k==="dol"?dolM:rockM[q.m],a=q.k==="glass"?T*.6+q.p:q.k==="fin"||q.k==="dol"?(q.h||0)+Math.sin(T*2+q.p)*.10:q.p,c=Math.cos(a),d=Math.sin(a);if(q.k==="glass"&&Math.hypot(q.x-cp[0],q.z-cp[2])>260)continue;
     if(q.k==="dol"){const k=Math.sin(q.pt||0),h=Math.cos(q.pt||0);place([q.x,q.y,q.z],[c*h,k,d*h],[-c*k,h,-d*k],[-d,0,c],q.s);lit([q.x,q.y,q.z]);gl.bindVertexArray(m.v);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);continue;}
@@ -435,16 +439,16 @@ function profile(){ /* chart of the water around you: open sea at the top, beach
   pc.fillStyle="#04304acc";pc.fillRect(0,0,w,h);pc.fillStyle="#e7cf98";pc.fillRect(0,Y(520),w,h);
   const x0=P.x-cx/S,x1=P.x+cx/S;for(let x=x0;x<x1;x+=5){const e=ends(x);if(e<.03)continue;const b=brokenAt(x),c=curlAt(x),t=(b>.5?46:24+c*12)*RS()*e*S;pc.fillStyle=b>.5?"#fff":c>.4?"#5ff2d0":"#19a7b4";pc.globalAlpha=b>.5?.95:.55+.45*e;pc.fillRect(X(x),Y(0),5*S+1,Math.max(3,t));}
   pc.globalAlpha=1;for(const o of OB){pc.fillStyle=o.k==="glass"?"#ffb347":o.k==="fin"?"#ff4a2e":o.k==="dol"?"#a9d0ff":"#7d8a8f";pc.beginPath();pc.arc(X(o.x),Y(o.z),o.k==="stack"?o.s*S*1.1:o.k==="fin"?7:o.k==="rock"?5:4,0,7);pc.fill();}
-  pc.fillStyle="#4b9bff";pc.beginPath();pc.arc(X(RV.x),Y(RV.z),8,0,7);pc.fill();
+  for(const f of HEAT?HEAT.friends.filter(f=>f.on):[RV]){pc.fillStyle=HEAT?TINTS[f.i]:"#4b9bff";pc.beginPath();pc.arc(X(f.x),Y(f.z),8,0,7);pc.fill();}
   pc.translate(cx,cy);pc.rotate(P.air?P.ha:P.a);pc.fillStyle="#fff2d8";pc.strokeStyle="#ff4a2e";pc.lineWidth=4;pc.beginPath();pc.moveTo(17,0);pc.lineTo(-11,-10);pc.lineTo(-6,0);pc.lineTo(-11,10);pc.closePath();pc.fill();pc.stroke();pc.restore();}
 let hudN=0;
 const fmt=n=>Math.round(n).toLocaleString();
 function pop(t){if(!G.playing)return;const d=document.createElement("div");d.textContent=t;$("pops").append(d);d.onanimationend=()=>d.remove();}
 function boards(){[...$("lives").children].forEach((e,i)=>e.classList.toggle("gone",i>=G.boards));}
 function hud(dt){
-  if(!G.playing)return;
+  if(HEAT)heatHud();if(!G.playing)return;
   const k=1-Math.exp(-dt*10);G.shown+=(G.score-G.shown)*k;G.rivalShown+=(G.rival-G.rivalShown)*k*.5;$("score").textContent=fmt(G.shown);$("rs").textContent=fmt(G.rivalShown);
-  const lead=G.shown-G.rivalShown,sh=clamp(.5+lead/(G.target*.5)*.5,.04,.96);$("tug").style.transform=`scaleX(${sh})`;$("lead").textContent=Math.abs(lead)<40?"Level":lead>0?"You lead by "+fmt(lead):LV.rival+" leads by "+fmt(-lead);$("lead").classList.toggle("bad",lead<-40);
+  const lead=G.shown-G.rivalShown,sh=clamp(.5+lead/(G.target*.5)*.5,.04,.96);$("tug").style.transform=`scaleX(${sh})`;$("lead").textContent=Math.abs(lead)<40?"Level":lead>0?"You lead by "+fmt(lead):(HEAT?HEAT.top:LV.rival)+" leads by "+fmt(-lead);$("lead").classList.toggle("bad",lead<-40);
   const m=$("mult"),x=G.mult*(G.set>0?2:1);m.textContent="×"+x+(G.tube>.3?"  in the barrel":G.pocket?"  in the pocket":G.set>0?"  monster set":"");m.style.opacity=x>1||G.tube>.3||G.pocket?1:0;
   const t=Math.max(0,Math.ceil(G.left));$("time").textContent=(t/60|0)+":"+String(t%60).padStart(2,"0");$("time").classList.toggle("bad",t<=10);
   $("mph").textContent=Math.round((P.air?Math.hypot(P.vx,P.vy):P.s)*2.237);
@@ -457,7 +461,7 @@ function hud(dt){
   const off=P.wipe>0?0:1,D=sgn(Math.cos(P.air?P.ha:P.a));let bx=null,bd=1e9;for(let n=-3;n<=3;n++){const c=secC(n);if(Math.abs(c)>560||edgeAt(c)<6)continue;const x=c-D*secW(n)*.55,d=(x-P.x)*D;const cost=d>4?d:900-d;if(cost<bd){bd=cost;bx=x;}}
   if(!onWave()){const x=clamp(P.x,-520,520),d=Math.hypot(P.x-x,P.z);mark($("mark"),[x,16*RS(),2],"Wave "+Math.round(d*3.28)+" ft",off*clamp((d-60)/40,0,1));}
   else if(bx!==null){const d=Math.abs(bx-P.x);mark($("mark"),[bx,9*RS(),9*RS()],"Barrel "+Math.round(d*3.28)+" ft",G.tube>0?0:off*clamp((d-12)/20,0,1));}else $("mark").style.opacity=0;
-  mark($("rmark"),[RV.x,RV.y+3.1,RV.z],LV.rival,Math.hypot(RV.x-P.x,RV.z-P.z)<260?off*.95:0);
+  if(HEAT)for(const f of HEAT.friends)mark(f.tag,[f.x,f.y+3.1,f.z],f.name,f.on?1:0);else mark($("rmark"),[RV.x,RV.y+3.1,RV.z],LV.rival,Math.hypot(RV.x-P.x,RV.z-P.z)<260?off*.95:0);
 }
 /* ---------- choosing a stop, starting and ending a heat ---------- */
 let PAL=new Float32Array(27),MOOD=[0,0],EXP=1;
@@ -472,7 +476,7 @@ function start(){for(const e of["menu","result"])$(e).hidden=true;$("hud").class
   Object.assign(G,{playing:true,left:LV.time,score:0,shown:0,boards:3,rival:0,rivalShown:0,rivalNext:T+4,mult:1,multT:0,tube:0,tubes:0,longTube:0,top:0,bigAir:0,trick:"",trickPts:0,floats:0,setT:22,set:0,surge:0,surgeT:13,danger:0});
   for(const k in K)K[k]=false;landmarks();spawnT=3;seaT=0;podT=6;P.flow=.5;P.x=0;P.z=20;W0.brk=-150;W0.size=1;respawn();W0.brk=-150;Object.assign(P,{x:0,z:92*RS(),a:-1.15,s:22});P.y=waveH(P.x,P.z);RV.x=36;RV.v=15;RV.D=1;boards();$("rn").textContent=LV.rival;$("stopname").textContent=LV.name;moveCamera(.016,true);prevVP=null;if(matchMedia("(hover:none)").matches)$("touch").classList.add("on");
   call(LV.name,"Beat "+LV.rival+": "+fmt(G.target));audio();cv.focus();}
-function finish(){if(!G.playing)return;const s=Math.round(G.score),i=G.level,out=G.boards<=0;G.rival=out?Math.max(G.rival,G.target):Math.max(G.rival,Math.round(G.target*(.97+Math.random()*.05)/10)*10);
+function finish(){if(!G.playing)return;if(HEAT)return heatDone();const s=Math.round(G.score),i=G.level,out=G.boards<=0;G.rival=out?Math.max(G.rival,G.target):Math.max(G.rival,Math.round(G.target*(.97+Math.random()*.05)/10)*10);
   const win=!out&&s>G.rival,stars=win?1+(s>G.rival*1.5?1:0)+(G.boards===3?1:0):0,best=s>SAVE.best[i];
   G.playing=false;G.danger=0;P.wipe=0;if(win){SAVE.open=Math.max(SAVE.open,Math.min(LEVELS.length,i+2));SAVE.stars[i]=Math.max(SAVE.stars[i],stars);G.lost[i]=0;}else G.lost[i]++;if(best)SAVE.best[i]=s;save();
   $("hud").classList.remove("on");$("touch").classList.remove("on");document.body.classList.remove("play");$("call").replaceChildren();$("pops").replaceChildren();
@@ -528,9 +532,9 @@ function mixSound(){if(!ac)return;music();const t=ac.currentTime,c=curlAt(P.x),t
 
 /* ---------- loop ---------- */
 let hidden=false;addEventListener('visibilitychange',()=>{hidden=document.hidden;if(ac)hidden?ac.suspend():ac.resume();});
-function tick(dt){G.slow=lerp(G.slow,P.air&&P.airT>.35&&Math.abs(P.vy)<5.5&&P.peak>6?.55:1,1-Math.exp(-dt*7));const d=dt*G.slow;step(d);riderFrame(d);poseRider(d);moveTrail(d);waveSpray(d);moveSpray(d);moveCamera(d);}
+function tick(dt){G.slow=HEAT?1:lerp(G.slow,P.air&&P.airT>.35&&Math.abs(P.vy)<5.5&&P.peak>6?.55:1,1-Math.exp(-dt*7));const d=dt*G.slow;step(d);riderFrame(d);poseRider(d);moveTrail(d);waveSpray(d);moveSpray(d);moveCamera(d);}
 let last=0,frames=0,acc=0;
-function frame(t){const raw=(t-last)/1000||.016,dt=clamp(raw,.004,.04);last=t;tick(dt);{const g=gpuBegin();render(dt*G.slow);gpuEnd(g);}hud(dt);mixSound();
+function frame(t){const raw=(t-last)/1000||.016,dt=clamp(raw,.004,.04);last=t;if(HEAT){for(let left=Math.min(raw,.3);left>.001;left-=.034)tick(Math.min(.034,left));heatSend();}else tick(dt);{const g=gpuBegin();render(dt*G.slow);gpuEnd(g);}hud(dt);mixSound();
   tune(raw);
   requestAnimationFrame(frame);}
 async function loadArt(){
@@ -540,7 +544,7 @@ async function loadArt(){
   const[w,h]=imgTex.sky.size;bindT(2,skyT);gl.texStorage2D(gl.TEXTURE_2D,8,gl.RGBA8,w,h);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER,skyF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,skyT,0);gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.useProgram(joinP);gl.uniform1i(joinP.u("uA"),12);gl.uniform1i(joinP.u("uB"),13);gl.bindVertexArray(emptyVao);bindT(2,null);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);bindT(2,skyT);gl.generateMipmap(gl.TEXTURE_2D);gl.deleteTexture(imgTex.sky);gl.deleteTexture(imgTex.sky_a);
-  $("go").disabled=false;$("go").textContent="Paddle out";cards();
+  $("go").disabled=false;$("go").textContent="Paddle out";cards();if(ROOM)roomReady();
 }
 setLevel(Math.min(SAVE.open,LEVELS.length)-1);landmarks();P.x=-60;P.ha=0;W0.brk=-200;respawn();P.safe=0;RV.x=P.x+30;riderFrame(1);poseRider(1);moveCamera(.016,true);for(let i=0;i<150;i++)tick(1/60);
 window.__g={tick,render,hud,setMode,info:()=>({OW,OH,VW,VH,q,outK,mode,gpuMs}),setLevel,demo,cards,W0,LEVELS,RV,world,get OB(){return OB},cam:(c,l)=>{cam=c;look=l;roll=0;},start,finish,P,G,K,curlAt,waveH,secC,secW,ampAt,snap:()=>{moveCamera(.016,true);prevVP=null;},set q(v){q=v;}};

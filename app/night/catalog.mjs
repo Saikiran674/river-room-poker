@@ -1,4 +1,11 @@
 export const catalog = {
+  surf: [
+    'Big Wave',
+    '🏄',
+    1,
+    6,
+    'Everyone surfs the same giant wave for 90 seconds. Highest score wins. Steer with the arrow keys or A/D, tuck with up, stall with down, jump with Space and hold Shift to burn flow for speed. Climb the face fast to launch, then spin and flip. Ride barrels, collect floats and stay clear of the whitewater, rocks and sharks. Lose three boards and your score is locked. Touch controls available.',
+  ],
   pool: [
     '8-Ball Pool',
     '🎱',

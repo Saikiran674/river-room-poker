@@ -1,0 +1,189 @@
+body:has(.surfA) {
+  background: #05293a;
+}
+.game.socialGame:has(.surfA) {
+  width: 100%;
+  max-width: 1600px;
+  min-width: 0;
+  padding-inline: clamp(8px, 2vw, 24px);
+}
+.arcA.surfA {
+  width: 100%;
+  max-width: 1500px;
+  min-width: 0;
+  color: #fff2d8;
+}
+.surfGame {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(430px, calc(100dvh - 210px), 920px);
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #032a3c;
+}
+.surfGame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.surfGame:fullscreen,
+.surfGame.surfExpanded {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+}
+.surfPanel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  padding: clamp(14px, 3vw, 40px);
+  text-align: left;
+  background: linear-gradient(0deg, #02131ee6, #02131e80 60%, #02131e26);
+}
+.surfPanel > div {
+  width: min(820px, 100%);
+  min-width: 0;
+  margin-top: auto;
+}
+.surfPanel h3 {
+  margin: 0 0 10px;
+  font: 400 clamp(32px, 5vw, 64px) / 1.02 Chai Display, Georgia, serif;
+  color: #fff2d8;
+}
+.surfPanel p {
+  margin: 0 0 12px;
+}
+.surfPanel p svg {
+  vertical-align: -3px;
+}
+.surfPanel small {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #d5e4e2;
+}
+.surfStops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.surfA .surfStop {
+  flex: 1 1 120px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 9px 12px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  color: #fff;
+  text-align: left;
+  opacity: 0.78;
+}
+.surfA .surfStop[aria-pressed='true'] {
+  border-color: #fff2d8;
+  opacity: 1;
+}
+.surfA .surfStop {
+  display: block;
+}
+.surfStop b {
+  display: block;
+  font-size: 15px;
+}
+.surfA .surfStop small {
+  margin: 2px 0 0;
+  color: #fff;
+}
+.surfA .s0 { background: linear-gradient(#33325c, #a85a45); }
+.surfA .s1 { background: linear-gradient(#1d5b93, #1d7d78); }
+.surfA .s2 { background: linear-gradient(#151d23, #46565e); }
+.surfA .s3 { background: linear-gradient(#3b1f58, #b53a26); }
+.surfA .s4 { background: linear-gradient(#03060f, #0b3a78); }
+.surfTint.t0 { background: #ff7a5c; }
+.surfTint.t1 { background: #5aa2ff; }
+.surfTint.t2 { background: #4fe08a; }
+.surfTint.t3 { background: #ffd24a; }
+.surfTint.t4 { background: #c58cff; }
+.surfTint.t5 { background: #fff; }
+.surfTable {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.surfTable li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #032a3cd9;
+}
+.surfTable li.me {
+  background: #0c5a68;
+}
+.surfTable .surfTint {
+  flex: none;
+  width: 12px;
+  height: 30px;
+  border-radius: 6px;
+}
+.surfTable span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.surfTable small {
+  margin: 0;
+}
+.surfTable strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.surfA .surfExpand {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #032a3cb8;
+  color: #fff2d8;
+}
+.surfPanel ~ .surfExpand {
+  left: auto;
+  right: 12px;
+  top: 12px;
+  bottom: auto;
+  transform: none;
+}
+@media (max-width: 600px) {
+  .surfGame {
+    height: max(480px, calc(100dvh - 200px));
+    border-radius: 12px;
+  }
+  .surfA .surfExpand {
+    left: 34px;
+  }
+  .surfA .surfStop {
+    flex-basis: 92px;
+    min-height: 54px;
+    padding: 7px 9px;
+  }
+  .surfStop b {
+    font-size: 13px;
+  }
+}

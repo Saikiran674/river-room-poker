@@ -148,7 +148,10 @@ const server = createServer(async (req, res) => {
   if (zipped) res.setHeader('Content-Encoding', 'gzip')
   res.end(zipped ? file.gzip : file.body)
 })
-const io = new Server(server, { transports: ['websocket'] })
+const io = new Server(server, {
+  transports: ['websocket'],
+  maxHttpBufferSize: 20000,
+})
 io.on('connection', async (socket) => {
   try {
     const { code, id: guest, token } = socket.handshake.auth
@@ -163,8 +166,26 @@ io.on('connection', async (socket) => {
         .prepare('SELECT data FROM rooms WHERE code=?')
         .bind(code)
         .first()
-      if (row && JSON.parse(row.data).ps.some((p) => !p.left && p.id === id))
+      const seat =
+        row && JSON.parse(row.data).ps.find((p) => !p.left && p.id === id)
+      if (seat) {
+        // Live surfer positions go straight to the room and are never stored.
+        // Friends are told the seat's name, never its private id.
+        let last = 0
+        socket.on('surf', (pose) => {
+          const now = Date.now()
+          if (
+            now - last < 45 ||
+            !Array.isArray(pose) ||
+            pose.length !== 13 ||
+            !pose.every((n) => Number.isFinite(n) && Math.abs(n) < 1e7)
+          )
+            return
+          last = now
+          socket.to('room:' + code).volatile.emit('surf', seat.name, pose)
+        })
         return socket.join('room:' + code)
+      }
     }
   } catch {}
   socket.disconnect(true)

@@ -154,7 +154,7 @@ export function Hub({ children, create, join, name, account }) {
           <small>THE LOUNGE</small>
           <h2>What are we playing?</h2>
         </div>
-        <p>{Object.keys(catalog).length + 1} games. One place to hang out.</p>
+        <p>{Object.keys(catalog).length} games. One place to hang out.</p>
       </div>
       <div className="tabsN" aria-label="Game categories">
         {categories.map((x) => (
@@ -220,22 +220,6 @@ export function Hub({ children, create, join, name, account }) {
         </section>
       ) : (
         <section className="shelf">
-          {(filter === categories[0] || filter === categories[2]) && (
-            <button
-              aria-label="Play Big Wave"
-              onClick={() => location.assign('/bigwave/index.html')}
-            >
-              <img
-                src="/bigwave/cover.webp"
-                width="640"
-                height="290"
-                alt=""
-              />
-              <ArrowUpRight />
-              <b>Big Wave</b>
-              <span>1 player</span>
-            </button>
-          )}
           {Object.entries(catalog).map(([k, [title, icon, min, max]], i) => {
             const category = ['poker', 'rummy', 'teen', 'blackjack'].includes(k)
               ? 1
@@ -245,6 +229,7 @@ export function Hub({ children, create, join, name, account }) {
                     'pool',
                     'racing',
                     'snow',
+                    'surf',
                     'bowling',
                     'chess',
                     'snakes',
@@ -259,7 +244,16 @@ export function Hub({ children, create, join, name, account }) {
                 aria-label={`Play ${title}`}
                 onClick={() => create(k)}
               >
-                <Cover mode={k} />
+                {k === 'surf' ? (
+                  <img
+                    src="/bigwave/cover.webp"
+                    width="640"
+                    height="290"
+                    alt=""
+                  />
+                ) : (
+                  <Cover mode={k} />
+                )}
                 <ArrowUpRight />
                 <b>{title}</b>
                 <span>

@@ -8,6 +8,7 @@ import {
   autoStand,
 } from './blackjack.mjs'
 import { pool, poolStart } from './pool.mjs'
+import { surf, surfStart, surfEnd, surfLeave } from './surf.mjs'
 import { catalog, valid } from './catalog.mjs'
 import { check, random } from './core.mjs'
 import { cricket, cricketStart, timeout } from './cricket/match.mjs'
@@ -196,6 +197,7 @@ export function night(g, p, a) {
         chess: begin,
         racing: begin,
         snow: begin,
+        surf: (round) => surfStart(round, a.stop),
         tambola: begin,
         bowling: begin,
         snakes: begin,
@@ -240,6 +242,7 @@ export function night(g, p, a) {
   check(i >= 0, 'Wait for the next round.')
   if (
     !(['racing','snow'].includes(r.kind) && a.op === 'drive') &&
+    !(r.kind === 'surf' && a.op === 'ride') &&
     !(r.kind === 'blackjack' && a.op === 'wager') &&
     !['pick', 'guess', 'see', 'stroke'].includes(a.op)
   )
@@ -249,6 +252,7 @@ export function night(g, p, a) {
       chess: arcade,
       racing: arcade,
       snow: arcade,
+      surf,
       bowling: arcade,
       snakes: arcade,
       blackjack,
@@ -381,6 +385,11 @@ export function depart(g, p) {
     if (r.done) settle(g, r)
     return
   }
+  if (r.kind === 'surf') {
+    surfLeave(r, r.players.indexOf(p.id))
+    if (r.done) settle(g, r)
+    return
+  }
   if (r.kind !== 'teen') {
     if (r.kind === 'tambola') refundTambola(g, r)
     g.round = null
@@ -396,7 +405,14 @@ export function depart(g, p) {
 
 export function advanceClock(g) {
   const r = g.round
-  if (r && !r.done && ['racing', 'snow', 'tambola'].includes(r.kind)) {
+  if (r && !r.done && r.kind === 'surf') {
+    if (Date.now() < r.deadline) return false
+    surfEnd(r)
+  } else if (
+    r &&
+    !r.done &&
+    ['racing', 'snow', 'tambola'].includes(r.kind)
+  ) {
     if (Date.now() < r.deadline) return false
     arcadeTick(r)
     if (r.kind === 'tambola') creditTambola(g, r)

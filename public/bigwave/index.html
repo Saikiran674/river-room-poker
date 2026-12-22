@@ -39,6 +39,10 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 #chase.right{left:auto;right:0;text-align:right;padding:10px 16px 10px 24px;clip-path:polygon(14% 0,100% 0,100% 100%,14% 100%,0 50%)}
 @keyframes shake{to{transform:translate(3px,2px)}}
 #rmark{left:0;top:0;font-size:14px;font-weight:900;color:#a9d0ff;text-shadow:0 1px 8px #021c;white-space:nowrap}
+#rank{display:none}body.room #rank{display:grid;gap:4px;right:26px;top:16px;width:min(210px,40vw)}body.room #riv,body.room #rmark,body.room #opts,body.room #lounge,body.room.alone #vs #bar,body.room.alone #lead{display:none}
+#rank div{display:flex;justify-content:space-between;gap:10px;padding:5px 10px;background:#032a3ca6;border-left:5px solid var(--t);font-size:14px;font-variant-numeric:tabular-nums}#rank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rank .me{background:#fff2d8;color:#032a3c}#rank .out{opacity:.5}
+.ftag{left:0;top:0;font-size:14px;font-weight:900;text-shadow:0 1px 8px #021c;white-space:nowrap}
+#watch{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);padding:10px 20px;background:#032a3cd0;max-width:90vw;text-align:center}
 #pops{left:50%;top:56%}#pops div{position:absolute;white-space:nowrap;font:900 clamp(18px,2.2vw,28px)/1 Archivo,sans-serif;font-stretch:125%;color:#ffd27a;text-shadow:0 2px 0 #7a2b10,0 3px 12px #0009;transform:translate(-50%,0);animation:pop .9s both}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-70px)}}
 #speed{right:26px;bottom:22px;display:flex;align-items:flex-end;gap:14px;text-shadow:0 2px 14px #021a}
@@ -55,13 +59,14 @@ button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 #call div{position:absolute;white-space:nowrap;font:400 clamp(38px,8.4vw,112px)/1 Shrikhand,serif;color:var(--cream);transform:translate(-50%,-50%) rotate(-6deg);text-shadow:1px 1px 0 var(--coral),2px 2px 0 var(--coral),3px 3px 0 var(--coral),4px 4px 0 #d93820,5px 5px 0 #d93820,6px 6px 0 #a82615,7px 7px 0 #a82615,8px 12px 26px #0009;animation:slam 1.7s both}
 #call div small{display:block;text-align:center;font:900 clamp(17px,2.3vw,30px)/1.3 Archivo,sans-serif;font-stretch:125%;text-shadow:0 2px 0 #a82615,0 2px 14px #000a}
 @keyframes slam{0%{opacity:0;transform:translate(-50%,-50%) rotate(8deg) scale(2.6)}13%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(.93)}20%{transform:translate(-50%,-50%) rotate(-6deg) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1.03)}100%{opacity:0;transform:translate(-50%,-120%) rotate(-10deg) scale(.8)}}
-@media(max-width:600px){#stopname{display:none}#prof{left:14px;bottom:66px;width:130px;height:86px}#speed{bottom:auto;top:108px;right:16px}#board{height:80px;width:26px}#mph{font-size:42px}#pts{left:16px;top:64px}#score{font-size:38px!important}#riv{right:16px;top:64px;}#riv b{font-size:22px}#vs{width:calc(100vw - 40px)}#speed{top:128px}#lives svg{height:34px;width:11px}}
+@media(max-width:600px){body.room #lead{display:none}body.room #rank{top:64px;right:12px;width:128px}#rank div{padding:3px 7px;font-size:13px}body.room #speed{top:auto;bottom:170px}#stopname{display:none}#prof{left:14px;bottom:66px;width:130px;height:86px}#speed{bottom:auto;top:108px;right:16px}#board{height:80px;width:26px}#mph{font-size:42px}#pts{left:16px;top:64px}#score{font-size:38px!important}#riv{right:16px;top:64px;}#riv b{font-size:22px}#vs{width:calc(100vw - 40px)}#speed{top:128px}#lives svg{height:34px;width:11px}}
 </style>
 <div id="hud">
   <div id="pts"><b id="score">0</b><div id="lives" role="img" aria-label="Boards left"><svg viewBox="0 0 44 136" aria-hidden="true"><path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z" fill="#fff2d8"/><path d="M22 1C38 24 43 50 42 60H2C2 50 6 24 22 1Z" fill="#ff4a2e"/></svg><svg viewBox="0 0 44 136" aria-hidden="true"><path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z" fill="#fff2d8"/><path d="M22 1C38 24 43 50 42 60H2C2 50 6 24 22 1Z" fill="#ff4a2e"/></svg><svg viewBox="0 0 44 136" aria-hidden="true"><path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z" fill="#fff2d8"/><path d="M22 1C38 24 43 50 42 60H2C2 50 6 24 22 1Z" fill="#ff4a2e"/></svg></div><span id="mult">×1</span></div>
   <div id="vs"><span id="time">1:15</span><div id="bar"><div id="tug"></div></div><span id="lead">Level</span></div>
   <div id="riv"><span id="rn">Milo</span><b id="rs">0</b><small id="stopname"></small></div>
   <div id="chase"><b>0 ft</b>whitewater</div><div id="rmark">Milo</div><div id="pops"></div>
+  <div id="rank" aria-label="Live standings"></div>
   <div id="mark">Barrel<i></i></div>
   <canvas id="prof" width="380" height="250"></canvas>
   <div id="speed"><div><span id="mph">0</span><small>mph</small></div>
@@ -116,6 +121,7 @@ body.play #opts{top:auto;bottom:14px;left:50%;right:auto;transform:translateX(-5
   <p id="tip">Go anywhere: either way along the wave, over the back, or out to sea. Drag to carve and tuck. In the air, drag to spin and flip.</p>
   <button id="go" disabled>Loading 0%</button>
 </div>
+<div id="watch" role="status" hidden></div>
 <div id="result" hidden>
   <h2 id="verdict">You win</h2><div id="stars"></div><p id="why"></p>
   <div class="duel"><span>You</span><i id="yb"></i><span id="ys"></span><span id="on"></span><i id="ob"></i><span id="os"></span></div>
@@ -129,6 +135,7 @@ body.play #opts{top:auto;bottom:14px;left:50%;right:auto;transform:translateX(-5
 <script src="levels.js"></script>
 <script src="shaders.js"></script>
 <script src="models.js"></script>
+<script src="heat.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

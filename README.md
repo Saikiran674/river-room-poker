@@ -83,8 +83,14 @@ Run `node render/snow.test.mjs` for movement, jump edges, collisions, bot comple
 
 ## Big Wave surfing
 
-Big Wave is a solo game at `/bigwave/index.html`, opened from the lounge. It is a self-contained WebGL 2 page in `public/bigwave/` with no build step, room or server state. Progress and best scores stay in the player's browser. Five stops each have a computer rival to outscore.
+Big Wave is available in the lounge for 1–6 surfers. Everyone shares one wave for 90 seconds and the highest score wins. The host picks from five waves. Losing three boards locks a surfer's score and leaves them watching. Leaving does not end the heat for the others. Choosing Solo tour opens `/bigwave/index.html` on its own, with computer rivals and progress saved in the browser.
 
-- `levels.js` holds the tour: wave size, weather, rival names and target scores.
-- `shaders.js`, `models.js` and `game.js` hold the graphics, meshes and rules.
+The game is a self-contained WebGL 2 page in `public/bigwave/` with no build step. In a room `app/night/Surf.tsx` shows it in a same-origin frame and exchanges messages with `heat.js`.
+
+- `app/night/surf.mjs` holds the heat rules. The sea is derived from the round's seed and clock, so every browser sees the same swell, whitewater and islands. Floats and sharks are personal to each surfer.
+- Live positions are relayed over Socket.IO to the room, about 12 times a second, and never stored. Without Socket.IO, scores still work but friends are not drawn.
+- Surfing is simulated in the browser. The server bounds scores, time and boards but does not replay the ride, so results are intended for casual games.
+- `levels.js` holds the waves and solo rivals. `shaders.js`, `models.js` and `game.js` hold the graphics, meshes and solo rules.
 - `assets/` holds pre-rendered sky, cliffs, foam and spray, made for this game. The surfer is derived from MakeHuman base assets (CC0). Art is cached for 30 days, so raise the `?v=` number in `index.html` and `game.js` when changing it.
+
+Run `node render/surf.test.mjs` for heats, score limits, leaving, ties and timeouts.

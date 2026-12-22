@@ -329,7 +329,8 @@ void main(){
     gl=.42+.7*drops;pw=mix(34.,140.,drops);wrap=.18;fz=.035;
     sss=vec3(.55,.10,.045);
   }
-  if(uRival>.5&&vM>.5&&vM<4.5){c=vM>3.5||vM<1.5?c.bgr*vec3(.9,1.1,1.):c*.22;}
+  if(uRival>.5&&vM>.5&&vM<4.5){if(vM>3.5||vM<1.5)c=uRival<1.5?c.bgr*vec3(.9,1.1,1.):uRival<2.5?c.grb*vec3(1.,.75,1.4):uRival<3.5?vec3(c.r,c.r*.60+c.g*.4,c.b*.6):uRival<4.5?vec3(c.r*.55+c.g*.4,c.g,c.r*.9):vec3(dot(c,vec3(.9,.3,.2)));
+    else c*=uRival<1.5?.22:uRival<2.5?.55:uRival<3.5?.12:uRival<4.5?.35:.9;}
   float d=dot(N,uSun),l=max((d+wrap)/(1.+wrap),0.)*uSunV;
   vec3 sunC=vec3(3.0,2.25,1.48)*uPal[5];
   float up=N.y*.5+.5;

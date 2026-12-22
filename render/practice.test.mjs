@@ -48,6 +48,10 @@ for (const mode of Object.keys(catalog)) {
     r.go = Date.now() - 10000
     assert(playBot(g))
     assert(r.cars[1].d > 0)
+  } else if (mode === 'surf') {
+    r.go = Date.now() - 10000
+    assert(playBot(g))
+    assert(r.surfers[1].score > 0)
   } else if (mode === 'cricket') {
     r.turn = 1
     assert(playBot(g))
