@@ -165,6 +165,8 @@ void main(){
   /* sun glitter */
   vec3 hv=normalize(V+uSun);float nh=max(dot(M,hv),0.);
   float rough=mix(700.,90.,smoothstep(5.,300.,dist));
+  /* widen highlights where the ripples are finer than a pixel, instead of letting them sparkle */
+  vec3 mx=dFdx(M),my=dFdy(M);float vr=min((dot(mx,mx)+dot(my,my))*.5,.25);rough=1./(1./rough+vr*.9);
   float sp=pow(nh,rough)*(rough+8.)*.030+pow(nh,40.)*.10;
   col+=vec3(1.,.80,.55)*uPal[5]*min(sp,14.)*sun*(.25+F*3.);
 
@@ -424,7 +426,7 @@ void main(){
   float ov=max(abs(dl.r)/lim.r,max(abs(dl.g)/lim.g,abs(dl.b)/lim.b));   /* pull towards the local mean instead of cutting per channel */
   vec3 hc=ov>1.?m+dl/ov:hr;
   acc=mix(acc,m,.75*smoothstep(1.,3.,ov)*(1.-rider));
-  float a=mix(.11,.20,clamp(length(v*uOut)/40.,0.,1.));a=mix(a,.72,smoothstep(1.,3.2,ov));a=max(a,rider*.45);
+  float a=mix(.11,.20,clamp(length(v*uOut)/40.,0.,1.));a=mix(a,.72,smoothstep(1.,3.2,ov));a=mix(a,min(a,.30)+.02,rider);
   vec2 n=ce-sp;a*=mix(1.,mix(.65,1.25,exp(-dot(n,n)*3.)),smoothstep(1.6,.8,ov));
   if(uReset>.5||hu.x<0.||hu.y<0.||hu.x>1.||hu.y>1.||h.w<0.)a=1.;
   o=vec4(un(mix(hc,acc,a)),min(texture(uA,uv).a,1.));

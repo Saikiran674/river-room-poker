@@ -83,7 +83,7 @@ Run `node render/snow.test.mjs` for movement, jump edges, collisions, bot comple
 
 ## Big Wave surfing
 
-Big Wave is available in the lounge for 1–6 surfers. Everyone shares one wave for 90 seconds and the highest score wins. The host picks from five waves. Losing three boards locks a surfer's score and leaves them watching. Leaving does not end the heat for the others. Choosing Solo tour opens `/bigwave/index.html` on its own, with computer rivals and progress saved in the browser.
+Big Wave is available in the lounge for 1–6 surfers. Everyone shares one wave for 90 seconds and the highest score wins. The host picks from five waves. Losing three boards locks a surfer's score and leaves them watching. Leaving does not end the heat for the others. A heat fills the page; the Room button brings back voice, chat and the host's controls. Choosing Solo tour opens `/bigwave/index.html` on its own, with computer rivals and progress saved in the browser.
 
 The game is a self-contained WebGL 2 page in `public/bigwave/` with no build step. In a room `app/night/Surf.tsx` shows it in a same-origin frame and exchanges messages with `heat.js`.
 

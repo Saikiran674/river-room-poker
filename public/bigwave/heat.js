@@ -25,7 +25,7 @@ function heatRespawn(){
 }
 function friends(){
   const at=T-.2;
-  for(const f of HEAT.friends){const b=f.buf,l=b[b.length-1];f.on=!!l&&T-l[0]<3&&!(l[10]&4);if(!f.on)continue;
+  for(const f of HEAT.friends){const b=f.buf,l=b[b.length-1];f.on=!!l&&T-l[0]<6&&!(l[10]&4);if(!f.on)continue;
     while(b.length>2&&b[1][0]<=at)b.shift();const p=b[0],n=b[1]||p,gap=n[0]-p[0],k=gap>0?clamp((at-p[0])/gap,0,1.6):0,m=i=>p[i]+(n[i]-p[i])*k;
     f.x=m(1);f.y=m(2);f.z=m(3);if(gap>0){f.vx=(n[1]-p[1])/gap;f.vz=(n[3]-p[3])/gap;}
     f.f=norm([m(4),m(5),m(6)]);f.u=[m(7),m(8),m(9)];f.u=norm(sub(f.u,mul(f.f,dot(f.u,f.f))));f.r=cross(f.f,f.u);

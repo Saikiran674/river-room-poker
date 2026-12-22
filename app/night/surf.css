@@ -34,7 +34,7 @@ body:has(.surfA) {
 .surfGame.surfExpanded {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 900;
   height: 100dvh;
   margin: 0;
   border-radius: 0;
@@ -149,24 +149,31 @@ body:has(.surfA) {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
-.surfA .surfExpand {
+.surfTools {
   position: absolute;
   left: 50%;
   bottom: 12px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
+  display: flex;
+  gap: 8px;
   transform: translateX(-50%);
-  border-radius: 50%;
+}
+.surfA .surfTools button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 22px;
   background: #032a3cb8;
   color: #fff2d8;
+  font-size: 14px;
 }
-.surfPanel ~ .surfExpand {
+.surfPanel ~ .surfTools {
   left: auto;
-  right: 12px;
-  top: 12px;
+  right: 14px;
+  top: 14px;
   bottom: auto;
   transform: none;
 }
@@ -175,8 +182,9 @@ body:has(.surfA) {
     height: max(480px, calc(100dvh - 200px));
     border-radius: 12px;
   }
-  .surfA .surfExpand {
-    left: 34px;
+  .surfTools {
+    left: 14px;
+    transform: none;
   }
   .surfA .surfStop {
     flex-basis: 92px;

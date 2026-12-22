@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Maximize2, Minimize2, Waves } from 'lucide-react'
+import { ArrowUp, Maximize2, Minimize2, Users, Waves } from 'lucide-react'
 import { surfStops } from './surf.mjs'
 import { sendPose, onPose } from '../live-line'
 import './arcade.css'
@@ -21,7 +21,10 @@ export default function Surf({
     final = useRef<any>(null)
   const [ready, setReady] = useState(false),
     [stop, pick] = useState(r?.stop ?? 0),
-    [expanded, expand] = useState(false)
+    [expanded, expand] = useState(false),
+    [room, showRoom] = useState(false)
+  // A heat fills the page. The room's controls are one button away.
+  const full = !!r && !room
   live.current = { r, act }
   const tell = (m) =>
     frame.current?.contentWindow?.postMessage(
@@ -53,11 +56,11 @@ export default function Surf({
       if (f && r && !r.done && r.id === f.id && r.i >= 0 && !r.surfers[r.i].done)
         act('ride', f.v)
     }, 1600)
-    const full = () => expand(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', full)
+    const resized = () => expand(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', resized)
     return () => {
       window.removeEventListener('message', hear)
-      document.removeEventListener('fullscreenchange', full)
+      document.removeEventListener('fullscreenchange', resized)
       clearInterval(again)
       deaf()
     }
@@ -85,6 +88,17 @@ export default function Surf({
   useEffect(() => {
     if (ready && r && !r.done) tell({ k: 'scores', surfers: r.surfers })
   }, [ready, r])
+  useEffect(() => {
+    if (r && !r.done) showRoom(false)
+  }, [r?.id])
+  useEffect(() => {
+    if (!full) return
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = before
+    }
+  }, [full])
   useEffect(() => {
     if (ready) tell({ k: 'sound', on: soundOn })
   }, [ready, soundOn])
@@ -162,7 +176,7 @@ export default function Surf({
       </div>
       <div
         ref={shell}
-        className={'surfGame' + (expanded ? ' surfExpanded' : '')}
+        className={'surfGame' + (full || expanded ? ' surfExpanded' : '')}
       >
         <iframe
           ref={frame}
@@ -223,13 +237,29 @@ export default function Surf({
           </div>
         )}
         {ready && (
-          <button
-            className="surfExpand"
-            aria-label={expanded ? 'Exit full screen' : 'Full screen'}
-            onClick={fullscreen}
-          >
-            {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </button>
+          <div className="surfTools">
+            {r && (
+              <button
+                onClick={async () => {
+                  if (!room && document.fullscreenElement)
+                    await document.exitFullscreen().catch(() => {})
+                  showRoom(!room)
+                  frame.current?.contentWindow?.focus()
+                }}
+              >
+                {room ? <Maximize2 size={16} /> : <Users size={16} />}
+                {room ? 'Full page' : 'Room'}
+              </button>
+            )}
+            {!room && (
+              <button
+                aria-label={expanded ? 'Exit full screen' : 'Full screen'}
+                onClick={fullscreen}
+              >
+                {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </button>
+            )}
+          </div>
         )}
       </div>
       {err && <p role="alert">{err}</p>}

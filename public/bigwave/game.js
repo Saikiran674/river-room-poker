@@ -418,7 +418,7 @@ function render(dt){
   bindT(5,RT.col.t);bindT(6,RT.pt.t);full(compP,RT.mix);gl.uniform1i(compP.u("uA"),5);gl.uniform1i(compP.u("uB"),6);gl.drawArrays(gl.TRIANGLES,0,3);
   const hN=RT.h[hist^1],hO=RT.h[hist];hist^=1;const iv=minv(vp);
   bindT(5,RT.mix.t);bindT(6,hO.t);full(taaP,hN);gl.uniform1i(taaP.u("uA"),5);gl.uniform1i(taaP.u("uH"),6);gl.uniform1i(taaP.u("uDepth"),4);gl.uniformMatrix4fv(taaP.u("uInv"),false,iv);gl.uniformMatrix4fv(taaP.u("uPrev"),false,prevVP);gl.uniform3f(taaP.u("uFlow"),0,0,-C*dt);gl.uniform2f(taaP.u("uSz"),VW,VH);gl.uniform2f(taaP.u("uOut"),OW,OH);gl.uniform2f(taaP.u("uJ"),jx,jy);gl.uniform1f(taaP.u("uReset"),fresh);fresh=0;gl.drawArrays(gl.TRIANGLES,0,3);
-  bindT(5,hN.t);full(blurP,RT.blur);gl.uniform1i(blurP.u("uA"),5);gl.uniform1i(blurP.u("uDepth"),4);gl.uniformMatrix4fv(blurP.u("uInv"),false,iv);gl.uniformMatrix4fv(blurP.u("uPrev"),false,prevVP);gl.uniform3f(blurP.u("uFlow"),0,0,-C*dt);gl.uniform1f(blurP.u("uAmt"),Math.min(1.6,.0055/Math.max(dt,.004)));gl.drawArrays(gl.TRIANGLES,0,3);
+  bindT(5,hN.t);full(blurP,RT.blur);gl.uniform1i(blurP.u("uA"),5);gl.uniform1i(blurP.u("uDepth"),4);gl.uniformMatrix4fv(blurP.u("uInv"),false,iv);gl.uniformMatrix4fv(blurP.u("uPrev"),false,prevVP);gl.uniform3f(blurP.u("uFlow"),0,0,-C*dt);gl.uniform1f(blurP.u("uAmt"),Math.min(1.6,.0032/Math.max(dt,.004)));gl.drawArrays(gl.TRIANGLES,0,3);
   prevVP=vp;
   /* bloom pyramid */
   let src=RT.blur;for(let i=0;i<6;i++){const t=RT.dn[i];bindT(5,src.t);full(downP,t);gl.uniform1i(downP.u("uA"),5);gl.uniform2f(downP.u("uPx"),.5/t.w,.5/t.h);gl.uniform1f(downP.u("uTh"),i?0:.72);gl.drawArrays(gl.TRIANGLES,0,3);src=t;}
@@ -434,13 +434,21 @@ function render(dt){
 
 /* ---------- HUD ---------- */
 const pc=$("prof").getContext("2d");
+let mapS=.62;
 function profile(){ /* chart of the water around you: open sea at the top, beach at the bottom */
-  const w=380,h=250,S=.62,cx=w/2,cy=h/2,X=x=>cx+(x-P.x)*S,Y=z=>cy+(z-P.z)*S;pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,w,h);pc.save();pc.beginPath();pc.roundRect(0,0,w,h,16);pc.clip();
+  const w=380,h=250,pals=HEAT?HEAT.friends.filter(f=>f.on):[RV];
+  let fit=.62;if(HEAT)for(const f of pals)fit=Math.min(fit,160/Math.max(1,Math.abs(f.x-P.x)),92/Math.max(1,Math.abs(f.z-P.z)));mapS+=(clamp(fit,.17,.62)-mapS)*.12;
+  const S=mapS,cx=w/2,cy=h/2,X=x=>cx+(x-P.x)*S,Y=z=>cy+(z-P.z)*S;pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,w,h);pc.save();pc.beginPath();pc.roundRect(0,0,w,h,16);pc.clip();
   pc.fillStyle="#04304acc";pc.fillRect(0,0,w,h);pc.fillStyle="#e7cf98";pc.fillRect(0,Y(520),w,h);
   const x0=P.x-cx/S,x1=P.x+cx/S;for(let x=x0;x<x1;x+=5){const e=ends(x);if(e<.03)continue;const b=brokenAt(x),c=curlAt(x),t=(b>.5?46:24+c*12)*RS()*e*S;pc.fillStyle=b>.5?"#fff":c>.4?"#5ff2d0":"#19a7b4";pc.globalAlpha=b>.5?.95:.55+.45*e;pc.fillRect(X(x),Y(0),5*S+1,Math.max(3,t));}
   pc.globalAlpha=1;for(const o of OB){pc.fillStyle=o.k==="glass"?"#ffb347":o.k==="fin"?"#ff4a2e":o.k==="dol"?"#a9d0ff":"#7d8a8f";pc.beginPath();pc.arc(X(o.x),Y(o.z),o.k==="stack"?o.s*S*1.1:o.k==="fin"?7:o.k==="rock"?5:4,0,7);pc.fill();}
-  for(const f of HEAT?HEAT.friends.filter(f=>f.on):[RV]){pc.fillStyle=HEAT?TINTS[f.i]:"#4b9bff";pc.beginPath();pc.arc(X(f.x),Y(f.z),8,0,7);pc.fill();}
-  pc.translate(cx,cy);pc.rotate(P.air?P.ha:P.a);pc.fillStyle="#fff2d8";pc.strokeStyle="#ff4a2e";pc.lineWidth=4;pc.beginPath();pc.moveTo(17,0);pc.lineTo(-11,-10);pc.lineTo(-6,0);pc.lineTo(-11,10);pc.closePath();pc.fill();pc.stroke();pc.restore();}
+  
+const dart=(x,y,a,k,fill,line)=>{pc.save();pc.translate(x,y);pc.rotate(a);pc.scale(k,k);pc.fillStyle=fill;pc.strokeStyle=line;pc.lineWidth=4;pc.lineJoin="round";pc.beginPath();pc.moveTo(17,0);pc.lineTo(-11,-10);pc.lineTo(-6,0);pc.lineTo(-11,10);pc.closePath();pc.stroke();pc.fill();pc.restore();};
+  dart(cx,cy,P.air?P.ha:P.a,1,"#fff2d8","#ff4a2e");
+  /* others go on top, pinned to the edge when they are off the chart, each with an initial */
+  for(const f of pals){const x=clamp(X(f.x),18,w-18),y=clamp(Y(f.z),34,h-16),c=HEAT?TINTS[f.i]:"#4b9bff";dart(x,y,Math.atan2(f.f[2],f.f[0]),1,c,"#ffffff");
+    const n=(HEAT?f.name:LV.rival).slice(0,8);pc.font="900 21px Archivo,sans-serif";pc.textAlign="center";const t=pc.measureText(n).width/2+4,tx=clamp(x,t,w-t);pc.lineWidth=6;pc.strokeStyle="#03202e";pc.strokeText(n,tx,y-18);pc.fillStyle="#fff";pc.fillText(n,tx,y-18);}
+  pc.restore();}
 let hudN=0;
 const fmt=n=>Math.round(n).toLocaleString();
 function pop(t){if(!G.playing)return;const d=document.createElement("div");d.textContent=t;$("pops").append(d);d.onanimationend=()=>d.remove();}
@@ -461,7 +469,7 @@ function hud(dt){
   const off=P.wipe>0?0:1,D=sgn(Math.cos(P.air?P.ha:P.a));let bx=null,bd=1e9;for(let n=-3;n<=3;n++){const c=secC(n);if(Math.abs(c)>560||edgeAt(c)<6)continue;const x=c-D*secW(n)*.55,d=(x-P.x)*D;const cost=d>4?d:900-d;if(cost<bd){bd=cost;bx=x;}}
   if(!onWave()){const x=clamp(P.x,-520,520),d=Math.hypot(P.x-x,P.z);mark($("mark"),[x,16*RS(),2],"Wave "+Math.round(d*3.28)+" ft",off*clamp((d-60)/40,0,1));}
   else if(bx!==null){const d=Math.abs(bx-P.x);mark($("mark"),[bx,9*RS(),9*RS()],"Barrel "+Math.round(d*3.28)+" ft",G.tube>0?0:off*clamp((d-12)/20,0,1));}else $("mark").style.opacity=0;
-  if(HEAT)for(const f of HEAT.friends)mark(f.tag,[f.x,f.y+3.1,f.z],f.name,f.on?1:0);else mark($("rmark"),[RV.x,RV.y+3.1,RV.z],LV.rival,Math.hypot(RV.x-P.x,RV.z-P.z)<260?off*.95:0);
+  if(HEAT)for(const f of HEAT.friends)mark(f.tag,[f.x,f.y+3.1,f.z],f.name+"  "+Math.round(Math.hypot(f.x-P.x,f.z-P.z)*3.28)+" ft",f.on?1:0);else mark($("rmark"),[RV.x,RV.y+3.1,RV.z],LV.rival,Math.hypot(RV.x-P.x,RV.z-P.z)<260?off*.95:0);
 }
 /* ---------- choosing a stop, starting and ending a heat ---------- */
 let PAL=new Float32Array(27),MOOD=[0,0],EXP=1;
