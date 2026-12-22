@@ -17,6 +17,7 @@ export function forest(scene, capacity, windTime) {
     color: '#fff',
   })
   const far = new T.InstancedMesh(farGeo, farMat, capacity)
+  far.castShadow = true
   far.count = 0
   far.frustumCulled = false
   scene.add(far)
