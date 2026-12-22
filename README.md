@@ -80,3 +80,11 @@ Snowboarding is available in the lounge for 1–6 riders, including solo practic
 The original procedural Three.js scene is lazy loaded, with instanced fir trees, merged rider meshes, capped pixel ratio, snow trails and spray. Gameplay uses fixed 50 ms steps shared by browser prediction and server replay. Clients submit bounded controls rather than distances or scores. Late joins watch the current round and can ride the next. This is a stylized browser game, not a reproduction of the reference video's photorealistic assets.
 
 Run `node render/snow.test.mjs` for movement, jump edges, collisions, bot completion, replay validation, retry safety, persisted two-player rounds and winner selection. It is also included in `npm run test:games`.
+
+## Big Wave surfing
+
+Big Wave is a solo game at `/bigwave/index.html`, opened from the lounge. It is a self-contained WebGL 2 page in `public/bigwave/` with no build step, room or server state. Progress and best scores stay in the player's browser. Five stops each have a computer rival to outscore.
+
+- `levels.js` holds the tour: wave size, weather, rival names and target scores.
+- `shaders.js`, `models.js` and `game.js` hold the graphics, meshes and rules.
+- `assets/` holds pre-rendered sky, cliffs, foam and spray, made for this game. The surfer is derived from MakeHuman base assets (CC0). Art is cached for 30 days, so raise the `?v=` number in `index.html` and `game.js` when changing it.

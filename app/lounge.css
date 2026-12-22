@@ -280,7 +280,7 @@ body:has(.hub) {
   border-color: #e4c887a8;
   box-shadow: 0 12px 25px #00191270;
 }
-.hub .shelf canvas {
+.hub .shelf :is(canvas, img) {
   display: block;
   width: 100%;
   height: auto;

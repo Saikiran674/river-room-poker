@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big Wave | Chips With Chai</title>
+<link rel="icon" href="/favicon.svg?v=2">
+<meta name="claude:search" content="Big Wave is a realistic 3D surfing contest game that runs in the browser. You surf timed heats against rivals across five giant waves: dawn, a reef, a storm, sunset and a glowing night monster. Ride the wave either way, launch over the back into open water, outrun the whitewater, ride barrels, land spins and flips, dodge rocks and sharks, and win stars to unlock the next stop.">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Archivo:wdth,wght@110,600;125,900&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fff2d8;--coral:#ff4a2e;--deep:#032a3c;--mint:#5ff2d0;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--cream);font:600 16px/1.35 Archivo,system-ui,sans-serif;font-stretch:110%;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+button{font:900 18px Archivo,system-ui,sans-serif;font-stretch:125%;border:0;cursor:pointer;color:var(--cream)}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+#hud.on{opacity:1}
+#hud>*{position:absolute}
+#pts{left:26px;top:16px;transform:skewX(-9deg) rotate(-3deg);transform-origin:0 0}
+#pts b{display:block;font:400 clamp(44px,7vw,84px)/.95 Shrikhand,serif;text-shadow:0 3px 0 var(--coral),0 6px 0 #b22a18,0 10px 22px #0208}
+#mult{display:inline-block;margin-top:8px;background:var(--coral);padding:3px 12px 4px;font-weight:900;font-stretch:125%;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);opacity:0;transition:opacity .2s}
+#vs{left:50%;top:14px;width:min(400px,40vw);transform:translateX(-50%);text-align:center;text-shadow:0 1px 10px #021c}
+#time{display:block;font:900 clamp(30px,3.8vw,46px)/1 Archivo,sans-serif;font-stretch:125%;font-variant-numeric:tabular-nums}
+#bar{height:12px;margin:7px 0 4px;background:#2f7de0;transform:skewX(-20deg);overflow:hidden;box-shadow:0 2px 12px #0217}
+#tug{height:100%;background:var(--coral);transform-origin:0 0;transform:scaleX(.5)}
+#lead{font-size:14px}.bad{color:#ff8a72!important}
+#riv{right:26px;top:16px;text-align:right;transform:skewX(-9deg);text-shadow:0 2px 12px #021b}
+#riv b{display:block;font:900 clamp(24px,3vw,38px)/1 Archivo,sans-serif;font-stretch:125%;font-variant-numeric:tabular-nums;color:#a9d0ff}
+#lives{display:flex;gap:7px;margin-top:8px}#lives svg{width:15px;height:46px;transition:transform .5s,opacity .5s;filter:drop-shadow(0 2px 5px #0218)}#lives .gone{opacity:.25;transform:rotate(38deg) translateY(8px)}
+#chase{left:0;top:46%;padding:10px 20px 10px 16px;background:#032a3ca6;clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%);font-size:14px;line-height:1.15;opacity:0}
+#chase b{display:block;font:900 24px/1.1 Archivo,sans-serif;font-stretch:125%;font-variant-numeric:tabular-nums}#chase.bad{background:var(--coral);color:var(--cream)!important;animation:shake .12s infinite alternate}
+#chase.right{left:auto;right:0;text-align:right;padding:10px 16px 10px 24px;clip-path:polygon(14% 0,100% 0,100% 100%,14% 100%,0 50%)}
+@keyframes shake{to{transform:translate(3px,2px)}}
+#rmark{left:0;top:0;font-size:14px;font-weight:900;color:#a9d0ff;text-shadow:0 1px 8px #021c;white-space:nowrap}
+#pops{left:50%;top:56%}#pops div{position:absolute;white-space:nowrap;font:900 clamp(18px,2.2vw,28px)/1 Archivo,sans-serif;font-stretch:125%;color:#ffd27a;text-shadow:0 2px 0 #7a2b10,0 3px 12px #0009;transform:translate(-50%,0);animation:pop .9s both}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-70px)}}
+#speed{right:26px;bottom:22px;display:flex;align-items:flex-end;gap:14px;text-shadow:0 2px 14px #021a}
+#speed div{text-align:right;transform:skewX(-9deg)}
+#mph{display:block;font:900 clamp(54px,8vw,100px)/.8 Archivo,sans-serif;font-stretch:125%;font-variant-numeric:tabular-nums}
+#speed small{font-size:15px}
+#board{width:44px;height:136px;filter:drop-shadow(0 4px 10px #0217)}
+#board.full{animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.09) rotate(3deg)}}
+#prof{left:22px;bottom:20px;width:190px;height:125px;filter:drop-shadow(0 4px 12px #0217)}
+#mark{left:0;top:0;text-align:center;font-size:14px;font-weight:900;text-shadow:0 1px 8px #021c;white-space:nowrap;will-change:transform}
+#mark i{display:block;width:22px;height:22px;margin:4px auto 0;border:solid var(--mint);border-width:0 5px 5px 0;transform:rotate(45deg)}
+#call{left:50%;top:27%;width:0;height:0}
+#call div{position:absolute;white-space:nowrap;font:400 clamp(38px,8.4vw,112px)/1 Shrikhand,serif;color:var(--cream);transform:translate(-50%,-50%) rotate(-6deg);text-shadow:1px 1px 0 var(--coral),2px 2px 0 var(--coral),3px 3px 0 var(--coral),4px 4px 0 #d93820,5px 5px 0 #d93820,6px 6px 0 #a82615,7px 7px 0 #a82615,8px 12px 26px #0009;animation:slam 1.7s both}
+#call div small{display:block;text-align:center;font:900 clamp(17px,2.3vw,30px)/1.3 Archivo,sans-serif;font-stretch:125%;text-shadow:0 2px 0 #a82615,0 2px 14px #000a}
+@keyframes slam{0%{opacity:0;transform:translate(-50%,-50%) rotate(8deg) scale(2.6)}13%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(.93)}20%{transform:translate(-50%,-50%) rotate(-6deg) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1.03)}100%{opacity:0;transform:translate(-50%,-120%) rotate(-10deg) scale(.8)}}
+@media(max-width:600px){#stopname{display:none}#prof{left:14px;bottom:66px;width:130px;height:86px}#speed{bottom:auto;top:108px;right:16px}#board{height:80px;width:26px}#mph{font-size:42px}#pts{left:16px;top:64px}#score{font-size:38px!important}#riv{right:16px;top:64px;}#riv b{font-size:22px}#vs{width:calc(100vw - 40px)}#speed{top:128px}#lives svg{height:34px;width:11px}}
+</style>
+<div id="hud">
+  <div id="pts"><b id="score">0</b><div id="lives" role="img" aria-label="Boards left"><svg viewBox="0 0 44 136" aria-hidden="true"><path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z" fill="#fff2d8"/><path d="M22 1C38 24 43 50 42 60H2C2 50 6 24 22 1Z" fill="#ff4a2e"/></svg><svg viewBox="0 0 44 136" aria-hidden="true"><path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z" fill="#fff2d8"/><path d="M22 1C38 24 43 50 42 60H2C2 50 6 24 22 1Z" fill="#ff4a2e"/></svg><svg viewBox="0 0 44 136" aria-hidden="true"><path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z" fill="#fff2d8"/><path d="M22 1C38 24 43 50 42 60H2C2 50 6 24 22 1Z" fill="#ff4a2e"/></svg></div><span id="mult">×1</span></div>
+  <div id="vs"><span id="time">1:15</span><div id="bar"><div id="tug"></div></div><span id="lead">Level</span></div>
+  <div id="riv"><span id="rn">Milo</span><b id="rs">0</b><small id="stopname"></small></div>
+  <div id="chase"><b>0 ft</b>whitewater</div><div id="rmark">Milo</div><div id="pops"></div>
+  <div id="mark">Barrel<i></i></div>
+  <canvas id="prof" width="380" height="250"></canvas>
+  <div id="speed"><div><span id="mph">0</span><small>mph</small></div>
+    <svg id="board" viewBox="0 0 44 136" aria-label="Flow meter"><defs><clipPath id="bc"><path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z"/></clipPath></defs>
+      <g clip-path="url(#bc)"><rect width="44" height="136" fill="#032a3c" opacity=".6"/><rect id="fill" width="44" height="136" y="136" fill="#ff4a2e"/><path d="M22 0V136" stroke="#fff2d8" stroke-width="1.5"/></g>
+      <path d="M22 1C38 24 43 50 42 78c0 24-5 44-11 56H13C7 122 2 102 2 78 1 50 6 24 22 1Z" fill="none" stroke="#fff2d8" stroke-width="2.5"/></svg></div>
+  <div id="call"></div>
+</div>
+
+<style>
+[hidden]{display:none!important}
+#menu,#result{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;overflow-y:auto;padding:70px max(4vw,20px) max(4vh,22px);background:linear-gradient(0deg,#02131ee6,#02131e66 46%,transparent 78%)}
+#menu>:first-child,#result>:first-child{margin-top:auto}
+#menu h1,#verdict{margin:0 0 .20em -.03em;font:400 clamp(64px,13vw,176px)/.78 Shrikhand,serif;transform:rotate(-5deg);transform-origin:0 100%;color:var(--cream);text-shadow:1px 1px 0 var(--coral),2px 2px 0 var(--coral),3px 3px 0 var(--coral),4px 4px 0 var(--coral),5px 5px 0 #d93820,6px 6px 0 #d93820,7px 7px 0 #a82615,8px 8px 0 #a82615,9px 9px 0 #a82615,12px 20px 44px #0009}
+#tour{display:flex;gap:12px;width:100%;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:none}
+.stop{flex:1 0 168px;height:132px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;padding:12px 14px;color:#fff;border-radius:4px;overflow:hidden;font-stretch:110%;background:radial-gradient(circle at 74% 34%,var(--c) 0 11px,transparent 12px),radial-gradient(120% 90% at 8% 108%,#02131ecc 0 44%,transparent 45%),radial-gradient(90% 82% at 26% 112%,var(--b) 0 62%,transparent 63%),linear-gradient(var(--a),var(--b));transition:transform .15s}
+.stop:hover:not(:disabled){transform:translateY(-4px)}.stop.on{outline:4px solid var(--cream);outline-offset:-1px}
+.stop strong{font:400 21px/1.05 Shrikhand,serif}.stop span{font-size:14px;font-weight:600}.stop em{position:absolute;left:14px;top:10px;font-style:normal;font-size:17px;letter-spacing:2px;color:#ffe2a0}
+.stop.locked{filter:grayscale(.6) brightness(.8);cursor:default}
+#brief{margin:8px 0 12px;max-width:70ch;text-shadow:0 1px 8px #000a}
+#keys{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 18px;font-size:15px}
+#keys span{display:flex;align-items:center;gap:6px;text-shadow:0 1px 8px #000a}
+kbd{font:900 13px Archivo,sans-serif;min-width:28px;padding:4px 7px;text-align:center;border-radius:6px;background:var(--cream);color:var(--deep);box-shadow:0 3px 0 #b9a27c}
+#stars{font-size:44px;line-height:1;letter-spacing:6px;color:#ffd27a;text-shadow:0 3px 14px #0009}
+#why{font-size:clamp(18px,2vw,24px);margin:12px 0 14px;text-shadow:0 1px 8px #000a}
+.duel{display:grid;grid-template-columns:70px minmax(0,1fr) 92px;gap:8px 12px;align-items:center;width:min(620px,100%);font-weight:900;font-variant-numeric:tabular-nums}
+.duel i{display:block;height:22px;transform-origin:0 0;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+#yb{background:var(--coral)}#ob{background:#2f7de0}
+#facts{margin:14px 0 4px;max-width:80ch}#ease{margin:0 0 16px;color:#ffd27a}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.go{font-size:clamp(19px,2.2vw,26px);padding:15px 40px 16px;background:var(--coral);clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);transition:transform .15s}.go:hover{transform:scale(1.04) rotate(-1deg)}
+#back{background:#0b4a5e;font-size:18px;padding:15px 28px}
+.lose #verdict{color:#cfe3ec;text-shadow:1px 1px 0 #2b5c74,2px 2px 0 #2b5c74,3px 3px 0 #2b5c74,4px 4px 0 #2b5c74,5px 5px 0 #1b4358,6px 6px 0 #1b4358,7px 7px 0 #0e2c3c,8px 8px 0 #0e2c3c,12px 20px 44px #0009}
+#go{font-size:clamp(20px,2.4vw,28px);padding:17px 46px 18px;background:var(--coral);clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);transition:transform .15s}
+#go:hover{transform:scale(1.05) rotate(-1deg)}#go:disabled{background:#0b4a5e;cursor:default;transform:none}
+#lounge{position:fixed;left:max(4vw,20px);top:18px;z-index:3;padding:12px 16px;font-size:14px;font-weight:900;font-stretch:125%;background:#032a3cb0;color:var(--cream);text-decoration:none}#lounge:focus-visible{outline:3px solid var(--mint);outline-offset:3px}body.play #lounge{display:none}
+#opts{position:fixed;right:20px;top:18px;display:flex;gap:8px;z-index:3}#opts button{padding:12px 16px;font-size:14px;background:#032a3cb0}body.play #qual{display:none}
+body.play #opts{top:auto;bottom:14px;left:50%;right:auto;transform:translateX(-50%);opacity:.6}
+#touch{position:fixed;inset:0;display:none}#touch.on{display:block}
+#touch button{position:absolute;width:86px;height:86px;border-radius:50%;background:#ff4a2ecc;font-size:15px;touch-action:none}
+#tj{right:20px;bottom:70px}#tb{right:116px;bottom:34px;background:#0b6d7acc!important}
+#nub{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;border:3px solid var(--cream);background:#fff3;display:none}
+#tip{display:none;margin:12px 0 18px}@media(hover:none){#keys{display:none}#tip{display:block}body.play #opts{left:16px;transform:none}}
+@media(prefers-reduced-motion:reduce){#board.full,#call div{animation-duration:.01s,1.7s}}
+</style>
+<div id="touch"><div id="nub"></div><button id="tb">Flow</button><button id="tj">Jump</button></div>
+<div id="menu">
+  <h1>Big Wave</h1>
+  <div id="tour" role="group" aria-label="Tour stops"></div>
+  <p id="brief">Five waves, five rivals. Outscore each one to reach the next.</p>
+  <div id="keys"><span>Go anywhere: either way along the wave, over the back, out to sea.</span><span><kbd>←</kbd><kbd>→</kbd>carve, spin</span><span><kbd>↑</kbd><kbd>↓</kbd>tuck or stall, flip</span><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>burn flow</span></div>
+  <p id="tip">Go anywhere: either way along the wave, over the back, or out to sea. Drag to carve and tuck. In the air, drag to spin and flip.</p>
+  <button id="go" disabled>Loading 0%</button>
+</div>
+<div id="result" hidden>
+  <h2 id="verdict">You win</h2><div id="stars"></div><p id="why"></p>
+  <div class="duel"><span>You</span><i id="yb"></i><span id="ys"></span><span id="on"></span><i id="ob"></i><span id="os"></span></div>
+  <p id="facts"></p><p id="ease"></p>
+  <div class="row"><button class="go" id="next">Next</button><button class="go" id="back">Tour map</button></div>
+</div>
+<a id="lounge" href="/">← Lounge</a>
+<div id="opts"><button id="qual">Quality: auto</button><button id="snd">Sound on</button></div>
+<script src="assets/surfer.js?v=1"></script>
+<script src="assets/land.js?v=1"></script>
+<script src="levels.js"></script>
+<script src="shaders.js"></script>
+<script src="models.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
