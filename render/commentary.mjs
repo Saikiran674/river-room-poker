@@ -110,6 +110,7 @@ export function createCommentary(env, request = fetch) {
   comment.content = createContent(key, reserve, request)
   return comment
   async function comment(db, code, g) {
+    if (!g.round || g.mode === 'poker') return
     let lines
     try {
       if (!reserve()) return
