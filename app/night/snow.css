@@ -586,3 +586,33 @@ body:has(.snowA) {
   letter-spacing: 1px;
   pointer-events: none;
 }
+
+.summitQuality {
+  position: absolute;
+  right: 20px;
+  top: 78px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  color: #fff;
+  text-shadow: 0 1px 4px #123;
+}
+.summitQuality select {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #ffffff70;
+  border-radius: 8px;
+  background: #16344bc9;
+  color: #fff;
+  font: inherit;
+}
+@media (max-width: 650px) {
+  .summitQuality {
+    top: 76px;
+    right: 12px;
+    font-size: 9px;
+    gap: 4px;
+  }
+}
