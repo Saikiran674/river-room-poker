@@ -121,7 +121,7 @@ export function loadMaterials(renderer) {
   ]).then(([s, n, r]) => {
     snow.map = s
     snow.normalMap = n
-    snow.normalScale.set(0.26, 0.26)
+    snow.normalScale.set(0.6, 0.6)
     snow.needsUpdate = true
     rock.map = r
     rock.needsUpdate = true

@@ -159,3 +159,5 @@ for (const seats of [1, 6]) {
 console.log(
   'Snowboarding: grabs preserve scoring; 1 and 6 seats survive persisted input replay.',
 )
+
+await import('./snow-camera.test.mjs')

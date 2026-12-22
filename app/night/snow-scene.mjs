@@ -12,6 +12,7 @@ import { snowSurface } from './snow-surface.mjs'
 import { riderAssets, makeRider } from './snow-rider.mjs'
 import { snowEffects } from './snow-effects.mjs'
 import { snowRocks } from './snow-rocks.mjs'
+import { snowCamera } from './snow-camera.mjs'
 const colors = [
   '#ed652d',
   '#2ca9b7',
@@ -46,7 +47,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
   const hemi = scene.children.find((x) => x.isHemisphereLight)
   hemi.color.set('#92b8ee')
   hemi.groundColor.set('#5f7695')
-  hemi.intensity = 0.8
+  hemi.intensity = 0.6
   sun.color.set('#ffc483')
   sun.intensity = 3.4
   sun.position.set(-64, 30, -72)
@@ -56,8 +57,10 @@ export function snowScene(canvas, names, seat, seed = 42) {
   )
   sun.shadow.normalBias = 0.035
   sun.shadow.camera.far = 220
-  sun.shadow.camera.top = 35
-  sun.shadow.camera.bottom = -50
+  sun.shadow.camera.left = -60
+  sun.shadow.camera.right = 60
+  sun.shadow.camera.top = 50
+  sun.shadow.camera.bottom = -85
   const target = new T.Object3D()
   target.position.set(0, -8, -20)
   scene.add(target)
@@ -194,7 +197,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
   let sprayCredit = 0
   let prevTime = 0,
     particleIndex = 0,
-    smoothed = new T.Vector3(0, 2.6, 5.8),
+    cameraState = {},
     smoothRider = { x: 0, d: 0, y: 0, steer: 0, v: 0 },
     lastHit = 0,
     kick = 0,
@@ -335,23 +338,23 @@ export function snowScene(canvas, names, seat, seed = 42) {
     })
     pg.attributes.position.needsUpdate = true
     pg.attributes.life.needsUpdate = true
-    const intro = age < 0 || r.preview,
-      ideal = new T.Vector3(
-        intro ? c.x + 4.5 : c.x - c.steer * 0.8,
-        intro ? 2.1 : 2.2 + Math.min(c.y * 0.68, 3.2) - landingKick,
-        intro ? 4.4 : 6.2 + c.v * 0.025 + Math.min(c.y * 0.8, 3.3),
-      )
-    smoothed.lerp(ideal, 1 - Math.exp(-dt * 5))
-    camera.position.copy(smoothed)
-    camera.lookAt(
-      c.x + c.steer * 0.5,
-      intro ? 1 : ground(c.x, c.d + 10) - by + 4.3 + Math.min(c.y * 0.4, 1.4),
-      intro ? 0 : -10,
+    const intro = age < 0 || r.preview
+    const heightAt = (wx, wz) => {
+      const d = -wz,
+        x = wx - trail(d)
+      return visualGround(x, d) + ridgeHeight(x, d)
+    }
+    const pose = snowCamera(cameraState, c, dt, heightAt, intro)
+    camera.position.set(
+      pose.position[0] - tx,
+      pose.position[1] - by,
+      pose.position[2] + c.d,
     )
+    camera.lookAt(pose.look[0] - tx, pose.look[1] - by, pose.look[2] + c.d)
     if (!reduceMotion)
       camera.rotation.z +=
         c.steer * 0.025 + (kick + landingKick * 0.25) * Math.sin(time * 0.04)
-    camera.fov = (innerWidth < 650 ? 61 : 54) + c.v * 0.18
+    camera.fov = (innerWidth < 650 ? 65 : 59) + c.v * 0.1
     camera.updateProjectionMatrix()
     effects.render(c, time)
   }
