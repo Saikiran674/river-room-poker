@@ -2,7 +2,7 @@
 
 Open `/?design=club` to try the lobby and shared game controls. The preference lasts for this browser tab's session, including room links. `/?design=classic` or “Current design” restores the existing interface. The default remains classic pending visual review.
 
-The preview keeps Instrument Serif and DM Sans, forest green, cream and muted brass. Poker, Pool and Big Wave have a featured row with actual game imagery. The remaining catalog is searchable and grouped. Friends, invitations, recent rooms, groups and progression use existing account data. Mobile has a friends shortcut above the games. Room controls share one toolbar, with secondary actions under More; chat, voice, chip loans and reactions remain available.
+The preview keeps Instrument Serif and DM Sans, forest green, cream and muted brass. All games use the same artwork-over-label tile layout in one searchable, grouped grid. There is no featured row. Friends, invitations, recent rooms, groups and progression use existing account data. Mobile has a friends shortcut above the games. Room controls share one toolbar, with secondary actions under More; chat, voice, chip loans and reactions remain available.
 
 Poker, Pool and Surfing get the first layout pass. Their engines, scoring, multiplayer messages, account storage and Chintu behavior are unchanged. Non-poker games have a load-error recovery screen. Existing reconnect and persistent result screens remain in use. Hover animations stop after a short preview, when offscreen, on background tabs, and with reduced motion enabled.
 

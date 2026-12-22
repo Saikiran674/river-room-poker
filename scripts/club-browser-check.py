@@ -14,7 +14,8 @@ async def main():
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.on('response',lambda r:bad.append(str(r.status)+' '+r.url) if r.status>=400 else None)
   await page.goto(base+'/?design=club');await page.wait_for_selector('.clubLobby');await page.wait_for_timeout(500)
-  assert await page.locator('.clubFeatured img').evaluate_all('(xs)=>xs.every(x=>x.complete&&x.naturalWidth>0)')
+  assert await page.locator('.clubGameGrid>button').count()==21
+  assert await page.locator('.clubFeatured').count()==0
   resources=await page.evaluate('performance.getEntriesByType("resource").map(x=>({name:x.name.split("/").pop(),bytes:x.encodedBodySize}))')
   assert not any(x['name'].startswith(('three-','Snow-','Pool-','Cricket-')) for x in resources)
   transferred=sum(x['bytes'] for x in resources)
