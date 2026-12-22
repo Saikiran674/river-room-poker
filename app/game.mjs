@@ -65,7 +65,7 @@ function advance(g,i){
  }
  }
  g.turn=-1;g.paused=false;g.show=active.length>1
- let last=0,paid=new Map()
+ let last=0,paid=new Map(),pots=[]
  for(let cap of [...new Set(g.ps.map(p=>p.total))].sort((a,b)=>a-b)){
  if(!cap)continue
  let pool=g.ps.filter(p=>p.total>=cap),amount=(cap-last)*pool.length;last=cap
@@ -74,6 +74,7 @@ function advance(g,i){
  let value=p=>g.show?score([...g.board,...p.cards]):1
  let best=Math.max(...eligible.map(value))
  let winners=eligible.filter(p=>value(p)===best).sort((a,b)=>((g.ps.indexOf(a)-g.dealer+5*g.ps.length-1)%g.ps.length)-((g.ps.indexOf(b)-g.dealer+5*g.ps.length-1)%g.ps.length))
+ pots.push({amount,winners:winners.map(p=>p.name)})
  winners.forEach((p,i)=>{let n=Math.floor(amount/winners.length)+(i<amount%winners.length?1:0);p.stack+=n;paid.set(p,(paid.get(p)||0)+n)})
  }
  for(const p of g.ps){
@@ -89,6 +90,8 @@ function advance(g,i){
    }].slice(-9)
  }
  settleAwards(g,paid,label,score)
+ g.award.pots=pots
+ g.award.revealed=g.ps.filter(p=>p.cards.length).map(p=>({name:p.name,cards:[...p.cards],folded:!!p.fold,amount:paid.get(p)||0,hand:g.board.length===5?label([...p.cards,...g.board]):null,five:g.board.length===5?bestFive([...p.cards,...g.board],score):[]}))
  record(g,g.ps.filter(q=>q.cards.length).map(q=>q.name),g.award.winners.map(w=>w.name),g.ps.filter(q=>q.cards.length).map(q=>q.id))
  g.award.winners.forEach((w,k)=>{
    const p=[...paid.keys()][k]
@@ -233,5 +236,5 @@ export function view(g,id){
  const now=Date.now()
  return {...data,thinking:!!think,round:roundView(round,id),hostSeat:hostSeat<0?ps.findIndex(q=>!q.left):hostSeat,signals:mine?(signals||[]).filter(s=>s.to===mine&&s.at>now-25000):[],...privateLoans(g,id),me,canSkip:g.turn<0&&g.hand>0&&canSkip(g),limits:limits(g,ps[me]),ps:ps.map(({id,seen,notice,...p},i)=>({...p,offline:idle({...p}),voice:p.voice?.at>now-18000&&!p.left?p.voice:undefined,toss:p.toss?.at>now-4500?p.toss:undefined,
  borrowed:(loans||[]).filter(d=>d.to===id).reduce((n,d)=>n+d.amount,0),
- lent:(loans||[]).filter(d=>d.from===id).reduce((n,d)=>n+d.amount,0),notice:i===me?notice:undefined,reaction:p.reaction?.at>Date.now()-5500&&!p.left?p.reaction:undefined,cards:i===me||g.turn<0&&g.show&&live(p)?p.cards:p.cards.map(()=>'?')}))}
+ lent:(loans||[]).filter(d=>d.from===id).reduce((n,d)=>n+d.amount,0),notice:i===me?notice:undefined,reaction:p.reaction?.at>Date.now()-5500&&!p.left?p.reaction:undefined,cards:i===me||g.turn<0&&!!g.award?p.cards:p.cards.map(()=>'?')}))}
 }

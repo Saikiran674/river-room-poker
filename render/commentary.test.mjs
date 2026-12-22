@@ -1,119 +1,120 @@
-import assert from 'node:assert/strict'
-import { openDatabase } from './database.mjs'
-import { createCommentary } from './commentary.mjs'
-import { handleRequest } from '../app/api/handler.ts'
-
-const db = openDatabase()
-const messages = [],
-  jobs = [],
-  release = []
-const ask = async (url, opts) => {
-  assert.equal(url, 'https://api.openai.com/v1/responses')
-  const body = JSON.parse(opts.body)
-  assert.match(body.instructions, /Romanized Telugu/)
-  assert(!body.instructions.includes('English only'))
-  assert.equal(body.store, false)
-  assert.equal(body.text.format.strict, true)
-  assert.equal(body.text.format.schema.required.length, 1)
-  messages.push(JSON.parse(body.input))
-  return new Promise((resolve) => release.push(resolve))
-}
+import assert from "node:assert/strict";
+import { openDatabase } from "./database.mjs";
+import { createCommentary } from "./commentary.mjs";
+const db = openDatabase(),
+  requests = [],
+  release = [];
+await db
+  .prepare(
+    "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,data TEXT,rev INTEGER DEFAULT 0,updated INTEGER)",
+  )
+  .run();
 const comment = createCommentary(
-  { OPENAI_API_KEY: 'mock', OPENAI_DAILY_LIMIT: '3' },
-  ask,
-)
-assert.equal(createCommentary({}), undefined)
-const dispatch = (...args) => {
-  const job = comment(...args)
-  jobs.push(job)
-  return job
+  { OPENAI_API_KEY: "mock", OPENAI_DAILY_LIMIT: "3" },
+  async (url, opts) => {
+    assert.equal(url, "https://api.openai.com/v1/responses");
+    const body = JSON.parse(opts.body);
+    assert(body.instructions.includes("English only"));
+    assert.equal(body.store, false);
+    assert(body.text.format.strict);
+    assert.equal(body.text.format.schema.required.length, 1);
+    requests.push(JSON.parse(body.input));
+    return new Promise((resolve) => release.push(resolve));
+  },
+);
+assert.equal(createCommentary({}), undefined);
+function fixture(id) {
+  return {
+    mode: "rummy",
+    hand: 0,
+    banter: "Savage",
+    ps: [{ id: "private-id", cards: ["As", "Kd"] }],
+    chat: [{ text: "private-chat" }],
+    round: {
+      id,
+      kind: "rummy",
+      names: ["Nickname A", "Nickname B"],
+      winners: [0],
+      done: true,
+      commentary: {
+        at: id,
+        pendingAI: true,
+        winners: [{ name: "Nickname A" }],
+        roast: { name: "Nickname B", line: "Fallback" },
+        praise: "Well played",
+      },
+    },
+  };
 }
-const ids = [crypto.randomUUID(), crypto.randomUUID()]
-let code
-async function act(i, type, seq = 0, extra = {}) {
-  const data = {
-    id: ids[i],
-    name: 'Nickname' + i,
-    gender: 'Female',
-    code,
-    type,
-    seq,
-    ...extra,
-  }
-  const res = await handleRequest({ json: () => data }, db, dispatch)
-  return res.json()
-}
-function complete(praise, roast) {
+const save = async (g) =>
+  db
+    .prepare("INSERT OR REPLACE INTO rooms(code,data,rev) VALUES(?,?,0)")
+    .bind("TEST", JSON.stringify(g))
+    .run();
+const load = async () =>
+  JSON.parse(
+    (
+      await db
+        .prepare("SELECT data FROM rooms WHERE code=?")
+        .bind("TEST")
+        .first()
+    ).data,
+  );
+function complete(line) {
   release.shift()(
     Response.json({
-      status: 'completed',
+      status: "completed",
       output: [
         {
-          type: 'message',
+          type: "message",
           content: [
-            { type: 'output_text', text: JSON.stringify({ praise, roast }) },
+            { type: "output_text", text: JSON.stringify({ roast: line }) },
           ],
         },
       ],
     }),
-  )
+  );
 }
-code = (await act(0, 'create', 0, { banter: 'Savage' })).code
-assert.equal((await act(1, 'join', 0, { banter: 'No Mercy' })).banter, 'Savage')
-const start = await act(0, 'deal')
-await act(0, 'chat', start.seq, { text: 'private-chat' })
-await Promise.all([
-  act(start.turn, 'fold', start.seq),
-  act(start.turn, 'fold', start.seq),
-])
-const first = await act(0, 'poll')
-assert(first.award.pendingAI)
-assert.equal(messages.length, 1)
-assert.equal(messages[0].style, 'Savage')
-assert.equal(messages[0].target.moves.at(-1).action, 'Fold')
-for (const key of [
-  ...ids,
-  'Nickname',
-  'private-chat',
-  ...start.ps[start.me].cards,
-])
-  assert(!JSON.stringify(messages[0]).includes(key))
-assert(!first.movesThisHand && !first.recentHands)
-await act(0, 'deal', first.seq)
-complete(
-  'Bhale aadaru!',
-  'nee chips ki {winner} ante antha ishtama?',
-)
-await jobs[0]
-const updated = await act(0, 'poll')
-assert(updated.ps[0].ready)
-assert(updated.award.ai)
-assert.equal(updated.award.at, first.award.at)
-assert(updated.award.roast.line.includes(updated.award.winners[0].name))
-assert.deepEqual(updated.award, (await act(1, 'poll')).award)
-const next = await act(1, 'deal', first.seq)
-let end = await act(next.turn, 'fold', next.seq)
-assert.equal(messages[1].history.length, 1)
-assert.equal(messages[1].previous.length, 1)
-await act(0, 'deal', end.seq)
-let live = await act(1, 'deal', end.seq)
-complete('Late output', 'late roast')
-await jobs[1]
-assert.equal((await act(1, 'poll')).award, null)
-while (live.turn >= 0) live = await act(live.turn, 'call', live.seq)
-assert.equal(messages[2].board.length, 5)
-assert.equal(messages[2].payouts[0].bestFive.length, 5)
-release.shift()(new Response('Unavailable', { status: 503 }))
-await jobs[2]
-const fallback = await act(0, 'poll')
-assert(!fallback.award.pendingAI && !fallback.award.ai && fallback.award.praise)
-await act(0, 'deal', live.seq)
-live = await act(1, 'deal', live.seq)
-await act(live.turn, 'fold', live.seq)
-await jobs[3]
-assert.equal(messages.length, 3)
-assert(!(await act(0, 'poll')).award.pendingAI)
+let g = fixture(1);
+await save(g);
+let job = comment(db, "TEST", g);
+while (!release.length) await new Promise((r) => setTimeout(r, 1));
+for (const hidden of ["private-id", "private-chat", "Nickname", "As", "Kd"])
+  assert(!JSON.stringify(requests[0]).includes(hidden));
+complete("Your cards found a better home with {winner}.");
+await job;
+let result = await load();
+assert(result.round.commentary.ai);
+assert(result.round.commentary.roast.line.includes("Nickname A"));
+assert(!result.round.commentary.pendingAI);
+g = fixture(2);
+await save(g);
+job = comment(db, "TEST", g);
+while (!release.length) await new Promise((r) => setTimeout(r, 1));
+await save(fixture(3));
+complete("Late response");
+await job;
+assert(
+  !(await load()).round.commentary.ai,
+  "A late response cannot overwrite a later round",
+);
+g = fixture(4);
+await save(g);
+job = comment(db, "TEST", g);
+while (!release.length) await new Promise((r) => setTimeout(r, 1));
+release.shift()(new Response("Unavailable", { status: 503 }));
+await job;
+result = await load();
+assert(!result.round.commentary.pendingAI && !result.round.commentary.ai);
+assert.equal(result.round.commentary.roast.line, "Fallback");
+g = fixture(5);
+await save(g);
+await comment(db, "TEST", g);
+assert.equal(requests.length, 3);
+assert(!(await load()).round.commentary.pendingAI);
+await comment(db, "TEST", { mode: "poker", award: { at: 6 } });
+assert.equal(requests.length, 3);
+assert.equal(comment.live, undefined);
 console.log(
-  'Verified shared AI request, privacy, fallback, limits, hand history, and late responses',
-)
-assert.equal(comment.live, undefined)
+  "Non-poker AI privacy, fallback, request limit and late-response protection passed; poker excluded",
+);

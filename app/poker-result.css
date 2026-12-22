@@ -1,0 +1,180 @@
+.pokerResult {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.85fr) minmax(300px, 1.2fr);
+  gap: 26px;
+  align-items: start;
+  margin: auto 0;
+  padding: 18px 0;
+  text-align: left;
+}
+.pokerWinners {
+  text-align: center;
+  min-width: 0;
+}
+.resultScreen .pokerWinners .award {
+  margin: 0 auto 18px;
+  gap: 9px;
+}
+.resultScreen .pokerWinners .awardArt {
+  font-size: 64px;
+}
+.resultScreen .pokerWinners .payout h2 {
+  font-size: clamp(28px, 4vw, 52px);
+}
+.resultScreen .pokerWinners .prize {
+  font-size: 17px;
+}
+.pokerPot {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid #f5d89436;
+  background: #ffffff08;
+  border-radius: 10px;
+  padding: 11px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.pokerPot span {
+  color: #d9e3d8;
+}
+.pokerShowdown {
+  min-width: 0;
+}
+.pokerShowdown h3 {
+  font:
+    30px Chai Display,
+    Georgia,
+    serif;
+  margin: 0 0 8px;
+}
+.pokerShowdown > p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #c4d2c6;
+  margin: 0 0 14px;
+}
+.pokerBoard {
+  margin-bottom: 14px;
+}
+.pokerBoard small,
+.pokerBest small {
+  display: block;
+  font-size: 11px;
+  color: #d2d9cd;
+  margin-bottom: 6px;
+}
+.pokerBoard .card {
+  font-size: 22px;
+}
+.pokerRevealed {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pokerRevealed article {
+  min-width: 0;
+  background: #ffffff08;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  padding: 12px;
+}
+.pokerRevealed article.paid {
+  border-color: #eccb73a0;
+  background: #f0cb7310;
+}
+.pokerPlayer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.pokerPlayer b {
+  overflow-wrap: anywhere;
+}
+.pokerPlayer > span {
+  font-size: 11px;
+  color: #efd68e;
+}
+.pokerHole {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 9px;
+}
+.pokerHole .card {
+  font-size: 21px;
+}
+.pokerHole > span:not(.card) {
+  font-size: 11px;
+  color: #c7d5cb;
+  margin-left: 5px;
+}
+.pokerBest {
+  margin-top: 10px;
+}
+.pokerBest .card {
+  font-size: 15px;
+  margin: 1px;
+}
+.pokerBest > div {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .pokerResult {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 10px 0;
+    margin: 0;
+  }
+  .resultScreen .pokerWinners .award {
+    padding: 0;
+    gap: 5px;
+  }
+  .resultScreen .pokerWinners .awardArt {
+    font-size: 36px;
+  }
+  .resultScreen .pokerWinners .payout h2 {
+    font-size: 32px;
+  }
+  .resultScreen .pokerWinners .bestFive .card {
+    font-size: 20px;
+  }
+  .pokerShowdown h3 {
+    font-size: 25px;
+  }
+  .pokerRevealed article {
+    padding: 9px;
+  }
+  .pokerBest .card {
+    font-size: 12px;
+  }
+  .pokerHole .card {
+    font-size: 18px;
+  }
+}
+
+.resultScreen .pokerWinners .bestFive {
+  display: none;
+}
+@media (max-width: 700px) {
+  .resultScreen .pokerWinners .payout h2 {
+    font-size: 26px;
+    margin: 4px 0;
+  }
+  .resultScreen .pokerWinners .prize {
+    font-size: 14px;
+  }
+  .resultScreen .pokerWinners .awardText {
+    gap: 8px;
+  }
+  .pokerWinners .pokerPot {
+    padding: 8px;
+  }
+}
+.resultScreen .pokerWinners .awardText:has(.payout + .payout){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%}
+.resultScreen .pokerWinners .awardText:has(.payout + .payout) .payout{min-width:0;margin:0}
+.resultScreen .pokerWinners .awardText:has(.payout + .payout) h2{font-size:25px;overflow-wrap:anywhere;line-height:1.1}
+@media(max-width:700px){.resultScreen .pokerWinners .awardText:has(.payout + .payout) h2{font-size:23px}}

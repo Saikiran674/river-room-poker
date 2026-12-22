@@ -19,7 +19,7 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
  if(a.blind!==undefined&&(!Number.isInteger(a.blind)||a.blind<1||a.blind>100))return reply({error:'Choose a small blind from 1 to 100.'})
  const start=a.start??1000,seconds=a.seconds??60
  if(!Number.isInteger(start)||start<100||start>10000||start<2*(a.blind??5)||![15,30,45,60,90,120].includes(seconds))return reply({error:'Choose 100 to 10,000 chips, at least the big blind, and a valid timer.'})
- const banter=comment&&["Friendly","Savage","No Mercy"].includes(a.banter)?a.banter:null
+ const banter=a.mode&&a.mode!=='poker'&&comment&&["Friendly","Savage","No Mercy"].includes(a.banter)?a.banter:null
  const g={...room(a),solo:a.solo===true,difficulty:['Easy','Medium','Hard'].includes(a.difficulty)?a.difficulty:'Medium',pinHash:a.pin?await hash(code,a.pin):undefined,banter,start,seconds,blind:a.blind??5};move(g,id,{...a,type:'join'})
  if(member)g.ps[0].flair=member.cosmetics?.flair||'none'
  if(g.solo)seatBots(g)
@@ -82,7 +82,7 @@ export async function handleRequest(req:Request,db:any,comment?:((db:any,code:st
    if(!owner||Date.now()-(owner.ping||0)>60000)g.host=id
  }
  if(expired||heartbeat||clearedProposal||a.type!=='poll'){
- const announce=comment&&g.banter&&!hadAward&&(g.award||g.round?.commentary)
+ const announce=g.mode!=='poker'&&g.round&&comment&&g.banter&&!hadAward&&(g.award||g.round?.commentary)
  if(announce)announce.pendingAI=true
  const result=await db.prepare("UPDATE rooms SET data=?,updated=?,rev=rev+1 WHERE code=? AND rev=?").bind(JSON.stringify(g),Date.now(),code,row.rev).run()
  if(!result.meta.changes)continue
