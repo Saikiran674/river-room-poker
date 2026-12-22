@@ -14,29 +14,6 @@ import { saved } from "./Hub";
 import Cover from "./Covers";
 import { Medal } from "../Progress";
 import { exitClubPreview } from "../ClubDesign";
-const featured = [
-  {
-    key: "poker",
-    tag: "THE ORIGINAL",
-    line: "A good hand. An even better bluff.",
-    image: "/club/poker.webp",
-    note: "2–10 players",
-  },
-  {
-    key: "pool",
-    tag: "ONE MORE RACK",
-    line: "Find your angle. Call your shot.",
-    image: "/club/pool.webp",
-    note: "2 players",
-  },
-  {
-    key: "surf",
-    tag: "BIG WAVE ENERGY",
-    line: "Same wave. Six different stories.",
-    image: "/bigwave/cover.webp",
-    note: "1–6 players",
-  },
-];
 function category(k) {
   return ["poker", "rummy", "teen", "blackjack"].includes(k)
     ? "Cards"
@@ -124,62 +101,13 @@ export default function ClubHub({ create, join, account, name }) {
       </button>
       <div className="clubLobbyGrid">
         <div className="clubCollection">
-          <div className="clubSectionTitle">
-            <h2>Make a night of it.</h2>
-            <span>Three ways to get started</span>
-          </div>
-          <section className="clubFeatured" aria-label="Featured games">
-            {featured.map((f, i) => (
-              <button
-                key={f.key}
-                className={"clubFeature feature-" + f.key}
-                aria-label={"Play " + catalog[f.key][0]}
-                onClick={() => create(f.key)}
-              >
-                <div className="clubFeatureArt">
-                  <img
-                    src={f.image}
-                    alt=""
-                    width="640"
-                    height="400"
-                    fetchPriority={i === 0 ? "high" : "auto"}
-                  />
-                  <span className="clubFeatureTag">{f.tag}</span>
-                  <span className="clubPlay">
-                    <ArrowUpRight />
-                  </span>
-                </div>
-                <div className="clubFeatureText">
-                  <small>{f.note}</small>
-                  <h3>{catalog[f.key][0]}</h3>
-                  <p>{f.line}</p>
-                  <span>
-                    Take a seat <ArrowRight size={15} />
-                  </span>
-                </div>
-              </button>
-            ))}
-          </section>
-          <div className="clubSolo">
-            <div className="clubChintu">☕</div>
-            <div>
-              <b>Friends running late?</b>
-              <p>
-                Chintu’s always up for a round. Choose a game, then solo
-                practice.
-              </p>
-            </div>
-            <button onClick={() => create("poker")}>
-              Meet Chintu <ChevronRight size={15} />
-            </button>
-          </div>
           <section
             id="club-games"
             className="clubGames"
             aria-label="Game collection"
           >
             <div className="clubSectionTitle">
-              <h2>The game shelf</h2>
+              <h2>Pick your game</h2>
               <label className="clubSearch">
                 <Search size={17} />
                 <input
@@ -254,6 +182,19 @@ export default function ClubHub({ create, join, account, name }) {
               </div>
             )}
           </section>
+          <div className="clubSolo">
+            <div className="clubChintu">☕</div>
+            <div>
+              <b>Friends running late?</b>
+              <p>
+                Chintu’s always up for a round. Choose a game, then solo
+                practice.
+              </p>
+            </div>
+            <button onClick={() => create("poker")}>
+              Meet Chintu <ChevronRight size={15} />
+            </button>
+          </div>
         </div>
         <aside className="clubSocial" aria-label="Your people and rooms">
           <section>

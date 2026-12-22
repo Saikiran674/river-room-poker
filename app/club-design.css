@@ -374,152 +374,6 @@ body.clubDesign:before {
   font-size: 11px;
   color: #95af9e;
 }
-.clubFeatured {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px;
-}
-.clubFeature {
-  display: block;
-  text-align: left;
-  background: #14392e;
-  border: 1px solid #b6c5a921;
-  border-radius: 13px !important;
-  padding: 0 !important;
-  overflow: hidden;
-  position: relative;
-  min-width: 0;
-  transition:
-    transform 0.2s,
-    border-color 0.2s;
-}
-.clubFeature:hover {
-  background: #173e31;
-  transform: translateY(-4px);
-  border-color: #cbb6887a;
-}
-.clubFeatureArt {
-  height: 195px;
-  position: relative;
-  overflow: hidden;
-  background: #08261f;
-  isolation: isolate;
-}
-.clubFeatureArt:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, #00151150, transparent 50%, #0c281e50);
-  pointer-events: none;
-}
-.clubFeatureArt img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.6s;
-  display: block;
-}
-.feature-poker .clubFeatureArt {
-  background: radial-gradient(ellipse, #25654a, #0b3025);
-}
-.feature-poker .clubFeatureArt img {
-  object-fit: cover;
-  transform: scale(1.08);
-  opacity: 1;
-}
-.feature-pool .clubFeatureArt img {
-  object-fit: contain;
-  width: 120%;
-  max-width: none;
-  transform: rotate(-18deg) scale(1.2);
-  margin-left: -10%;
-  filter: drop-shadow(0 16px 10px #0005);
-}
-.feature-pool .clubFeatureArt {
-  background: radial-gradient(ellipse at 60% 40%, #256b66, #092f2d);
-}
-.feature-surf .clubFeatureArt img {
-  object-position: 66% center;
-}
-.clubFeature:hover img {
-  transform: scale(1.06);
-}
-.feature-poker:hover img {
-  transform: scale(1.14);
-}
-.feature-pool:hover img {
-  transform: rotate(-14deg) scale(1.25);
-}
-.clubFeatureTag {
-  position: absolute;
-  top: 15px;
-  left: 15px;
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  background: #062920c9;
-  border: 1px solid #d4dfc92b;
-  border-radius: 4px;
-  padding: 5px 6px;
-  z-index: 2;
-  color: #f3e6cb;
-}
-.clubPlay {
-  position: absolute;
-  bottom: 14px;
-  right: 14px;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #f7ebd08a;
-  border-radius: 50%;
-  color: #fff2d8;
-  z-index: 2;
-  transition: background 0.2s;
-}
-.clubPlay svg {
-  width: 17px;
-  height: 17px;
-}
-.clubFeature:hover .clubPlay {
-  background: #eee1bd;
-  color: #173b2d;
-}
-.clubFeatureText {
-  padding: 17px 17px 15px;
-}
-.clubFeatureText > small {
-  font-size: 9px;
-  color: #a5bba8;
-  font-weight: 400;
-}
-.clubFeatureText h3 {
-  font:
-    400 29px/1 Chai Display,
-    Georgia,
-    serif;
-  color: #f6e9cc;
-  margin: 8px 0 9px;
-}
-.clubFeatureText p {
-  font-size: 11px;
-  line-height: 1.5;
-  color: #b3c4b5;
-  margin: 0;
-  min-height: 33px;
-  font-weight: 400;
-}
-.clubFeatureText > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid #b9c6ae1c;
-  padding-top: 12px;
-  margin-top: 13px;
-  font-size: 10px;
-  color: #dbc69a;
-}
 .clubSolo {
   display: flex;
   align-items: center;
@@ -622,64 +476,6 @@ body.clubDesign:before {
   margin-left: auto;
   font-size: 10px;
   color: #88a791;
-}
-.clubGameGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.clubGameGrid > button {
-  padding: 0 11px 0 0;
-  display: flex;
-  justify-content: flex-start;
-  gap: 10px;
-  border-color: #97b49c1c;
-  border-radius: 9px;
-  background: #10362b;
-  min-height: 75px;
-  min-width: 0;
-  text-align: left;
-}
-.clubGameGrid > button:hover {
-  background: #1a4433;
-  border-color: #c5b8875c;
-}
-.clubMiniArt {
-  width: 78px;
-  height: 73px;
-  overflow: hidden;
-  flex-shrink: 0;
-  border-radius: 8px 0 0 8px;
-}
-.clubMiniArt img,
-.clubMiniArt canvas {
-  display: block;
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-}
-.clubGameGrid > button > div:nth-child(2) {
-  min-width: 0;
-  flex: 1;
-}
-.clubGameGrid b {
-  font-size: 12px;
-  display: block;
-  color: #e8e2cd;
-  font-weight: 600;
-  white-space: normal;
-}
-.clubGameGrid small {
-  font-size: 9px;
-  display: block;
-  margin-top: 6px;
-  font-weight: 400;
-  color: #92b19c;
-}
-.clubGameGrid > button > svg {
-  width: 13px;
-  flex: none;
-  color: #9cb197;
 }
 .clubSocial {
   display: flex;
@@ -1234,12 +1030,6 @@ body.clubDesign:before {
     margin-left: 0;
     gap: 18px;
   }
-  .clubFeatureArt {
-    height: 160px;
-  }
-  .clubGameGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .clubDesign .clubHeader {
     gap: 18px;
     padding-inline: 20px;
@@ -1280,12 +1070,6 @@ body.clubDesign:before {
   }
   .clubQuick button {
     min-height: 38px;
-  }
-  .clubFeatureArt {
-    height: 190px;
-  }
-  .clubGameGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .clubNav {
     gap: 14px;
@@ -1390,30 +1174,6 @@ body.clubDesign:before {
     text-align: right;
     line-height: 1.5;
   }
-  .clubFeatured {
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 78%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding-bottom: 14px;
-    gap: 12px;
-  }
-  .clubFeature {
-    scroll-snap-align: start;
-  }
-  .clubFeatureArt {
-    height: 190px;
-  }
-  .clubFeatureText h3 {
-    font-size: 31px;
-  }
-  .clubFeatureText p {
-    min-height: 0;
-  }
-  .clubFeatureText > span {
-    margin-top: 16px;
-  }
   .clubSolo {
     padding: 13px;
     margin: 12px 0 29px;
@@ -1460,28 +1220,6 @@ body.clubDesign:before {
     font-size: 10px;
   }
   .clubFilters > span {
-    display: none;
-  }
-  .clubGameGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
-  .clubGameGrid > button {
-    gap: 8px;
-    padding-right: 8px;
-    min-height: 65px;
-  }
-  .clubMiniArt {
-    width: 52px;
-    height: 63px;
-  }
-  .clubGameGrid b {
-    font-size: 11px;
-  }
-  .clubGameGrid small {
-    font-size: 9px;
-  }
-  .clubGameGrid > button > svg {
     display: none;
   }
   .clubSocial {
@@ -1701,11 +1439,6 @@ body.clubDesign:before {
   .clubDesign *:after {
     scroll-behavior: auto !important;
   }
-  .clubFeature,
-  .clubFeature img {
-    transition: none !important;
-    transform: none !important;
-  }
   .clubLoading > div:after {
     animation: none;
     left: 30%;
@@ -1743,4 +1476,92 @@ body.clubDesign:before {
   }
 }
 
-.clubDesign summary:focus-visible {outline:2px solid #f7da95;outline-offset:4px}
+.clubDesign summary:focus-visible {
+  outline: 2px solid #f7da95;
+  outline-offset: 4px;
+}
+
+/* Equal game tiles, with the artwork and labels in the original arrangement. */
+.clubGameGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.clubGameGrid > button {
+  display: block;
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  background: #10362b;
+  border: 1px solid #97b49c30;
+  border-radius: 12px;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.clubGameGrid > button:hover {
+  background: #1a4433;
+  border-color: #c5b88780;
+}
+.clubMiniArt {
+  width: 100%;
+  aspect-ratio: 320/145;
+  overflow: hidden;
+  background: #12392f;
+}
+.clubMiniArt img,
+.clubMiniArt canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.clubGameGrid > button > div:nth-child(2) {
+  padding: 15px 36px 16px 15px;
+}
+.clubGameGrid b {
+  display: block;
+  min-height: 2.5em;
+  color: #eee7d4;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+}
+.clubGameGrid small {
+  display: block;
+  margin-top: 5px;
+  color: #a4bda9;
+  font-size: 11px;
+  font-weight: 400;
+}
+.clubGameGrid > button > svg {
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  width: 16px;
+  color: #c9b484;
+}
+@media (max-width: 700px) {
+  .clubGameGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .clubGameGrid > button > div:nth-child(2) {
+    padding: 12px 25px 13px 12px;
+  }
+  .clubGameGrid b {
+    font-size: 13px;
+  }
+  .clubGameGrid small {
+    font-size: 10px;
+  }
+  .clubGameGrid > button > svg {
+    right: 9px;
+    bottom: 15px;
+    width: 13px;
+  }
+}
