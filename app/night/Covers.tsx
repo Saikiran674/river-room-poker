@@ -278,9 +278,10 @@ export default function Cover({ mode }) {
   const ref = useRef(null)
   useEffect(() => {
     const canvas = ref.current,
-      b = canvas.parentElement,
+      b = canvas.closest('button') || canvas.parentElement,
       ctx = canvas.getContext('2d')
-    let frame
+    let frame, visible = true
+    const motion = matchMedia('(prefers-reduced-motion:reduce)')
     const draw = (t) => {
       ctx.setTransform(2, 0, 0, 2, 0, 0)
       cover(ctx, mode, t)
@@ -290,15 +291,24 @@ export default function Cover({ mode }) {
       draw(0)
     }
     function start() {
-      if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
+      if (motion.matches || document.hidden || !visible) return
       cancelAnimationFrame(frame)
       const s = performance.now()
       const animate = (now) => {
         draw((1 - Math.cos((now - s) / 360)) / 2)
-        frame = requestAnimationFrame(animate)
+        if (now - s < 2800) frame = requestAnimationFrame(animate)
+        else stop()
       }
       frame = requestAnimationFrame(animate)
     }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (!visible) stop()
+    })
+    observer.observe(canvas)
+    const visibility = () => { if (document.hidden) stop() }
+    document.addEventListener('visibilitychange', visibility)
+    motion.addEventListener('change', stop)
     draw(0)
     const handlers = {
       mouseenter: start,
@@ -309,6 +319,9 @@ export default function Cover({ mode }) {
     for (const [k, fn] of Object.entries(handlers)) b.addEventListener(k, fn)
     return () => {
       cancelAnimationFrame(frame)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', visibility)
+      motion.removeEventListener('change', stop)
       for (const [k, fn] of Object.entries(handlers))
         b.removeEventListener(k, fn)
     }
