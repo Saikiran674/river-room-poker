@@ -46,7 +46,11 @@ for (const x of [-14, -10, 0, 10, 14]) {
 const flat = () => 0,
   state = {}
 let p = snowCamera(state, { x: 0, d: 0, y: 0, v: 0, steer: 0 }, 1 / 60, flat)
-assert(p.position[1] >= 14, 'Default view is visibly elevated')
+assert(
+  p.position[1] >= 5 && p.position[1] < 7,
+  'Chase view stays close, not overhead',
+)
+assert(p.position[2] < 12, 'Rider remains prominent in the frame')
 p = snowCamera(
   state,
   { x: 14, d: 900, y: 3, v: 30, steer: 1 },

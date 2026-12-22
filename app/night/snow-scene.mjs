@@ -35,9 +35,9 @@ export function snowScene(canvas, names, seat, seed = 42) {
   renderer.setPixelRatio(
     Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.25 : 1.6),
   )
-  renderer.toneMappingExposure = 0.9
+  renderer.toneMappingExposure = 0.98
   renderer.shadowMap.type = T.PCFShadowMap
-  scene.fog = new T.Fog('#bbd1e4', 350, 5200)
+  scene.fog = new T.Fog('#c6dcea', 280, 4600)
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
   const windTime = { value: 0 },
     assets = loadMaterials(renderer)
@@ -45,12 +45,12 @@ export function snowScene(canvas, names, seat, seed = 42) {
   camera.fov = 58
   camera.updateProjectionMatrix()
   const hemi = scene.children.find((x) => x.isHemisphereLight)
-  hemi.color.set('#92b8ee')
-  hemi.groundColor.set('#5f7695')
-  hemi.intensity = 0.6
-  sun.color.set('#ffc483')
-  sun.intensity = 3.4
-  sun.position.set(-64, 30, -72)
+  hemi.color.set('#b9d9ff')
+  hemi.groundColor.set('#d1dce6')
+  hemi.intensity = 0.7
+  sun.color.set('#fff0d7')
+  sun.intensity = 2.9
+  sun.position.set(-48, 48, -58)
   sun.shadow.mapSize.set(
     innerWidth < 700 ? 1024 : 2048,
     innerWidth < 700 ? 1024 : 2048,
@@ -89,7 +89,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
       const x = pos.getX(i),
         d = at + 100 - pos.getZ(i)
       pos.setXYZ(i, x + trail(d), visualGround(x, d) + ridgeHeight(x, d), -d)
-      uv.setXY(i, (x + trail(d)) / 5, d / 5)
+      uv.setXY(i, (x + trail(d)) / 2, d / 2)
     }
     geo.computeVertexNormals()
     geo.computeBoundingSphere()
@@ -145,13 +145,20 @@ export function snowScene(canvas, names, seat, seed = 42) {
     riders.push(makeRider(riderAsset, colors[0]))
     scene.add(riders[0].root)
   }
-  const particleCount = 480,
+  const particleCount = 720,
     positions = new Float32Array(particleCount * 3),
     particles = Array.from({ length: particleCount }, () => ({ life: 0 })),
     life = new Float32Array(particleCount),
     pg = new T.BufferGeometry()
   pg.setAttribute('position', new T.BufferAttribute(positions, 3))
   pg.setAttribute('life', new T.BufferAttribute(life, 1))
+  pg.setAttribute(
+    'grain',
+    new T.BufferAttribute(
+      Float32Array.from({ length: particleCount }, (_, i) => hash(i * 19)),
+      1,
+    ),
+  )
   const flakes = new T.Points(pg, powderMaterial())
   flakes.frustumCulled = false
   scene.add(flakes)
@@ -243,7 +250,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
     kick *= Math.exp(-dt * 8)
     if (previousAir && c.y < 0.03) {
       landingKick = 0.12
-      sprayCredit += 24
+      sprayCredit += 95
     }
     previousAir = c.y > 0.03
     landingKick *= Math.exp(-dt * 10)
@@ -309,16 +316,19 @@ export function snowScene(canvas, names, seat, seed = 42) {
       model.started = true
       model.draw(p, time, dt)
     })
-    if (c.v > 3 && c.y < 0.15) {
-      sprayCredit += dt * (Math.abs(c.steer) > 0.25 ? 240 : 70)
+    if (c.v > 3 && (c.y < 0.15 || landingKick > 0.04)) {
+      sprayCredit += dt * (Math.abs(c.steer) > 0.25 ? 340 : 85)
       for (let n = 0; n < Math.min(40, Math.floor(sprayCredit)); n++) {
         const p = particles[particleIndex++ % particleCount]
         Object.assign(p, {
-          life: 0.6 + Math.random() * 0.5,
+          life: 0.7 + Math.random() * 0.6,
           x: c.x + tx + (Math.random() - 0.5) * 0.35,
           y: ground(c.x, c.d) + 0.15,
           d: c.d,
-          vx: -c.steer * (2 + Math.random() * 4),
+          vx:
+            -c.steer * (3 + Math.random() * 5) +
+            (Math.random() - 0.5) * (landingKick > 0.04 ? 9 : 1.5),
+          vz: 1 + Math.random() * 3,
           vy: 1 + Math.random() * 2,
         })
       }
@@ -329,6 +339,8 @@ export function snowScene(canvas, names, seat, seed = 42) {
       if (p.life > 0) {
         p.life -= dt
         p.x += p.vx * dt
+        p.d -= p.vz * dt
+        p.vx *= Math.exp(-dt * 1.6)
         p.y += p.vy * dt
         p.vy -= 4 * dt
         positions[i * 3] = p.x - tx
@@ -354,7 +366,7 @@ export function snowScene(canvas, names, seat, seed = 42) {
     if (!reduceMotion)
       camera.rotation.z +=
         c.steer * 0.025 + (kick + landingKick * 0.25) * Math.sin(time * 0.04)
-    camera.fov = (innerWidth < 650 ? 65 : 59) + c.v * 0.1
+    camera.fov = (innerWidth < 650 ? 61 : 57) + c.v * 0.08
     camera.updateProjectionMatrix()
     effects.render(c, time)
   }
