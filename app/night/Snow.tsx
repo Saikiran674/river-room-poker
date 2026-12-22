@@ -9,56 +9,8 @@ import {
 } from 'lucide-react'
 import { snowStep, snowLength, snowTicks, rider } from './snow.mjs'
 import { snowScene } from './snow-scene.mjs'
-import { volume } from '../audio-mix'
+import { snowAudio } from './snow-audio.mjs'
 import './snow.css'
-function snowAudio() {
-  let ctx, source, gain, filter
-  return {
-    unlock() {
-      if (!ctx) {
-        ctx = new AudioContext()
-        const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate),
-          data = b.getChannelData(0)
-        for (let i = 0; i < data.length; i++)
-          data[i] = (Math.random() * 2 - 1) * 0.4
-        source = ctx.createBufferSource()
-        source.buffer = b
-        source.loop = true
-        filter = ctx.createBiquadFilter()
-        filter.type = 'lowpass'
-        gain = ctx.createGain()
-        gain.gain.value = 0
-        source.connect(filter)
-        filter.connect(gain)
-        gain.connect(ctx.destination)
-        source.start()
-      }
-      ctx.resume().catch(() => {})
-    },
-    draw(c, on) {
-      if (ctx) {
-        gain.gain.setTargetAtTime(
-          on
-            ? (c.v / 31) * (0.07 + Math.abs(c.steer) * 0.08) * volume('effects')
-            : 0,
-          ctx.currentTime,
-          0.15,
-        )
-        filter.frequency.setTargetAtTime(
-          300 + c.v * 24 + Math.abs(c.steer) * 800,
-          ctx.currentTime,
-          0.15,
-        )
-      }
-    },
-    dispose() {
-      if (ctx) {
-        source.stop()
-        ctx.close().catch(() => {})
-      }
-    },
-  }
-}
 const controlCodes = [
   'ArrowLeft',
   'ArrowRight',
@@ -69,16 +21,25 @@ const controlCodes = [
   'KeyS',
   'Space',
   'KeyX',
+  'KeyG',
 ]
 export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
   const canvas = useRef(null),
     shell = useRef(null),
     hud = useRef(null),
     keys = useRef(new Set()),
-    live = useRef(null)
+    live = useRef(null),
+    graphics = useRef(null)
   const [error, setError] = useState(''),
     [detailReady, setDetailReady] = useState(false),
-    [expanded, expand] = useState(false)
+    [expanded, expand] = useState(false),
+    [quality, setQuality] = useState(() => {
+      try {
+        return localStorage.summitQuality || 'auto'
+      } catch {
+        return 'auto'
+      }
+    })
   const seat = Math.max(0, r.i)
   live.current = { r, act, busy, soundOn }
   useEffect(() => {
@@ -87,6 +48,8 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
       activeScene = true
     try {
       scene = snowScene(canvas.current, r.names, seat, r.seed)
+      graphics.current = scene
+      scene.setQuality(quality)
     } catch {
       setError(
         'The mountain could not load. Try enabling hardware acceleration or opening a newer browser.',
@@ -149,7 +112,11 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
           1 +
           Number(held.has('ArrowRight') || held.has('KeyD')) -
           Number(held.has('ArrowLeft') || held.has('KeyA')) +
-          (held.has('ArrowDown') || held.has('KeyS') ? 4 : 0) +
+          (held.has('ArrowDown') ||
+          held.has('KeyS') ||
+          (c.y > 0 && held.has('KeyG'))
+            ? 4
+            : 0) +
           (held.has('Space') || held.has('ArrowUp') ? 8 : 0) +
           (held.has('KeyX') ? 16 : 0)
         // If a tab slept, replay missed time with neutral input, never stale held controls.
@@ -183,6 +150,7 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
           if (el) el.textContent = v
         }
         put('speed', Math.round(c.v * 3.6))
+        put('brake', c.y > 0 ? 'Grab' : 'Brake')
         put('remaining', Math.max(0, Math.ceil(snowLength - c.d)) + ' m')
         put('score', c.score.toLocaleString())
         put('time', Math.min(120, Math.max(0, age / 1000)).toFixed(1) + 's')
@@ -234,6 +202,7 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
       activeScene = false
       cancelAnimationFrame(raf)
       held.clear()
+      graphics.current = null
       scene.dispose()
       audio.dispose()
       window.removeEventListener('keydown', key)
@@ -329,6 +298,26 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
           </small>
         </div>
       </div>
+      <label className="summitQuality">
+        Graphics
+        <select
+          aria-label="Graphics quality"
+          value={quality}
+          onChange={(e) => {
+            const next = e.target.value
+            setQuality(next)
+            graphics.current?.setQuality(next)
+            try {
+              localStorage.summitQuality = next
+            } catch {}
+          }}
+        >
+          <option value="auto">Auto</option>
+          <option value="high">High</option>
+          <option value="balanced">Balanced</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
       <button
         className="summitExpand"
         aria-label={expanded ? 'Exit full screen' : 'Full screen'}
@@ -359,7 +348,7 @@ export default function Snow({ r, act, busy, soundOn, host, active, min, g }) {
       )}
       {!r.done && (
         <div className="summitHints">
-          A / D carve · S brake · Space jump · X spin
+          A / D carve · S brake · Space jump · X spin · G grab
           <em>Release spin near 180° or 360° to land</em>
         </div>
       )}
@@ -426,6 +415,9 @@ export function SnowLobby({ host, busy, count, min, blocked, start }) {
       mounted = true
     try {
       s = snowScene(canvas.current, [], 0)
+      try {
+        s.setQuality(localStorage.summitQuality || 'auto')
+      } catch {}
     } catch {
       setError(true)
       return

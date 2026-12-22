@@ -39,7 +39,7 @@ export function snowStep(c, key, seed) {
   if (c.d >= snowLength || c.t >= snowTicks) return
   c.t++
   const turn = (key & 3) - 1,
-    brake = !!(key & 4)
+    brake = !!(key & 4) && c.y === 0
   c.steer += (turn - c.steer) * 0.18
   c.hit = Math.max(0, c.hit - 1)
   const top = c.hit
@@ -68,7 +68,7 @@ export function snowStep(c, key, seed) {
     c.t - c.jumpAt > 12 &&
     ((key & 8 && !(c.last & 8)) || ramp)
   ) {
-    c.vy = ramp ? 8.5 : 6.5
+    c.vy = ramp ? 9.4 : 7.5
     c.y = 0.01
     c.air = 0
     c.spin = 0
@@ -130,5 +130,6 @@ export function snowBot(c, seed, difficulty) {
   )
     key |= 8
   if (difficulty === 'Hard' && c.y > 1 && c.spin < 2.9) key |= 16
+  if (difficulty === 'Hard' && c.y > 1 && c.spin > 2.8) key |= 4
   return key
 }

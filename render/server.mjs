@@ -25,6 +25,8 @@ const types = {
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.hdr': 'application/octet-stream',
+  '.glb': 'model/gltf-binary',
   '.woff2': 'font/woff2',
 }
 const files = new Map()

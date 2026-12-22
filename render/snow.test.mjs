@@ -111,3 +111,51 @@ try {
 } finally {
   Date.now = realNow
 }
+
+const airborne = { ...rider(), y: 1.5, vy: 2, v: 24, d: 20 },
+  freeAir = { ...airborne },
+  grabbedAir = { ...airborne }
+snowStep(freeAir, 1, 42)
+snowStep(grabbedAir, 5, 42)
+assert.equal(
+  grabbedAir.v,
+  freeAir.v,
+  'Airborne grab must not apply ground braking',
+)
+assert.equal(
+  grabbedAir.score,
+  freeAir.score,
+  'Visual grabs must not change scoring',
+)
+for (const seats of [1, 6]) {
+  const r = {
+    kind: 'snow',
+    names: Array.from({ length: seats }, (_, i) => 'Rider ' + i),
+  }
+  begin(r)
+  r.go = Date.now() - 121000
+  const expected = r.cars.map((c) => ({ ...c }))
+  for (let i = 0; i < seats; i++) {
+    let keys = ''
+    while (expected[i].t < snowTicks && expected[i].d < snowLength) {
+      const key = snowBot(expected[i], r.seed, 'Hard')
+      snowStep(expected[i], key, r.seed)
+      keys += key.toString(36)
+    }
+    for (let at = 0; at < keys.length; at += 20) {
+      arcade(r, i, {
+        op: 'drive',
+        value: { at, keys: keys.slice(at, at + 20) },
+      })
+      if (at === 400) Object.assign(r, JSON.parse(JSON.stringify(r)))
+    }
+  }
+  assert.deepEqual(r.cars, expected, seats + ' seat authoritative replay')
+  arcadeTick(r)
+  assert(r.done)
+  assert(r.cars.every((c) => c.d === snowLength))
+  assert(r.winners.length)
+}
+console.log(
+  'Snowboarding: grabs preserve scoring; 1 and 6 seats survive persisted input replay.',
+)
