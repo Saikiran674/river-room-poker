@@ -15,8 +15,8 @@ export function snowSurface(material) {
     previous = []
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, 512, 512)
-  material.roughness = 0.52
-  material.envMapIntensity = 0.6
+  material.roughness = 0.78
+  material.envMapIntensity = 0.35
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms)
     s.vertexShader = s.vertexShader
@@ -26,7 +26,7 @@ export function snowSurface(material) {
       )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nsnowWorld=uv*5.;',
+        '#include <begin_vertex>\nsnowWorld=vec2(position.x,-position.z);',
       )
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -40,10 +40,14 @@ export function snowSurface(material) {
         '#include <map_fragment>',
         `#include <map_fragment>
       float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-      diffuseColor.rgb=vec3(.86,.92,.99)*(.88+l*.12);
+      float drift=.5;
+      #ifdef USE_MAP
+      drift=texture2D(map,snowWorld*.027+vec2(.31,.57)).r;
+      #endif
+      diffuseColor.rgb=vec3(.88,.92,.97)*(.78+l*.16+drift*.06);
       float trench=carve(snowWorld);
       float bank=max(carve(snowWorld+vec2(.22,0.)),carve(snowWorld-vec2(.22,0.)))-trench;
-      diffuseColor.rgb*=1.-trench*.13+max(0.,bank)*.1;
+      diffuseColor.rgb*=1.-trench*.085+max(0.,bank)*.06;
     `,
       )
       .replace(
@@ -81,7 +85,7 @@ export function snowSurface(material) {
         previous = []
       }
       ctx.strokeStyle = 'white'
-      ctx.lineWidth = 2.8
+      ctx.lineWidth = 1.9
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
       riders.forEach((c, i) => {

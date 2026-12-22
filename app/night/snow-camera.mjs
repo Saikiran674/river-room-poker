@@ -8,13 +8,13 @@ export function snowCamera(state, rider, dt, heightAt, intro = false) {
   const anchor = [riderX, ground(x, d), riderZ]
   const air = Math.max(0, y)
   const back =
-    (intro ? 14 : 15) + Math.min(v * 0.04, 1.3) + Math.min(air * 0.4, 3)
+    (intro ? 11 : 9.5) + Math.min(v * 0.025, 0.8) + Math.min(air * 0.3, 2)
   const want = [
-    riderX + (intro ? 9 : -steer * 1.4),
-    ground(x, d) + (intro ? 12 : 14) + air * 0.85,
+    riderX + (intro ? 5 : -steer * 1.1),
+    ground(x, d) + (intro ? 7 : 5.2) + air * 0.85,
     riderZ + back,
   ]
-  const ahead = intro ? 0 : 8
+  const ahead = intro ? 0 : 6
   const aimX = x + trail(d + ahead) + (intro ? 0 : steer * 1.2)
   const aim = [
     aimX,

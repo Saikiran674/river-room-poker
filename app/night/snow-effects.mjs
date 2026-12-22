@@ -8,7 +8,7 @@ import { hash } from './snow.mjs'
 export function snowEffects(renderer, scene, camera, reducedMotion) {
   const composer = new EffectComposer(renderer),
     render = new RenderPass(scene, camera)
-  const bloom = new UnrealBloomPass(new T.Vector2(640, 360), 0.035, 0.12, 4)
+  const bloom = new UnrealBloomPass(new T.Vector2(640, 360), 0.085, 0.2, 2.5)
   const grade = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
@@ -18,9 +18,9 @@ export function snowEffects(renderer, scene, camera, reducedMotion) {
     vertexShader:
       'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform sampler2D tDiffuse;uniform float speed;uniform float motion;varying vec2 vUv;
- void main(){vec2 radial=vUv-vec2(.5,.48);float edge=smoothstep(.16,.65,length(radial));vec2 blur=radial*speed*.0025*edge*motion;
+ void main(){vec2 radial=vUv-vec2(.5,.48);float edge=smoothstep(.16,.65,length(radial));vec2 blur=radial*speed*.007*edge*motion;
  vec3 col=texture2D(tDiffuse,vUv).rgb*.5;col+=(texture2D(tDiffuse,vUv+blur).rgb+texture2D(tDiffuse,vUv-blur).rgb)*.25;
- float lum=dot(col,vec3(.2126,.7152,.0722));col*=mix(vec3(.94,.98,1.05),vec3(1.035,1.01,.97),smoothstep(.1,1.2,lum));col=mix(vec3(lum),col,1.055);col*=1.-smoothstep(.34,.78,length(radial))*.12;gl_FragColor=vec4(col,1.);}`,
+ float lum=dot(col,vec3(.2126,.7152,.0722));col*=mix(vec3(.96,.99,1.035),vec3(1.015,1.01,.99),smoothstep(.1,1.2,lum));col=mix(vec3(lum),col,1.025);col*=1.-smoothstep(.34,.78,length(radial))*.055;gl_FragColor=vec4(col,1.);}`,
   })
   composer.addPass(render)
   composer.addPass(bloom)
@@ -47,6 +47,17 @@ export function snowEffects(renderer, scene, camera, reducedMotion) {
   scene.add(snowfall)
   return {
     setQuality(next) {
+      // Canvas antialiasing does not cover post-processing render targets.
+      const samples = Math.min(
+        renderer.capabilities.maxSamples,
+        next === 'high' ? 4 : next === 'balanced' ? 2 : 0,
+      )
+      for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+        if (target.samples !== samples) {
+          target.samples = samples
+          target.dispose()
+        }
+      }
       bloom.enabled = next === 'high'
       grade.uniforms.motion.value = reducedMotion || next === 'low' ? 0 : 1
       geo.setDrawRange(0, next === 'low' ? 50 : next === 'high' ? 220 : 120)

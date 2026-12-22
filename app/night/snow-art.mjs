@@ -33,7 +33,7 @@ export function skyDome(scene, renderer) {
     target
   const pmrem = new T.PMREMGenerator(renderer)
   const ready = new HDRLoader()
-    .loadAsync('/summit/sky/golden-hour.hdr')
+    .loadAsync('/summit/sky/alpine-daylight.hdr')
     .then((texture) => {
       if (disposed) {
         texture.dispose()
@@ -46,8 +46,8 @@ export function skyDome(scene, renderer) {
       scene.environment = target.texture
       scene.backgroundRotation.y = 3.0
       scene.environmentRotation.y = 3.0
-      scene.backgroundIntensity = 0.6
-      scene.environmentIntensity = 0.3
+      scene.backgroundIntensity = 0.95
+      scene.environmentIntensity = 0.42
     })
     .finally(() => pmrem.dispose())
   return {
@@ -110,8 +110,8 @@ export function loadMaterials(renderer) {
   vec3 blend=pow(abs(normalize(landN)),vec3(4.));blend/=max(.001,blend.x+blend.y+blend.z);
   vec3 r=texture2D(rockMap,landP.yz*.025).rgb*blend.x+texture2D(rockMap,landP.xz*.025).rgb*blend.y+texture2D(rockMap,landP.xy*.025).rgb*blend.z;
   float grain=texture2D(snowMap,landP.xz*.011).r;
-  float cover=smoothstep(.28,.65,normalize(landN).y+(grain-.5)*.3);
-  diffuseColor.rgb=mix(r*.86,vec3(.84,.90,.96)*(grain*.18+.87),cover);`,
+  float cover=smoothstep(.5,.88,normalize(landN).y+normalize(landN).x*.12+(grain-.5)*.22);
+  diffuseColor.rgb=mix(r*.65,vec3(.84,.90,.96)*(grain*.18+.87),cover);`,
       )
   }
   const ready = Promise.all([
@@ -121,7 +121,7 @@ export function loadMaterials(renderer) {
   ]).then(([s, n, r]) => {
     snow.map = s
     snow.normalMap = n
-    snow.normalScale.set(0.6, 0.6)
+    snow.normalScale.set(0.34, 0.34)
     snow.needsUpdate = true
     rock.map = r
     rock.needsUpdate = true
@@ -155,7 +155,7 @@ export function mountainRange(mat) {
     const peaks = Array.from({ length: 13 }, (_, i) => ({
       x: -width * 0.47 + i * width * 0.079 + hash(i * 41 + layer) * 130,
       z: (hash(i * 17 + layer) - 0.5) * 420,
-      h: 430 + hash(i * 53 + layer) * 570,
+      h: 380 + hash(i * 53 + layer) * 430,
       w: 230 + hash(i * 61 + layer) * 220,
     }))
     for (let i = 0; i < p.count; i++) {
@@ -183,8 +183,8 @@ export function mountainRange(mat) {
     const mesh = new T.Mesh(g, mat)
     mesh.position.set(
       layer % 2 ? 260 : -160,
-      -230 - layer * 100,
-      -1500 - layer * 1250,
+      -500 - layer * 260,
+      -2100 - layer * 1100,
     )
     group.add(mesh)
   }
@@ -195,9 +195,16 @@ export function powderMaterial() {
     transparent: true,
     depthWrite: false,
     uniforms: {},
-    vertexShader:
-      'attribute float life;varying float a;void main(){a=life;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp((1.-life)*120.+15.,8.,150.)/max(1.,-p.z)*5.;}',
-    fragmentShader:
-      'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(.93,.96,1.,pow(1.-d,2.)*a*.45);}',
+    vertexShader: `attribute float life;attribute float grain;varying float a;varying float seed;
+      void main(){seed=grain;a=clamp(life,0.,1.);vec4 p=modelViewMatrix*vec4(position,1.);
+      gl_Position=projectionMatrix*p;float dust=step(.28,grain);
+      float radius=mix(22.,70.+(1.-a)*160.,dust);
+      gl_PointSize=clamp(radius/max(1.,-p.z),1.5,80.);}`,
+    fragmentShader: `varying float a;varying float seed;
+      void main(){vec2 uv=gl_PointCoord-.5;float d=length(uv)*2.;if(d>1.)discard;
+      float cloud=sin(uv.x*19.+seed*31.)*sin(uv.y*17.-seed*23.)*.18+.82;
+      float soft=pow(max(0.,1.-d*d),2.5)*cloud;
+      float fade=smoothstep(0.,.3,a)*min(1.,(1.35-a)*3.);
+      gl_FragColor=vec4(mix(vec3(.78,.87,.98),vec3(1.),1.-d),soft*fade*mix(.75,.2,step(.28,seed)));}`,
   })
 }

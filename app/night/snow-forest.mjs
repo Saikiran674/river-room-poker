@@ -13,6 +13,7 @@ export function forest(scene, capacity, windTime) {
   farGeo.translate(0, 3.5, 0)
   const farMat = new T.MeshBasicMaterial({
     alphaTest: 0.25,
+    alphaToCoverage: true,
     side: T.DoubleSide,
     color: '#fff',
   })
@@ -59,6 +60,7 @@ export function forest(scene, capacity, windTime) {
         for (const t of Object.values(mat)) if (t?.isTexture) textures.add(t)
         mat.transparent = false
         mat.alphaTest = 0.25
+        mat.alphaToCoverage = true
         mat.depthWrite = true
         mat.side = T.DoubleSide
         mat.roughness = 0.9
@@ -81,7 +83,7 @@ export function forest(scene, capacity, windTime) {
             )
             .replace(
               '#include <color_fragment>',
-              '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.90,1.),smoothstep(-.2,.4,normalize(branchN).y)*.95);',
+              '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.98,1.),smoothstep(-.05,.55,normalize(branchN).y)*.9);',
             )
         }
         const mesh = new T.InstancedMesh(geo, mat, capacity)
@@ -102,14 +104,29 @@ export function forest(scene, capacity, windTime) {
     },
     setQuality(level) {
       detail = level === 'low' ? 0 : level === 'high' ? 1 : 0.6
+      const coverage = level !== 'low'
+      if (farMat.alphaToCoverage !== coverage) {
+        farMat.alphaToCoverage = coverage
+        farMat.needsUpdate = true
+      }
     },
     update(n) {
       let nc = 0,
         fc = 0
+      // Spend geometry on the closest silhouettes, with a bounded per-frame budget.
+      const nearest = new Set(
+        poses
+          .slice(0, n)
+          .map(([x, , z], i) => ({ i, distance: Math.hypot(x, z - 5), z }))
+          .filter((p) => detail > 0 && p.z <= 15 && p.distance < 65 * detail)
+          .sort((a, b) => a.distance - b.distance)
+          .slice(0, detail === 1 ? 8 : 4)
+          .map((p) => p.i),
+      )
       for (let i = 0; i < n; i++) {
         const [x, y, z, size, angle] = poses[i]
         if (z > 15 || z < -400 || Math.abs(x) > 180) continue
-        const close = detail > 0 && Math.hypot(x, z - 5) < 22 * detail
+        const close = nearest.has(i)
         if (!close && detail === 0 && i % 3 === 0 && Math.abs(x) > 25) continue
         dummy.position.set(x, y, z)
         dummy.rotation.set(0, close ? angle : Math.atan2(-x, 5 - z), 0)
