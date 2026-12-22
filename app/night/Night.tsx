@@ -1,3 +1,4 @@
+import {GameLoading} from '../ClubDesign'
 const Arcade = lazy(() => import('./Arcade'))
 import { useState, lazy, Suspense } from 'react'
 const Blackjack = lazy(() => import('./Blackjack'))
@@ -289,7 +290,7 @@ function Actions({ r, act, Card }) {
     </>
   )
 }
-export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
+export function Night({design=false, g, act, Card, busy, err, aim, send, soundOn }) {
   const [overs, format] = useState(2),
     [lives, wickets] = useState(2)
   const cricket = g.mode === 'cricket'
@@ -308,13 +309,13 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
     .slice(0, max)
   if (g.mode === 'surf')
     return (
-      <Suspense fallback={<p>Opening the ocean…</p>}>
+      <Suspense fallback={design?<GameLoading>Opening the ocean…</GameLoading>:<p>Opening the ocean…</p>}>
         <Surf {...{ g, r, act, busy, soundOn, host, active, min, aim, err }} />
       </Suspense>
     )
   if (['chess', 'snakes', 'racing', 'snow', 'tambola', 'bowling'].includes(g.mode))
     return (
-      <Suspense fallback={<p>Opening game…</p>}>
+      <Suspense fallback={design?<GameLoading>Opening game…</GameLoading>:<p>Opening game…</p>}>
         <Arcade
           key={r?.id || 'lobby'}
           {...{
@@ -337,7 +338,7 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
     )
   if (g.mode === 'blackjack')
     return (
-      <Suspense fallback={<p>Setting the table…</p>}>
+      <Suspense fallback={design?<GameLoading>Setting the table…</GameLoading>:<p>Setting the table…</p>}>
         <Blackjack
           key={r?.id || 'lobby'}
           {...{ g, r, host, act, busy, aim, err, soundOn, help, active }}
@@ -347,7 +348,7 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
     )
   if (g.mode === 'pool')
     return (
-      <Suspense fallback={<p>Racking the balls…</p>}>
+      <Suspense fallback={design?<GameLoading>Racking the balls…</GameLoading>:<p>Racking the balls…</p>}>
         <Pool
           key={
             (r?.id || 'lobby') +
@@ -452,7 +453,7 @@ export function Night({ g, act, Card, busy, err, aim, send, soundOn }) {
             {r.message}
           </div>
           {cricket ? (
-            <Suspense fallback={<p>Opening stadium…</p>}>
+            <Suspense fallback={design?<GameLoading>Opening stadium…</GameLoading>:<p>Opening stadium…</p>}>
               <Cricket key={r.id} {...{ r, act, soundOn }} />
             </Suspense>
           ) : (

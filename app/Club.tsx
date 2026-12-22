@@ -2,7 +2,7 @@ import {Scores} from './night/Hub'
 import {useEffect,useRef,useState} from 'react'
 import {faces,palette,throws} from './social.mjs'
 import {post,Voice} from './Voice'
-import {MessageCircle,Trophy,Settings,Send,Mic,MicOff} from 'lucide-react'
+import {MessageCircle,Trophy,Settings,Send,Mic,MicOff,MoreHorizontal} from 'lucide-react'
 
 export function Identity({prefs,update,entering=false,creating=false,registered=false}:{prefs:any,update:any,entering?:boolean,creating?:boolean,registered?:boolean}){
  const [pack,swap]=useState(faces.indexOf(prefs.face)>11?1:0)
@@ -47,7 +47,7 @@ export function seatStyle(g:any,i:number){
  const [cx,cy]=narrow?.[slot]||[mx,my]
  return {'--cx':cx+'%','--cy':cy+'%','--sx':x+'%','--sy':y+'%','--mx':mx+'%','--my':my+'%'} as any
 }
-export function Lounge({g,send,target,aim,prefs,update}:any){
+export function Lounge({g,send,target,aim,prefs,update,compact=false}:any){
  const [tab,panel]=useState(''),[msg,write]=useState(''),[error,E]=useState(''),[busy,B]=useState(false)
  const [read,seen]=useState(''),bottom=useRef<HTMLDivElement>(null)
  const chat=g.chat||[],last=chat.at(-1)?.key,me=g.ps[g.me]
@@ -62,10 +62,13 @@ export function Lounge({g,send,target,aim,prefs,update}:any){
  return <>
  <div className="tools"><Voice g={g}/>
  <button aria-label="Chat" aria-expanded={active==='Chat'} onClick={()=>toggle('Chat')}><MessageCircle/><span>Chat</span>{last&&read!==last&&<b>•</b>}</button>
- <button aria-label="Scores" aria-expanded={active==='Standings'} onClick={()=>toggle('Standings')}><Trophy/><span>Scores</span></button>
+ {compact?<details className="clubToolMore" onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))e.currentTarget.open=false}} onClick={e=>{if((e.target as HTMLElement).closest('button'))e.currentTarget.open=false}}><summary aria-label="Table options"><MoreHorizontal/><span>More</span></summary><div> <button aria-label="Scores" aria-expanded={active==='Standings'} onClick={()=>toggle('Standings')}><Trophy/><span>Scores</span></button>
  <button aria-label="Table" aria-expanded={active==='Table options'} onClick={()=>toggle('Table options')}><Settings/><span>Table</span></button>
  <button onClick={()=>send('sit',{})}>{me.away?'Sit in':g.turn>=0||g.round&&!g.round.done?<>Sit out<span> next</span></>:'Sit out'}</button>
- {g.hostSeat===g.me&&g.turn>=0&&<button onClick={()=>send(g.paused?'resume':'pause',{})}>{g.paused?'Resume':'Pause'}</button>}</div>
+ {g.hostSeat===g.me&&g.turn>=0&&<button onClick={()=>send(g.paused?'resume':'pause',{})}>{g.paused?'Resume':'Pause'}</button>}</div></details>:<> <button aria-label="Scores" aria-expanded={active==='Standings'} onClick={()=>toggle('Standings')}><Trophy/><span>Scores</span></button>
+ <button aria-label="Table" aria-expanded={active==='Table options'} onClick={()=>toggle('Table options')}><Settings/><span>Table</span></button>
+ <button onClick={()=>send('sit',{})}>{me.away?'Sit in':g.turn>=0||g.round&&!g.round.done?<>Sit out<span> next</span></>:'Sit out'}</button>
+ {g.hostSeat===g.me&&g.turn>=0&&<button onClick={()=>send(g.paused?'resume':'pause',{})}>{g.paused?'Resume':'Pause'}</button>}</>}</div>
  {active&&<aside className="drawer"><div className="bar"><b>{target?'Send to '+target:active}</b><button aria-label="Close panel" onClick={()=>{aim('');panel('');E('')}}>×</button></div>
  {target?<div className="toss">{throws.map(emoji=><button key={emoji} disabled={busy} onClick={()=>transmit('throw',{target,emoji})}>{emoji}</button>)}</div>:active==='Chat'?<>
  <div className="messages" ref={bottom} role="log">{!chat.length&&<p>Say hello to the table.</p>}{chat.map((m:any)=><div key={m.key}><b style={{color:m.color}}>{m.face} {m.name}</b> {m.text}</div>)}</div>

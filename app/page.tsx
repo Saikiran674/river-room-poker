@@ -1,4 +1,6 @@
 'use client'
+import {useClubDesign, ClubHeader, RoomTools, GameLoading, GameBoundary} from './ClubDesign'
+const ClubHub = lazy(()=>import('./night/ClubHub'))
 import Art from './LoungeArt'
 import {output} from './audio-mix'
 import {Experience} from './Experience'
@@ -11,7 +13,7 @@ import {headers,access} from './session'
 import {Hub,useClub} from './night/Hub'
 import {Night} from './night/Night'
 import {catalog} from './night/catalog.mjs'
-import {useState,useEffect,useRef} from 'react'
+import {useState,useEffect,useRef,lazy,Suspense} from 'react'
 import {BookOpen,Plus,Users,Copy,X,LogOut,Volume2,VolumeX,Clock3,Coins,History,Smile} from 'lucide-react'
 import {Avatar,seatStyle,Lounge,Identity} from './Club'
 import {useEffects} from './effects'
@@ -25,6 +27,7 @@ const suits:any={s:'♠',h:'♥',c:'♣',d:'♦'}
 const samples=['Ad Jh 9c 6d 2s','Tc Td Ah 8s 5d','Jh Js 8c 8d 9d','6s 6h 6d Qs Jh','5s 6d 7c 8s 9h','Ah Kh 8h 5h 2h','7h 7d 7c 3h 3c','9d 9s 9h 9c Qh','8d 7d 6d 5d 4d','Ah Kh Qh Jh Th']
 function Card({c,win=false}:{c:string,win?:boolean}){return <span className={'card '+(win?'winning ':'')+(c==='?'?'back':'hd'.includes(c[1])?'red':'')}>{c==='X'?'★':c!=='?'&&<>{c[0]==='T'?'10':c[0]}<b>{suits[c[1]]}</b></>}</span>}
 export default function Home(){
+ const design=useClubDesign(),Lobby=design?ClubHub:Hub
  const [g,set]=useState<any>(null),[modal,open]=useState(''),[name,N]=useState(''),[code,C]=useState(''),[err,E]=useState(''),[busy,B]=useState(false),[sound,S]=useState(true),[now,T]=useState(0),[amt,A]=useState(''),[copied,K]=useState(false)
  const [prefs,update]=useState({banter:'',gender:'',theme:'auto',face:'🧑🏽',color:'#edb35e',sound:'Fanfare'})
  const [start,stack]=useState('1000'),[seconds,clock]=useState('60'),[target,aim]=useState('')
@@ -144,16 +147,16 @@ export default function Home(){
  const seated=g?.ps.filter((p:any)=>!p.left&&!p.away&&p.stack>0)||[]
  const waiting=seated.filter((p:any)=>!p.ready)
  useEffect(()=>{if(g)window.scrollTo(0,0)},[g?.code,g?.hand,playing])
- return <><header><div className="brand"><img src="/favicon.svg?v=2" width="46" height="46" alt=""/><span>Chips With Chai</span></div>{g?.solo?<b className="soloLabel">☕ Solo practice</b>:g&&<button className="invite" aria-label={'Copy invite link for table '+code} onClick={invite}><Copy/>{copied?'Copied!':code}<span>Copy invite link</span></button>}<nav><Experience account={account} g={g} connection={connection} retry={()=>send('poll')}/><Online account={account} room={g?.solo?undefined:g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&<Full/>}<Account account={account} room={g?.solo?undefined:g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&!other&&<button title="Hand history and chip values" aria-label="Hand history and chip values" onClick={()=>open('history')}><History/></button>}{!other&&g&&<button aria-label="Hand rankings"  onClick={()=>open('guide')}><BookOpen/><span>Hand rankings</span></button>}<button aria-label="Toggle game effects" onClick={()=>S(!sound)}>{sound?<Volume2/>:<VolumeX/>}</button>{g&&<button aria-label="Leave table" onClick={()=>open('leave')}><LogOut/></button>}</nav></header>
- {!g?<Hub account={account} name={name} create={(k,t='')=>{password('');setSolo(false);rename(t);choose(k);open('create')}} join={c=>{password('');C(c);open('join');if(c)send('poll',c)}}><Art/></Hub>:
+ return <>{design?<ClubHeader account={account} g={g} connection={connection} retry={()=>send('poll')} invite={invite} copied={copied} sound={sound} toggleSound={()=>S(!sound)} open={open} join={c=>{C(c);password('');open('join')}}/>:<header><div className="brand"><img src="/favicon.svg?v=2" width="46" height="46" alt=""/><span>Chips With Chai</span></div>{g?.solo?<b className="soloLabel">☕ Solo practice</b>:g&&<button className="invite" aria-label={'Copy invite link for table '+code} onClick={invite}><Copy/>{copied?'Copied!':code}<span>Copy invite link</span></button>}<nav><Experience account={account} g={g} connection={connection} retry={()=>send('poll')}/><Online account={account} room={g?.solo?undefined:g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&<Full/>}<Account account={account} room={g?.solo?undefined:g?.code} join={c=>{C(c);password('');open('join')}}/>{g&&!other&&<button title="Hand history and chip values" aria-label="Hand history and chip values" onClick={()=>open('history')}><History/></button>}{!other&&g&&<button aria-label="Hand rankings"  onClick={()=>open('guide')}><BookOpen/><span>Hand rankings</span></button>}<button aria-label="Toggle game effects" onClick={()=>S(!sound)}>{sound?<Volume2/>:<VolumeX/>}</button>{g&&<button aria-label="Leave table" onClick={()=>open('leave')}><LogOut/></button>}</nav></header>}
+ {!g?<Suspense fallback={<GameLoading>Opening the lounge</GameLoading>}><Lobby account={account} name={name} create={(k,t='')=>{password('');setSolo(false);rename(t);choose(k);open('create')}} join={c=>{password('');C(c);open('join');if(c)send('poll',c)}}>{!design&&<Art/>}</Lobby></Suspense>:
  <main data-prompt={promptTurn?(urgent?'urgent':'turn'):undefined} className={other?'game socialGame '+(g.mode==='rummy'?'rummyMode':g.mode==='draw'?'drawMode':''):'game fitTable '+(playing?'live ':'')+(g.ps.length<=5?'openRail':'fullRail')}><ChipSymbols/>
  <span className="turnAnnouncement" role="status" aria-atomic="true">{promptTurn?(urgent?'Your turn. Ten seconds or less remaining.':'Your turn to play.') : ''}</span>
- <div className="tableTools"><Lounge key={'lounge'+g.code} g={g} prefs={prefs} update={update} target={target} aim={aim} send={(type:string,fields:any)=>send(type,code,g.seq,fields)}/>
+ <RoomTools enabled={design}><Lounge compact={design} key={'lounge'+g.code} g={g} prefs={prefs} update={update} target={target} aim={aim} send={(type:string,fields:any)=>send(type,code,g.seq,fields)}/>
  {!other&&<button className="chipsToggle" aria-label={loanRequests?`Chip loans, ${loanRequests} requests`:'Chip loans'} onClick={()=>{if(showing){showBank(true)}else open('loans')}}><Coins/><span>Chips</span>{loanRequests>0&&<b className="loanBadge">{loanRequests}</b>}</button>}
- <button aria-label="Reactions" className="reactToggle" onClick={()=>open('react')}><Smile/><span>React</span></button></div>
+ <button aria-label="Reactions" className="reactToggle" onClick={()=>open('react')}><Smile/><span>React</span></button></RoomTools>
 
  {other&&reward&&g.round?.done&&<strong className="xpEarn">{reward}</strong>}
- {other?<Night soundOn={sound} key={g.mode} {...{g,act,Card,busy,err,aim}} send={(type,fields)=>send(type,code,g.seq,fields)}/>:<>
+ {other?<GameBoundary key={g.code}><Night design={design} soundOn={sound} key={g.mode} {...{g,act,Card,busy,err,aim}} send={(type,fields)=>send(type,code,g.seq,fields)}/></GameBoundary>:<>
  <div className="playfield"><section ref={felt} className={'felt oval '+(g.ps.length>6?'sideSeats ':'')+(g.ps.length>8?'crowded':'')}><div className="centerTable">{playing&&<div className="shoe" aria-hidden="true"><span className="card back"/></div>}<div className="small">{!g.hand?'Waiting room':('Hand '+g.hand+' · '+(!playing?'Result':({0:'Pre-flop',3:'Flop',4:'Turn',5:'River'} as any)[g.board.length]))} · Blinds {g.blind??5} / {2*(g.blind??5)}</div>
  {playing&&<Chips kind="pot" amount={g.ps.reduce((a:number,p:any)=>a+p.total,0)}/>}
  {!g.hand?<><h2>{g.ps.length} of 10 seated</h2><p>{g.solo?'Chintu is ready. Deal to start.':'Share the invite link. Deal when everyone’s ready.'}</p></>:<div className="cards">{Array.from({length:5},(_,i)=>g.board[i]?<Card key={i} c={g.board[i]} win={winCards.includes(g.board[i])}/>:<span key={i} className="slot"/>)}</div>}
