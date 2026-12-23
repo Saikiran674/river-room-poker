@@ -127,12 +127,6 @@ export const photos = [
     "https://www.flickr.com/photos/dwstucke/5146835"
   ],
   [
-    "Jail",
-    "Alcatraz - Exercise Yard Exit Door \"Sailing Away\"",
-    "David Ohmer",
-    "https://www.flickr.com/photos/the-o/484644365"
-  ],
-  [
     "Agra",
     "Taj mahal",
     "George Tziralis",

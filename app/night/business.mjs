@@ -59,7 +59,7 @@ export const board = [
   spot('wealth', 'Wealth Tax', 'TAX'),
   city('Mumbai', 'MUM', 'metro', 5500),
 ]
-const JAIL = 9
+export const JAIL = 9
 const REST = 27
 // The dice total that brought you here picks the line: [message, short name, effect, amount]
 export const notes = {

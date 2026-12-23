@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { Archive, BookOpen, Building2, Coins, CircleHelp, Handshake, Landmark, Lock, Smile, X } from 'lucide-react'
+import { Archive, ArrowLeft, BookOpen, Building2, Coins, CircleHelp, Handshake, Landmark, Lock, Smile, X } from 'lucide-react'
 import TurnClock from './TurnClock'
 import { photos } from './business-photos.mjs'
 import { play } from './business-sound'
 import {
-  BAIL, CREDIT, SALARY, START_CASH, TREAT, VAULT, board, canBuild, canRaise, cityRent, credit, groups, hasSet, houseCost, interest,
+  BAIL, CREDIT, JAIL, SALARY, START_CASH, TREAT, VAULT, board, canBuild, canRaise, cityRent, credit, groups, hasSet, houseCost, interest,
   loan, money, notes, redeemCost, rentFor, rideRent, sites, worth,
 } from './business.mjs'
 import './business.css'
 const colours = ['#d3213d', '#1766c2', '#16803c', '#e08a00', '#8a35b5', '#0c8f9b']
 const tint = (s) =>
   s.group ? groups[s.group][1]
-  : { ride: '#3d3230', util: '#3d3230', chance: '#cf3f22', fund: '#0d6e83', income: '#59605a', wealth: '#59605a', start: '#b3202f', jail: '#454b58', club: '#0e6d5c', rest: '#8d5b1d' }[s.kind]
+  : { ride: '#46525a', util: '#46525a', chance: '#b8472f', fund: '#1f6f80', income: '#5a646b', wealth: '#5a646b', start: '#a8323f', jail: '#3f4852', club: '#1d6b5c', rest: '#80592c' }[s.kind]
 const photo = (s) => '/business/' + s.name.toLowerCase().replace(/ /g, '-') + '.webp'
 const short = (n) => n.toLocaleString('en-IN')
 const effect = ([, , op, n = 0], tiny = false) =>
@@ -28,7 +28,7 @@ const effect = ([, , op, n = 0], tiny = false) =>
 // Grid cell of each square, clockwise from Start at the bottom right.
 const cell = (n) =>
   n < 10 ? [10, 10 - n] : n < 19 ? [19 - n, 1] : n < 28 ? [1, n - 17] : [n - 26, 10]
-const pad = 1.8, gap = 0.5, unit = (100 - 2 * pad - 9 * gap) / 11.5
+const pad = 1.2, gap = 0.45, unit = (100 - 2 * pad - 9 * gap) / 11.5
 const mid = (k) =>
   k === 1 ? pad + unit * 0.875 : k === 10 ? 100 - pad - unit * 0.875 : pad + 1.75 * unit + gap + (k - 2) * (unit + gap) + unit / 2
 const sets = [...Object.values(sites), board.flatMap((s, n) => (s.kind === 'ride' ? [n] : [])), board.flatMap((s, n) => (s.kind === 'util' ? [n] : []))]
@@ -38,7 +38,8 @@ function Art({ s }) {
   if (s.kind === 'fund') return <span className="bzArt"><Archive /></span>
   if (s.kind === 'income') return <span className="bzArt"><Coins /></span>
   if (s.kind === 'wealth') return <span className="bzArt"><Landmark /></span>
-  if (s.kind === 'start') return <span className="bzArt bzGo"><b>←</b><small>Collect {money(SALARY)}</small></span>
+  if (s.kind === 'jail') return <span className="bzArt"><Lock /></span>
+  if (s.kind === 'start') return <span className="bzArt"><ArrowLeft /></span>
   return <img src={photo(s)} alt="" draggable={false} />
 }
 const pips = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }
@@ -65,75 +66,41 @@ function Houses({ level }) {
     </span>
   )
 }
-function Postmark({ name, word = '' }) {
-  return (
-    <span className={'bzMark' + (word ? ' word' : '')} aria-hidden="true">
-      <b>{word || name[0].toUpperCase()}</b>
-      {word && <small>{name}</small>}
-    </span>
-  )
+// Short tag for a player: one letter, or two when names start alike.
+const tag = (names, i) => {
+  const a = names[i][0].toUpperCase()
+  return names.some((x, j) => j !== i && x[0].toUpperCase() === a) ? a + (names[i][1] || '').toLowerCase() : a
 }
-// Every square is a postage stamp. Its owner's postmark and colour show who holds it. Sized in em.
-function Stamp({ n, r, className = '', word = '', plain = false }: any) {
+function Token({ names, i }) {
+  return <i className="bzToken" style={{ '--o': colours[i] } as any} aria-hidden="true">{tag(names, i)}</i>
+}
+// One square: name on its set's colour, photo, and a strip that takes the owner's colour once sold. Sized in em.
+function Tile({ n, r }: any) {
   const s = board[n],
-    o = r && !plain ? r.own[n] : -1,
-    mort = r?.mort[n] && !plain,
-    rent = o >= 0 && s.kind !== 'util'
+    o = r ? r.own[n] : -1,
+    mort = r?.mort[n]
+  const strip = s.kind === 'start' ? '+' + money(SALARY)
+    : !s.price ? null
+    : mort ? 'Mortgaged'
+    : o < 0 ? money(s.price)
+    : s.kind === 'util' ? `₹${r.own.filter((q, m) => q === o && board[m].kind === 'util').length > 1 ? 100 : 40} × dice`
+    : money(rentFor(r, n))
   return (
-    <span className={`bzStamp k-${s.kind} ${n % 9 === 0 ? 'big' : Math.floor(n / 9) % 2 ? 'wide' : ''} ${o >= 0 ? 'owned' : ''} ${mort ? 'mort' : ''} ${o >= 0 && hasSet(r, o, n) ? 'whole' : ''} ${className}`}
+    <span className={`bzTile k-${s.kind} ${n % 9 === 0 ? 'big' : Math.floor(n / 9) % 2 ? 'wide' : ''} ${o >= 0 ? 'owned' : ''} ${mort ? 'mort' : ''}`}
       style={{ '--g': tint(s), '--o': o >= 0 ? colours[o] : undefined } as any}>
-      <span className="bzCap"><span className={'bzName' + (s.name.length > 10 ? ' long xl' : s.name.length > 8 ? ' long' : '')}>{s.name}</span><span className="bzCode">{s.code}</span></span>
-      <span className="bzPic">
-        <Art s={s} />
-        <Houses level={plain ? 0 : r?.level[n]} />
-        {s.price ? (
-          <span className={'bzPrice' + (rent && rentFor(r, n) > 9999 ? ' xl' : '')}>{mort ? 'Mortgaged' : rent ? <><small>Rent </small>{money(rentFor(r, n))}</> : o >= 0 ? <><small>Dice </small>× ₹{r.own.filter((q, m) => q === o && board[m].kind === 'util').length > 1 ? 100 : 40}</> : money(s.price)}</span>
-        ) : null}
-        {o >= 0 && <Postmark name={r.names[o]} word={word} />}
-      </span>
+      <span className="bzCap"><span className={'bzName' + (s.name.length > 10 ? ' xl' : s.name.length > 8 ? ' long' : '')}>{s.name}</span><span className="bzCode">{s.code}</span></span>
+      <span className="bzPic"><Art s={s} /><Houses level={r?.level[n]} /></span>
+      {strip && <span className={'bzPrice' + (strip.length > 7 ? ' long' : '')}>{o >= 0 && !mort && s.kind !== 'util' && <b>{tag(r.names, o)}</b>}{strip}</span>}
     </span>
   )
 }
-function BankArt() {
-  return (
-    <svg viewBox="0 0 120 92" aria-hidden="true">
-      <path d="M4 34 60 4l56 30v7H4z" fill="#e9b949" stroke="#7a4a0a" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M22 33 60 12l38 21z" fill="#b3202f" />
-      <circle cx="60" cy="25" r="7.500" fill="#ffe9a8" stroke="#7a4a0a" strokeWidth="1.500" />
-      <text x="60" y="29.500" fontSize="12" fontWeight="700" textAnchor="middle" fill="#7a4a0a" fontFamily="Arial">₹</text>
-      {[13, 34, 76, 97].map((x) => <g key={x}><path d={`M${x} 44h11v32H${x}z`} fill="#fff4d6" stroke="#a87a2c" strokeWidth="1.500" /><path d={`M${x + 3.6} 46v28M${x + 7.4} 46v28`} stroke="#d8b878" strokeWidth="1.400" /></g>)}
-      <path d="M51 76V56q0-9 9-9t9 9v20z" fill="#0c4549" stroke="#7a4a0a" strokeWidth="2" />
-      <path d="M8 76h104v6H8zM2 82h116v8H2z" fill="#d79f35" stroke="#7a4a0a" strokeWidth="2" />
-    </svg>
-  )
-}
-// Cash as a stack of the game's own notes
-function CashStack({ cash }) {
-  let left = cash
-  const rows = [5000, 1000, 500, 100].map((v) => {
-    const k = Math.floor(left / v)
-    left -= k * v
-    return [v, k]
-  })
-  return (
-    <div className="bzCash">
-      {rows.map(([v, k]) => k > 0 && (
-        <span key={v} className={'bzNote n' + v} style={{ '--k': Math.min(k, 5) } as any}><b>₹{short(v)}</b><small>× {k}</small></span>
-      ))}
-      {left > 0 && <span className="bzNote n10"><b>₹{left}</b><small>coins</small></span>}
-      {!cash && <p className="bzFine">No cash.</p>}
-    </div>
-  )
-}
-// One slim chip for every property in the game, filled in when this player owns it
+// Every property a player owns, in set order, by its short name
 function Holdings({ r, i }) {
+  const mine = sets.flat().filter((n) => r?.own[n] === i)
   return (
     <span className="bzHold" aria-hidden="true">
-      {sets.map((ns, k) => (
-        <span key={k} className={ns.every((n) => r?.own[n] === i) ? 'whole' : ''}>
-          {ns.map((n) => <i key={n} className={(r?.own[n] === i ? 'has' : '') + (r?.mort[n] ? ' mort' : '')} style={{ '--g': tint(board[n]) } as any} />)}
-        </span>
-      ))}
+      {mine.map((n) => <span key={n} className={r.mort[n] ? 'mort' : ''} style={{ '--g': tint(board[n]) } as any}>{board[n].code}</span>)}
+      {!mine.length && <small>{r?.out[i] ? 'Out of the game' : 'No tiles yet'}</small>}
     </span>
   )
 }
@@ -199,7 +166,7 @@ function useWalk(r) {
   return { pos, stage }
 }
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches
-// Cash on show catches up with the server once the pawn has arrived, and notes fly between purses.
+// Cash on show catches up with the server once the pawn has arrived, and small coins move between players and the bank.
 function useMoney(r, stage, root, soundOn) {
   const [cash, setCash] = useState<number[]>(r?.cash || []),
     [change, setChange] = useState<any>({ k: 0, by: [] })
@@ -226,19 +193,17 @@ function useMoney(r, stage, root, soundOn) {
         const a = spot(from),
           b = spot(to)
         if (!a || !b) continue
-        const many = Math.min(6, 2 + Math.floor(d / 1200))
+        const many = Math.min(4, 2 + Math.floor(d / 2500))
         for (let k = 0; k < many; k++) {
           const e = document.createElement('span')
           e.className = 'bzFly'
-          e.textContent = '₹'
           root.current.append(e)
-          const x = a.left + a.width / 2, y = a.top + a.height / 2, u = b.left + b.width / 2, v = b.top + b.height / 2,
-            turn = (k % 2 ? 1 : -1) * (14 + k * 9)
+          const x = a.left + a.width / 2, y = a.top + a.height / 2, u = b.left + b.width / 2, v = b.top + b.height / 2
           e.animate(
             [
-              { transform: `translate(${x}px,${y}px) rotate(0) scale(.6)`, opacity: 0 },
-              { transform: `translate(${(x + u) / 2}px,${Math.min(y, v) - 46 - k * 9}px) rotate(${turn}deg) scale(1.15)`, opacity: 1, offset: 0.5 },
-              { transform: `translate(${u}px,${v}px) rotate(${turn * 2}deg) scale(.6)`, opacity: 0.2 },
+              { transform: `translate(${x}px,${y}px)`, opacity: 0 },
+              { transform: `translate(${(x + u) / 2}px,${(y + v) / 2 - 24}px)`, opacity: 1, offset: 0.5 },
+              { transform: `translate(${u}px,${v}px)`, opacity: 0 },
             ],
             { duration: 950, delay: k * 85, easing: 'ease-in-out', fill: 'both' },
           ).onfinish = () => e.remove()
@@ -331,7 +296,7 @@ function Deed({ n, r, act, busy, my, trade }) {
   return (
     <>
       <div className="bzDeedTop" style={{ '--g': tint(s) } as any}>
-        <Stamp n={n} r={r} />
+        <Tile n={n} r={r} />
         <div><h3>{s.name}</h3><span>{s.price ? setName(n) + (city ? ' set' : '') : ''}</span></div>
       </div>
       {about ? <p>{about}</p> : (
@@ -423,6 +388,7 @@ function Rules() {
         <li>Everyone starts with {money(START_CASH)}. Collect {money(SALARY)} each time you reach or pass Start.</li>
         <li>Throw two dice and move. A double gives another throw. Three doubles in a row send you to Jail.</li>
         <li>Land on an unowned city, transport or utility and you can buy it. Land on someone else’s and you pay rent.</li>
+        <li>The strip on a tile shows its price. Once sold it turns the owner’s colour and shows the rent.</li>
         <li>Own every city of a colour and its bare rent doubles.</li>
         <li>Build up to two houses on any city you own. The third house and the hotel need the whole colour set.</li>
         <li>Chance: an odd dice total is good news, an even total is not. Community Fund is the other way round. Your total picks the line.</li>
@@ -476,14 +442,13 @@ function PlayerSheet({ g, r, i, set, my, trade, aim, close }) {
       <div className="bzTabs" role="tablist" aria-label="Players">
         {r.names.map((x, j) => (
           <button key={x} role="tab" aria-selected={j === i} style={{ '--o': colours[j] } as any} onClick={() => set(j)}>
-            <i>{g.ps.find((q) => q.name === x)?.face || x[0]}</i>{x}
+            {x}
           </button>
         ))}
       </div>
-      <h3>{self ? 'Your purse and album' : name + '’s purse and album'}</h3>
+      <h3>{self ? 'Your money and tiles' : name + '’s money and tiles'}</h3>
       {r.out[i] ? <p>{name} is out of the game.</p> : (
         <>
-          <CashStack cash={r.cash[i]} />
           <dl className="bzSums">
             <div><dt>Cash</dt><dd>{money(r.cash[i])}</dd></div>
             <div><dt>Property</dt><dd>{money(land)}</dd></div>
@@ -494,17 +459,14 @@ function PlayerSheet({ g, r, i, set, my, trade, aim, close }) {
           <div className="bzAlbum">
             {sets.filter((ns) => ns.some((n) => r.own[n] === i)).map((ns) => (
               <section key={ns[0]}>
-                <h4 style={{ color: tint(board[ns[0]]) }}>{setName(ns[0])} <small>{ns.filter((n) => r.own[n] === i).length} of {ns.length}</small></h4>
+                <h4>{setName(ns[0])} <small>{ns.filter((n) => r.own[n] === i).length} of {ns.length}</small></h4>
                 <div>
-                  {ns.map((n) => r.own[n] === i ? (
-                    <button key={n} onClick={() => set(null, n)} aria-label={board[n].name}><Stamp n={n} r={r} /></button>
-                  ) : (
-                    <button key={n} className="gap" onClick={() => set(null, n)}><b>{board[n].name}</b><small>{r.own[n] < 0 ? 'With the bank' : r.names[r.own[n]]}</small></button>
-                  ))}
+                  {ns.filter((n) => r.own[n] === i).map((n) => <button key={n} onClick={() => set(null, n)} aria-label={board[n].name}><Tile n={n} r={r} /></button>)}
                 </div>
+                {ns.some((n) => r.own[n] !== i) && <p className="bzFine">Still needed: {ns.filter((n) => r.own[n] !== i).map((n) => `${board[n].name} (${r.own[n] < 0 ? 'for sale' : r.names[r.own[n]]})`).join(', ')}</p>}
               </section>
             ))}
-            {!mine.length && <p>No stamps in this album yet.</p>}
+            {!mine.length && <p>No tiles yet.</p>}
           </div>
           {!self && (
             <div className="bzRow">
@@ -528,7 +490,7 @@ function BankSheet({ r, act, busy, my, open }) {
   const debts = r.names.map((n, j) => [n, r.loan?.[j] || 0]).filter(([, d]) => d)
   return (
     <>
-      <div className="bzBankTop"><BankArt /><div><h3>The Bank</h3><p>In the vault</p><strong>{money(r.bank ?? VAULT)}</strong></div></div>
+      <div className="bzBankTop"><Landmark /><div><h3>The Bank</h3><p>In the vault</p><strong>{money(r.bank ?? VAULT)}</strong></div></div>
       {playing && (
         <section className="bzCounter">
           <h4>Loans</h4>
@@ -559,7 +521,7 @@ function BankSheet({ r, act, busy, my, open }) {
       {debts.length > 0 && <section className="bzCounter"><h4>Who owes the bank</h4>{debts.map(([n, d]) => <p key={n}>{n} · {money(d)}</p>)}</section>}
       <section className="bzCounter">
         <h4>Still for sale <small>{forSale.length} of 26</small></h4>
-        <div className="bzShelf">{forSale.map((n) => <button key={n} onClick={() => open(n)} aria-label={board[n].name}><Stamp n={n} r={r} /></button>)}</div>
+        <div className="bzShelf">{forSale.map((n) => <button key={n} onClick={() => open(n)} aria-label={board[n].name}><Tile n={n} r={r} /></button>)}</div>
         {!forSale.length && <p>Everything has been sold.</p>}
       </section>
     </>
@@ -580,7 +542,6 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
     here = r && r.pos[r.turn],
     s = r && board[here]
   const person = (name) => g.ps.find((p) => p.name === name)
-  const face = (i) => person(names[i])?.face || names[i]?.[0]
   const close = () => setSheet(null)
   const open = (v) => { hold(r ? r.tick + ':' + r.turn : ''); setSheet(v) }
   const offer = live && r.offer,
@@ -607,7 +568,7 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
       const poor = my && r.cash[r.i] < s.price
       return (
         <div className="bzSpot sale" key={'sale' + r.tick}>
-          <Stamp n={here} r={r} />
+          <Tile n={here} r={r} />
           <div>
             <h3>{s.name}</h3>
             <p>{my ? 'Yours for' : <>{who(r.turn)} can buy it for</>} <strong>{money(s.price)}</strong></p>
@@ -626,22 +587,22 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
     const e = event
     if (!e) return null
     const box = (kind, art, body) => <div className={'bzSpot ' + kind} key={e.k} style={{ '--o': colours[e.seat] } as any}>{art}<div>{body}</div></div>
-    const art = e.n !== undefined && <Stamp n={e.n} r={r} word={e.type === 'sold' ? 'SOLD' : ''} />
+    const art = e.n !== undefined && <Tile n={e.n} r={r} />
     switch (e.type) {
-      case 'sold': return box('sold', art, <><h3>Sold!</h3><p>{who(e.seat)} bought {board[e.n].name}{e.set ? ` and completes the ${setName(e.n)} set!` : '.'}</p></>)
+      case 'sold': return box('sold', art, <><h3>Sold</h3><p>{who(e.seat)} bought {board[e.n].name}{e.set ? ` and completes the ${setName(e.n)} set.` : '.'}</p></>)
       case 'rent': return box('rent', art, <><h3>{money(e.amount)} rent</h3><p>{who(e.seat)} pays {who(e.to)}</p></>)
       case 'note': {
         const line = notes[e.deck][e.total]
         return box('note ' + e.deck, <span className="bzDrawn">{e.deck === 'chance' ? <CircleHelp /> : <Archive />}<b>{e.total}</b></span>, <><h3>{e.deck === 'chance' ? 'Chance' : 'Community Fund'}</h3><p>{line[0]}</p><p><strong>{effect(line)}</strong> · {who(e.seat)}</p></>)
       }
-      case 'jail': return box('jail', art, <><h3>Locked up!</h3><p>{who(e.seat)} is in Jail.</p></>)
+      case 'jail': return box('jail', art, <><h3>In Jail</h3><p>{who(e.seat)} is locked up.</p></>)
       case 'tax': return box('tax', art, <><h3>{board[e.n].name}</h3><p>{who(e.seat)} {e.amount ? <>pays the bank <strong>{money(e.amount)}</strong></> : 'has nothing to pay'}</p></>)
       case 'club': return box('club', art, <><h3>Club night</h3><p>{who(e.seat)} treats everyone. <strong>{money(e.amount)}</strong></p></>)
       case 'rest': return box('rest', art, <><h3>Rest House</h3><p>{who(e.seat)} collects <strong>{money(e.amount)}</strong></p></>)
-      case 'build': return box('build', art, <><h3>{r.level[e.n] > 3 ? 'Grand opening!' : 'New house'}</h3><p>{who(e.seat)} builds in {board[e.n].name}. Rent is now <strong>{money(rentFor(r, e.n))}</strong></p></>)
-      case 'deal': return box('deal', <span className="bzDrawn"><Handshake /></span>, <><h3>Deal!</h3><p>{who(e.seat)} gives {list(e.give, e.amount)}</p><p>{who(e.to)} gives {list(e.want, -e.amount)}</p></>)
-      case 'loan': return box('loan', <span className="bzBankSmall"><BankArt /></span>, <><h3>Bank loan</h3><p>{who(e.seat)} borrows <strong>{money(e.amount)}</strong></p></>)
-      case 'bust': return box('bust', <span className="bzDrawn">{face(e.seat)}</span>, <><h3>Out of the game</h3><p>{who(e.seat)} has gone bankrupt.</p></>)
+      case 'build': return box('build', art, <><h3>{r.level[e.n] > 3 ? 'New hotel' : 'New house'}</h3><p>{who(e.seat)} builds in {board[e.n].name}. Rent is now <strong>{money(rentFor(r, e.n))}</strong></p></>)
+      case 'deal': return box('deal', <span className="bzDrawn"><Handshake /></span>, <><h3>Trade agreed</h3><p>{who(e.seat)} gives {list(e.give, e.amount)}</p><p>{who(e.to)} gives {list(e.want, -e.amount)}</p></>)
+      case 'loan': return box('loan', <span className="bzDrawn"><Landmark /></span>, <><h3>Bank loan</h3><p>{who(e.seat)} borrows <strong>{money(e.amount)}</strong></p></>)
+      case 'bust': return box('bust', <span className="bzDrawn"><X /></span>, <><h3>Out of the game</h3><p>{who(e.seat)} has gone bankrupt.</p></>)
     }
     return null
   }
@@ -652,8 +613,8 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
         <div className="bzCard">
           <h3>{r.names[offer.from]} has an offer</h3>
           <div className="bzSwap">
-            <div><small>You get</small><span>{offer.give.map((n) => <Stamp key={n} n={n} r={r} />)}</span><b>{list(offer.give, offer.cash)}</b></div>
-            <div><small>You give</small><span>{offer.want.map((n) => <Stamp key={n} n={n} r={r} />)}</span><b>{list(offer.want, -offer.cash)}</b></div>
+            <div><small>You get</small><span>{offer.give.map((n) => <Tile key={n} n={n} r={r} />)}</span><b>{list(offer.give, offer.cash)}</b></div>
+            <div><small>You give</small><span>{offer.want.map((n) => <Tile key={n} n={n} r={r} />)}</span><b>{list(offer.want, -offer.cash)}</b></div>
           </div>
           <div className="bzRow"><button className="bzGold" disabled={busy} onClick={() => act('accept')}>Accept</button><button disabled={busy} onClick={() => act('decline')}>No thanks</button></div>
         </div>
@@ -705,14 +666,12 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
               d = change.by[i],
               owned = r ? r.own.filter((o) => o === i).length : 0
             return (
-              <button key={name} data-purse={i} className={'bzTicket ' + (live && r.turn === i ? 'on ' : '') + (r?.out[i] ? 'gone' : '')} style={{ '--o': colours[i] } as any}
-                disabled={!r} onClick={() => open({ k: 'player', i })} aria-label={r ? `${name}, ${money(r.cash[i])}, ${owned} properties. Open album` : name}>
-                <span className="stub"><i>{face(i)}</i></span>
-                <span className="body">
-                  <span className="who"><b>{name}</b>{p === g.ps[g.me] && <small>You</small>}{i === lead && <small className="lead">Richest</small>}{!!r?.jail[i] && <small><Lock /> Jail</small>}{p?.offline && <small>Offline</small>}</span>
-                  <strong>{r?.out[i] ? 'Out' : money(cash[i] ?? START_CASH)}</strong>
-                  <Holdings r={r} i={i} />
-                </span>
+              <button key={name} data-purse={i} className={'bzPlayer ' + (live && r.turn === i ? 'on ' : '') + (r?.out[i] ? 'gone' : '')} style={{ '--o': colours[i] } as any}
+                disabled={!r} onClick={() => open({ k: 'player', i })} aria-label={r ? `${name}, ${money(r.cash[i])}, ${owned} properties. See money and tiles` : name}>
+                <Token names={names} i={i} />
+                <span className="who"><b>{name}</b>{p === g.ps[g.me] && <small>You</small>}{i === lead && <small className="lead">Richest</small>}{!!r?.jail[i] && <small>Jail</small>}{p?.offline && <small>Offline</small>}</span>
+                <strong>{r?.out[i] ? 'Out' : money(cash[i] ?? START_CASH)}</strong>
+                <Holdings r={r} i={i} />
                 {!!d && <em key={change.k} className={'bzDelta ' + (d > 0 ? 'up' : 'down')}>{d > 0 ? '+' : '−'}{money(Math.abs(d))}</em>}
                 {p?.reaction && <em className="bzReact">{p.reaction.emoji}</em>}
               </button>
@@ -727,7 +686,7 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
               return (
                 <button key={n} className={'bzSq' + (live && !stage && here === n ? ' here' : '')} style={{ gridArea: `${row}/${col}` }} onClick={() => open({ k: 'deed', n })}
                   aria-label={`${q.name}${q.price ? ', ' + money(q.price) : ''}${o >= 0 ? ', owned by ' + r.names[o] : ''}`}>
-                  <Stamp n={n} r={r} />
+                  <Tile n={n} r={r} />
                 </button>
               )
             })}
@@ -736,12 +695,12 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
               <Notes deck="chance" odd r={stage ? null : r} open={() => open({ k: 'notes', deck: 'chance' })} />
               <div className="bzTitle"><b>Ind Business</b></div>
               <div className="bzCentre">
-                <button className="bzBank" data-purse="bank" disabled={!r} onClick={() => open({ k: 'bank' })} aria-label="Open the bank"><BankArt /><span>Bank</span></button>
+                <button className="bzBank" data-purse="bank" disabled={!r} onClick={() => open({ k: 'bank' })} aria-label="Open the bank"><Landmark /><b>Bank</b><small>{money(r?.bank ?? VAULT)}</small></button>
                 <button className={'bzDice' + (stage === 'dice' ? ' big' : '')} disabled={!(my && r.phase === 'roll') || busy} onClick={() => act('roll')} aria-label="Throw the dice">
                   <span><Die v={r?.dice[0] || 3} rolling={stage === 'dice'} /><Die v={r?.dice[1] || 4} rolling={stage === 'dice'} /></span>
                   <em>{my && r.phase === 'roll' ? 'Tap to throw' : live ? (stage === 'dice' ? 'Rolling…' : r.dice[0] + r.dice[1]) : ''}</em>
                 </button>
-                <button className="bzPack" disabled={!r} onClick={() => open({ k: 'bank' })} aria-label={left + ' properties still for sale'}><span><Stamp n={35} plain /></span><b>{left} left</b></button>
+                <button className="bzPack" disabled={!r} onClick={() => open({ k: 'bank' })} aria-label={left + ' properties still for sale'}><strong>{left}</strong><b>For sale</b><small>of 26 tiles</small></button>
               </div>
               <Notes deck="chance" odd={false} r={stage ? null : r} open={() => open({ k: 'notes', deck: 'chance' })} />
               <Notes deck="fund" odd r={stage ? null : r} open={() => open({ k: 'notes', deck: 'fund' })} />
@@ -755,13 +714,14 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
                 [row, col] = cell(at),
                 mates = names.map((_, j) => j).filter((j) => !r?.out[j] && (pos[j] ?? 0) === at),
                 k = mates.indexOf(i),
-                spread = at % 9 === 0 ? 3.8 : 2.4,
-                dx = mates.length > 1 ? ((k % 3) - (Math.min(mates.length, 3) - 1) / 2) * spread : 0,
-                dy = mates.length > 3 ? (k < 3 ? -1.6 : 1.6) : 0
+                wide = row > 1 && row < 10,
+                corner = at % 9 === 0,
+                dx = mates.length > 1 ? ((k % 3) - (Math.min(mates.length, 3) - 1) / 2) * (corner ? 3.9 : 2.3) : 0,
+                dy = mates.length > 3 ? (k < 3 ? -1.7 : 1.7) : 0
               return (
-                <span key={name} className={'bzPawn' + (live && r.turn === i ? ' on' : '') + (stage === 'walk' && r.trail?.seat === i ? ' walking' : '')}
-                  style={{ left: mid(col) + dx + 'cqw', top: mid(row) + (row > 1 && row < 10 ? 2.7 : 1.6) + dy + 'cqw', '--o': colours[i], zIndex: 3 + row + k } as any}>
-                  <span><svg viewBox="0 0 40 30"><path d="M12 1h16q-2 9 8 19 3 3 1 7-17 5-34 0-2-4 1-7Q14 10 12 1z" fill="var(--o)" stroke="#fff" strokeWidth="2" /><path d="M15 4q0 9-7 17" stroke="#fff9" strokeWidth="3" fill="none" strokeLinecap="round" /></svg><i>{face(i)}</i></span>
+                <span key={name} className={'bzPawn' + (live && r.turn === i ? ' on' : '')}
+                  style={{ left: mid(col) + (wide && !corner ? 3.7 : 0) + dx + 'cqw', top: mid(row) + dy + (at === JAIL ? 3.4 : corner && mates.length < 4 ? 1 : 0) + 'cqw', zIndex: 3 + k } as any}>
+                  <Token names={names} i={i} />
                 </span>
               )
             })}
@@ -769,7 +729,7 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
         </div>
         <aside className="bzSide">
           {!live ? (
-            <div className="bzPanel paper">
+            <div className="bzPanel">
               {r ? (
                 <>
                   <h3>{r.winners.length ? r.winners.map((j) => r.names[j]).join(' & ') + (r.winners.length > 1 ? ' win!' : ' wins!') : 'Game over'}</h3>
@@ -796,7 +756,7 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
             </div>
           ) : (
             <div className={'bzPanel bzTurn' + (my || asked ? ' mine' : '')} style={{ '--o': colours[r.turn] } as any} role="status">
-              <h3><i>{face(r.turn)}</i>{r.turn === r.i ? 'Your turn' : r.names[r.turn] + '’s turn'}</h3>
+              <h3><Token names={names} i={r.turn} />{r.turn === r.i ? 'Your turn' : r.names[r.turn] + '’s turn'}</h3>
               <p>{stage ? (stage === 'dice' ? 'The dice are rolling…' : `${r.names[r.trail.seat]} moves ${r.dice[0] + r.dice[1]}.`) : r.message}</p>
               {card()}
               {control && <div className="bzRow">{control}</div>}
@@ -812,9 +772,9 @@ export default function Business({ g, r, host, act, busy, aim, err, active, min,
             </div>
           )}
           {mine.length > 0 && (
-            <div className="bzPanel paper">
-              <h4>Your stamps</h4>
-              <div className="bzShelf">{mine.map((n) => <button key={n} onClick={() => open({ k: 'deed', n })} aria-label={board[n].name}><Stamp n={n} r={r} /></button>)}</div>
+            <div className="bzPanel">
+              <h4>Your tiles</h4>
+              <div className="bzShelf">{mine.map((n) => <button key={n} onClick={() => open({ k: 'deed', n })} aria-label={board[n].name}><Tile n={n} r={r} /></button>)}</div>
             </div>
           )}
           {r && (
