@@ -171,7 +171,7 @@ io.on('connection', async (socket) => {
       const seat =
         row && JSON.parse(row.data).ps.find((p) => !p.left && p.id === id)
       if (seat) {
-        // Live surfer positions go straight to the room and are never stored.
+        // Live positions (Big Wave and LFG) go straight to the room and are never stored.
         // Friends are told the seat's name, never its private id.
         let last = 0
         socket.on('surf', (pose) => {

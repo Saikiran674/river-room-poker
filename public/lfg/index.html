@@ -45,6 +45,19 @@ body:has(#pause:not(.out)) #hud{opacity:0}
 #gates{position:absolute;left:calc(28px + var(--sl));bottom:calc(20px + var(--sb));color:#b9bfd0;font-size:18px;line-height:1}
 #gates b{display:block;color:var(--ink);font-weight:600;font-size:34px;margin-bottom:6px;font-variant-numeric:tabular-nums}
 
+/* room races */
+#rank{position:absolute;left:calc(20px + var(--sl));top:calc(18px + var(--st));display:grid;gap:4px;width:min(218px,44vw)}
+#rank div{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 8px;background:#0a1120b8;border-left:4px solid var(--t);border-radius:3px;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums}
+#rank .me{background:#2b3a5ce0}#rank .out{opacity:.55}
+#rank span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rank em{font-style:normal;color:#c9d2e0;font-size:14px;white-space:nowrap}
+.touch #rank{top:calc(90px + var(--st));left:calc(12px + var(--sl));width:min(184px,43vw)}.touch #rank div{font-size:14px;padding:3px 8px}
+.tag{position:absolute;left:0;top:0;padding:1px 8px 2px;border-radius:4px;background:#0a1120c4;font-weight:600;font-size:14px;line-height:1.35;white-space:nowrap}
+#bar u{position:absolute;top:-3px;width:9px;height:9px;margin-left:-4px;border-radius:50%}
+#wait{position:absolute;left:0;right:0;bottom:calc(34px + var(--sb));text-align:center;font-size:18px;color:#d5dce8}
+#wait b{display:block;font-family:var(--big);font-weight:900;font-style:italic;font-size:clamp(58px,12vmin,120px);line-height:.95;color:var(--ink)}
+#hud.over :is(#clock,#speed,#gates,#count,#bonus,.tag){display:none}
+body.room .back{display:none}
+
 /* corner tools */
 #tools{position:fixed;top:calc(12px + var(--st));right:calc(12px + var(--sr));display:flex;gap:4px;z-index:5}
 #tools button{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;opacity:.75}
@@ -99,6 +112,8 @@ h1{font-family:var(--big);margin:0;font-weight:900;font-style:italic;font-size:m
   <div id="count"></div>
   <div id="gates"><b id="gateN">0/8</b>gates</div>
   <div id="speed"><b id="kmh">0</b><span>km/h</span></div>
+  <div id="rank" aria-label="Live standings"></div>
+  <div id="wait" hidden><b></b><span></span></div>
 </div>
 
 <div id="pad" hidden>
@@ -733,7 +748,7 @@ const far = new Group(); scene.add(far); // city and mountains slide slowly with
 
 /* ------------------------------------------------------------------ the car (nose toward -Z) */
 const car = new Group(), shell = new Group(); car.add(shell); scene.add(car);
-const wheels = [], brakeGlow = { value: 0 }, tail = { value: 1 };
+const wheels = [], brakeGlow = { value: 0 }, tail = { value: 1 }; let paint;
 {
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   const spline = (A, t) => { const n = A.length - 1, f = clamp(t) * n, i = Math.min(n - 1, f | 0), q = f - i, g = j => A[clamp(j, 0, n)]; return A[0].map((_, k) => cr(g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k], q)); };
@@ -750,7 +765,7 @@ const wheels = [], brakeGlow = { value: 0 }, tail = { value: 1 };
   const REAR = `float bk=smoothstep(2.139,2.150,vO.z),fr=smoothstep(-2.272,-2.280,vO.z),aa=fwidth(vO.y)+fwidth(vO.x)+.002;vec2 pq=abs(vO.xy-vec2(0.,.625))-vec2(.79,.105);float pd=length(max(pq,0.))+min(max(pq.x,pq.y),0.)-.05;
 vec2 dq=abs(vO.xy-vec2(0.,.30))-vec2(.735,.20);float dd=length(max(dq,0.))+min(max(dq.x,dq.y),0.)-.05;vec2 fq=abs(vO.xy-vec2(0.,.33))-vec2(.40,.022);float fd=length(max(fq,0.))+min(max(fq.x,fq.y),0.)-.03;
 float df=max(bk*smoothstep(aa,-aa,dd),fr*smoothstep(aa,-aa,fd));float pn=bk*smoothstep(aa,-aa,pd);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006),max(pn,df));`;
-  const paint = lit(new MeshPhysicalMaterial({ color: 0x75818f, metalness: .88, roughness: .30, clearcoat: 1, clearcoatRoughness: .05, envMap: env, envMapIntensity: 2.1 }), '.55', '150.', '1.1', { ...arches, color: REAR, rough: 'roughnessFactor=mix(roughnessFactor,.22,pn);roughnessFactor=mix(roughnessFactor,.7,df);', normal: 'metalnessFactor*=1.-max(pn,df);' });
+  paint = lit(new MeshPhysicalMaterial({ color: 0x75818f, metalness: .88, roughness: .30, clearcoat: 1, clearcoatRoughness: .05, envMap: env, envMapIntensity: 2.1 }), '.55', '150.', '1.1', { ...arches, color: REAR, rough: 'roughnessFactor=mix(roughnessFactor,.22,pn);roughnessFactor=mix(roughnessFactor,.7,df);', normal: 'metalnessFactor*=1.-max(pn,df);' });
   const PILLAR = `float qa=fwidth(vQ.y)*1.2+.004;float pl=smoothstep(.525-qa,.525+qa,vQ.y)*smoothstep(.645+qa,.645-qa,vQ.y);pl=max(pl,smoothstep(.10+qa,.10-qa,vQ.y));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.35,.43),pl);`;
   const glass = lit(new MeshPhysicalMaterial({ color: 0x05070a, metalness: .1, roughness: .06, clearcoat: 1, clearcoatRoughness: .02, envMap: env, envMapIntensity: .62 }), '.4', '190.', '1.5', { vHead: 'varying vec2 vQ;', vTail: 'vQ=uv;', head: 'varying vec2 vQ;', color: PILLAR, rough: 'roughnessFactor=mix(roughnessFactor,.30,pl);', normal: 'metalnessFactor=mix(metalnessFactor,.60,pl);' });
   const carbon = lit(new MeshStandardMaterial({ color: 0x0c0e11, metalness: .3, roughness: .5, envMap: env, envMapIntensity: .8, side: DoubleSide }), '.9', '60.', '.25');
@@ -911,22 +926,36 @@ const pilot = (cap = 99, g = 25, lane = 0) => {
 };
 
 /* ------------------------------------------------------------------ sound */
-const snd = { on: true, ctx: null };
+const vol = () => !snd.on ? 0 : snd.voice ? .3 : .64; // quieter under voice chat
+const snd = { on: true, ctx: null, want: false, voice: false, el: null };
 try { snd.on = localStorage.getItem('lfg-mute') !== '1'; } catch (e) { /* storage may be blocked */ }
-const initSound = () => {
-  if (snd.ctx) { snd.ctx.resume(); return; }
+const build = () => {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try {
-    const c = snd.ctx = new AC(), mk = (t, o) => Object.assign(c[t](), o), gain = v => { const g = c.createGain(); g.gain.value = v; return g; };
-    snd.master = gain(snd.on ? .55 : 0); const comp = c.createDynamicsCompressor(); snd.master.connect(comp).connect(c.destination);
-    snd.lp = c.createBiquadFilter(); snd.lp.type = 'lowpass'; snd.lp.Q.value = 1.6; snd.eng = gain(0);
-    const sh = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.4); sh.curve = cv; sh.connect(snd.lp).connect(snd.eng).connect(snd.master);
-    snd.osc = [['sawtooth', .5, .34], ['sawtooth', 1.005, .26], ['square', .25, .22], ['triangle', 2.01, .16]].map(([type, r, v]) => { const o = c.createOscillator(); o.type = type; const g = gain(v); o.connect(g).connect(sh); o.start(); return [o, r]; });
+    const c = snd.ctx = new AC(), gain = v => { const g = c.createGain(); g.gain.value = v; return g; };
+    snd.master = gain(vol()); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .004; snd.master.connect(comp).connect(c.destination);
+    // the engine keeps most of its energy above 400 Hz, because a phone speaker plays almost nothing below that
+    snd.lp = c.createBiquadFilter(); snd.lp.type = 'lowpass'; snd.lp.Q.value = 1.4; snd.eng = gain(0); const mid = c.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 900; mid.Q.value = .8; mid.gain.value = 7;
+    const sh = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.8); sh.curve = cv; sh.connect(mid).connect(snd.lp).connect(snd.eng).connect(snd.master);
+    snd.osc = [['sawtooth', .5, .30], ['sawtooth', 1.005, .28], ['square', .25, .16], ['sawtooth', 2.01, .20], ['triangle', 3.02, .12]].map(([type, r, v]) => { const o = c.createOscillator(); o.type = type; const g = gain(v); o.connect(g).connect(sh); o.start(); return [o, r]; });
     const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const noise = (type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = gain(0); s.connect(b).connect(g).connect(snd.master); s.start(0, Math.random()); return [g, b]; };
     snd.wind = noise('bandpass', 500, .5); snd.tyre = noise('bandpass', 1150, 5); snd.sea = noise('lowpass', 420, .3); snd.scr = noise('highpass', 2400, .8);
   } catch (e) { snd.ctx = null; }
 };
+/* iPhones silence Web Audio while the ring switch is on silent, unless the page says it is playing media. Where that request
+   is refused (inside another site's frame), a looping silent clip has the same effect. */
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const silence = () => { const n = 4000, v = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128); return URL.createObjectURL(new Blob([v], { type: 'audio/wav' })); };
+const media = () => {
+  const on = snd.want && snd.on && !snd.voice && !document.hidden, a = navigator.audioSession, type = on ? 'playback' : 'auto'; let ok = false;
+  try { if (a) { if (a.type !== type) a.type = type; ok = a.type === type; } } catch (e) { /* fall back below */ }
+  if (!IOS) return; if (on && !ok && !snd.el) { snd.el = document.createElement('audio'); snd.el.src = silence(); snd.el.loop = true; snd.el.setAttribute('playsinline', ''); }
+  if (snd.el) on && !ok ? snd.el.play().catch(() => {}) : snd.el.pause();
+};
+const wake = () => { if (!snd.ctx) build(); media(); const c = snd.ctx; if (c && c.state !== 'running' && !document.hidden) c.resume().catch(() => {}); }; // call from a tap or key press
+for (const t of ['touchend', 'click', 'keydown']) addEventListener(t, () => { if (snd.want) wake(); }, true);
+document.addEventListener('visibilitychange', () => { const c = snd.ctx; if (!c) return; if (document.hidden) c.suspend().catch(() => {}); else if (snd.want) wake(); });
 const tone = (f, t = 0, len = .25, vol = .22, type = 'triangle') => {
   const c = snd.ctx; if (!c) return; const o = c.createOscillator(), g = c.createGain(), n = c.currentTime + t; o.type = type; o.frequency.value = f;
   g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .008); g.gain.exponentialRampToValueAtTime(.0008, n + len); o.connect(g).connect(snd.master); o.start(n); o.stop(n + len + .05);
@@ -936,12 +965,12 @@ let gear = 1; const TOPS = [0, 15, 26, 38, 50, 62, 99];
 const engine = () => {
   const c = snd.ctx; if (!c) return; const v = Math.abs(S.u), n = c.currentTime;
   if (v > TOPS[gear] && gear < 6) gear++; else if (gear > 1 && v < TOPS[gear - 1] * .86) gear--;
-  const lo = TOPS[gear - 1] * .7, rev = clamp((v - lo) / (Math.min(TOPS[gear], 68) - lo)), rpm = .26 + .74 * rev, f = 52 + 150 * rpm, live = game.mode === 'pause' ? 0 : 1;
+  const lo = TOPS[gear - 1] * .7, rev = clamp((v - lo) / (Math.min(TOPS[gear], 68) - lo)), rpm = .26 + .74 * rev, f = 62 + 178 * rpm, live = game.mode === 'pause' || (inRoom && game.mode === 'title') ? 0 : 1;
   for (const [o, r] of snd.osc) o.frequency.setTargetAtTime(f * r, n, .035);
-  snd.lp.frequency.setTargetAtTime(260 + 1500 * rpm * (.35 + .65 * S.gas), n, .05); snd.eng.gain.setTargetAtTime(live * (game.mode === 'title' ? .05 : .10 + .13 * S.gas + .05 * rpm), n, .06);
-  snd.wind[0].gain.setTargetAtTime(live * .20 * (v / 65) ** 2, n, .1); snd.wind[1].frequency.setTargetAtTime(350 + v * 12, n, .1);
-  snd.tyre[0].gain.setTargetAtTime(live * .26 * smooth(3, 13, Math.abs(S.w)), n, .05); snd.tyre[1].frequency.setTargetAtTime(950 + 260 * smooth(5, 16, Math.abs(S.w)), n, .08);
-  snd.sea[0].gain.setTargetAtTime(live * (.05 + .025 * Math.sin(n * .5)), n, .3); snd.scr[0].gain.setTargetAtTime(live * (S.scrape && v > 5 ? .10 : 0), n, .03);
+  snd.lp.frequency.setTargetAtTime(620 + 2700 * rpm * (.35 + .65 * S.gas), n, .05); snd.eng.gain.setTargetAtTime(live * (game.mode === 'title' ? .05 : .15 + .17 * S.gas + .06 * rpm), n, .06);
+  snd.wind[0].gain.setTargetAtTime(live * .30 * (v / 65) ** 2, n, .1); snd.wind[1].frequency.setTargetAtTime(350 + v * 12, n, .1);
+  snd.tyre[0].gain.setTargetAtTime(live * .40 * smooth(3, 13, Math.abs(S.w)), n, .05); snd.tyre[1].frequency.setTargetAtTime(950 + 260 * smooth(5, 16, Math.abs(S.w)), n, .08);
+  snd.sea[0].gain.setTargetAtTime(live * (.05 + .025 * Math.sin(n * .5)), n, .3); snd.scr[0].gain.setTargetAtTime(live * (S.scrape && v > 5 ? .16 : 0), n, .03);
 };
 
 /* ------------------------------------------------------------------ input */
@@ -955,6 +984,7 @@ addEventListener('keydown', e => {
   if (MAP[e.code]) { if (e.code !== 'Space' || racing()) e.preventDefault(); keys[e.code] = 1; }
   if (e.repeat) return;
   if (e.code === 'KeyM') $('mute').click();
+  if (inRoom) return;
   if (e.code === 'KeyP' || e.code === 'Escape') game.mode === 'pause' ? resume() : pause();
   if (e.code === 'KeyR' && (racing() || game.mode === 'end')) begin();
   if (e.code === 'Enter' && !/^(BUTTON|A)$/.test(document.activeElement?.tagName)) { if (game.mode === 'title') begin(); else if (game.mode === 'end') begin(); else if (game.mode === 'pause') resume(); }
@@ -981,15 +1011,19 @@ const hud = () => {
   $('clock').classList.toggle('low', game.mode === 'race' && t < 10); $('fill').style.width = clamp((S.s - START) / (FINISH - START)) * 100 + '%';
 };
 function begin() {
-  initSound(); place(START); release(); Object.assign(game, { mode: 'count', time: 45, run: 0, top: 0, count: 3.6, passed: 0, bump: 0, last: 9, slow: 1, won: false });
+  if (!inRoom) { snd.want = true; wake(); } $('hud').classList.remove('over'); $('tools').hidden = false; place(START); release(); Object.assign(game, { mode: 'count', time: 45, run: 0, top: 0, count: 3.6, passed: 0, bump: 0, last: 9, slow: 1, won: false });
   gates.forEach(g => { g.hit = false; g.power.value = 1; }); ticks.forEach(i => i.classList.remove('done')); $('gateN').textContent = `0/${GATES.length}`;
-  show('title', false); show('end', false); show('pause', false); $('hud').classList.add('on'); $('count').innerHTML = ''; $('pauseBtn').hidden = false; $('pad').hidden = !document.documentElement.classList.contains('touch');
+  if (!inRoom) { show('title', false); show('end', false); show('pause', false); } $('hud').classList.add('on'); $('count').innerHTML = ''; $('pauseBtn').hidden = false; $('pad').hidden = !document.documentElement.classList.contains('touch');
   view.snap = true; document.activeElement?.blur?.(); hud();
 }
-function pause() { if (!racing()) return; game.was = game.mode; game.mode = 'pause'; $('pad').hidden = true; $('pauseBtn').hidden = true; show('pause', true); $('resume').focus({ preventScroll: true }); }
+function pause() { if (!racing() || inRoom) return; game.was = game.mode; game.mode = 'pause'; $('pad').hidden = true; $('pauseBtn').hidden = true; show('pause', true); $('resume').focus({ preventScroll: true }); }
 function resume() { if (game.mode !== 'pause') return; game.mode = game.was; show('pause', false); $('pauseBtn').hidden = false; $('pad').hidden = !document.documentElement.classList.contains('touch'); document.activeElement?.blur?.(); }
 function finish(won) {
-  game.mode = 'end'; game.won = won; game.endAt = game.t; $('hud').classList.remove('on'); $('pad').hidden = true; $('pauseBtn').hidden = true; release();
+  game.mode = 'end'; game.won = won; game.endAt = game.t; $('hud').classList.remove('on'); $('pad').hidden = true; $('pauseBtn').hidden = !inRoom; release();
+  if (inRoom) { // the room shows the results once everyone is home
+    RACE.over = true; if (RACE.seat >= 0) { if (won) RACE.far = FINISH - START; if (RACE.told >= 0) report(true); } RACE.told = -1; RACE.tick = 0; $('hud').classList.add('on', 'over'); $('count').innerHTML = '';
+    $('wait').firstElementChild.textContent = won ? clockText(game.run) : 'Out of time'; $('wait').hidden = false; if (won) [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .11, .7, .22)); else [392, 330, 262, 196].forEach((f, i) => tone(f, i * .2, .5, .2, 'sawtooth')); return;
+  }
   let best = null; try { best = +localStorage.getItem('lfg-best') || null; if (won && (!best || game.time > best)) { best = game.time; localStorage.setItem('lfg-best', best.toFixed(2)); } } catch (e) { /* storage may be blocked */ }
   const toGo = Math.max(0, FINISH - S.s) / 1000;
   $('endT').textContent = won ? 'Finished' : 'Game over'; $('end').classList.toggle('lost', !won); $('leftN').textContent = won ? game.time.toFixed(1) : toGo.toFixed(2);
@@ -1001,28 +1035,131 @@ function finish(won) {
 const advance = h => { // one frame of game time
   game.t += h;
   if (game.mode === 'count') {
-    const a = Math.ceil(game.count - .6); game.count -= h; const b = Math.ceil(game.count - .6);
-    if (a !== b || game.last === 9) { game.last = b; if (b > 0) { $('count').innerHTML = `<b>${b}</b>`; tone(440, 0, .3, .2); } else { $('count').innerHTML = '<b>Go</b>'; tone(880, 0, .7, .24); game.mode = 'race'; setTimeout(() => { $('count').innerHTML = ''; }, 950); } }
+    const a = Math.ceil(game.count - .6); game.count = RACE.on ? .6 - age() : game.count - h; const b = Math.ceil(game.count - .6);
+    if (a !== b || game.last === 9) { game.last = b; if (b > 3) $('count').innerHTML = ''; else if (b > 0) { $('count').innerHTML = `<b>${b}</b>`; tone(440, 0, .3, .2); } else { $('count').innerHTML = '<b>Go</b>'; tone(880, 0, .7, .24); game.mode = 'race'; setTimeout(() => { $('count').innerHTML = ''; }, 950); } }
     S.gas = held('gas'); return;
   }
   const n = Math.max(1, Math.ceil(h * 120)), q = h / n, s0 = S.s;
   let inp; if (game.mode === 'race') inp = game.bot ? game.bot() : player(); else if (game.mode === 'end') inp = game.won ? pilot(24, 20, 2.4) : { gas: 0, brake: S.u > .5 ? .55 : 0, steer: S.u > 3 ? pilot(24, 20, S.d).steer : 0 }; else return;
   if (game.mode === 'end' && S.s > LEN - 90) inp = { gas: 0, brake: S.u > .5 ? .7 : 0, steer: 0 };
   for (let i = 0; i < n; i++) drive(q, inp);
+  if (rivals.length && game.mode === 'race') contact();
   if (game.bump) { thud(clamp(game.bump / 14, .08, .5)); for (let i = 0; i < 8 + game.bump; i++) sparks(); game.bump = 0; }
   if (S.scrape && S.u > 9 && Math.random() < .6) sparks();
   if (Math.abs(S.w) > 5 && S.u > 8) for (const x of [-.85, .85]) if (Math.random() < h * 42) { v1.set(x, .15, 1.5); car.localToWorld(v1); v2.set(S.vx * .22 + gauss(), .5 + Math.random() * .7, S.vz * .22 + gauss()); emit(v1, v2, 0, .7 + Math.random() * .5); }
   if (game.mode !== 'race') return;
-  const was = game.time; game.time -= h; game.run += h; game.top = Math.max(game.top, Math.hypot(S.vx, S.vz));
+  const was = game.time; if (RACE.on) { game.run = age(); game.time = 45 + 10 * game.passed - game.run; RACE.far = Math.max(RACE.far, Math.floor(Math.min(S.s, FINISH) - START)); } else { game.time -= h; game.run += h; } game.top = Math.max(game.top, Math.hypot(S.vx, S.vz));
   gates.forEach((g, i) => {
     if (g.hit || s0 > g.s + 2 || S.s < g.s) return; g.hit = true; if (g.last) return;
     game.time += 10; game.passed++; game.flash = 1; ticks[i].classList.add('done'); $('gateN').textContent = `${game.passed}/${GATES.length}`; const b = $('bonus'); b.classList.remove('go'); b.offsetWidth; b.classList.add('go'); [784, 1175, 1568].forEach((f, j) => tone(f, j * .07, .5, .17));
   });
-  if (S.s >= FINISH) return finish(true);
-  if (game.time <= 0) { game.time = 0; hud(); return finish(false); }
+  if (S.s >= FINISH) { if (RACE.on) game.run = Math.max(0, game.run - (S.s - FINISH) / Math.max(S.u, 5)); return finish(true); }
+  if (game.time <= 0) { if (RACE.on) game.run = 45 + 10 * game.passed; game.time = 0; hud(); return finish(false); }
   if (game.time < 10 && Math.ceil(was) !== Math.ceil(game.time)) tone(game.time < 4 ? 988 : 740, 0, .12, .15, 'square');
 };
 const sparks = () => { v1.set((S.scrape || 1) * 1.0, .5 + Math.random() * .25, -1.8 + Math.random() * 3); car.localToWorld(v1); v2.set(S.vx * .55 + gauss() * 3, 1.5 + Math.random() * 3.5, S.vz * .55 + gauss() * 3); emit(v1, v2, 1, .25 + Math.random() * .4); };
+
+/* ------------------------------------------------------------------ room races
+   The page around the game (app/night/Lfg.tsx) passes races, friends' positions and results in with postMessage, and takes
+   this racer's position and progress back. Everyone has the same road and the same clock. Chintu follows a timetable that
+   the server makes at the start of the race. */
+const inRoom = location.hash === '#room' && parent !== window;
+const RACE = { on: false, id: '', t0: 0, seat: -1, far: 0, posed: 0, told: 0, tick: 0, over: false }, rivals = [];
+const TINTS = [0x75818f, 0xc46a10, 0xa81812, 0x0e7a94, 0x5b35b8, 0x1f7d38], TAGS = ['#a9bccf', '#f0a12e', '#ff6a5e', '#4fcde0', '#b594ff', '#6fd486'];
+const tell = m => parent.postMessage({ lfg: 1, ...m }, location.origin);
+const age = () => (performance.now() - RACE.t0) / 1000;
+const slot = (i, n) => n < 2 ? [2.6, 0] : n < 3 ? [i ? -2.4 : 2.4, 0] : [[0, 4.1, -4.1][i % 3], i > 2 ? 8 : 0]; // lane, metres back
+const twin = tint => { // another car: same shapes, its own paint and lights
+  const root = car.clone(true), body = root.children[0], own = new Map(), k = { value: 2.3 };
+  for (const o of [...body.children]) if (o.isLight || o === body.children[body.children.length - 1] || (!o.isMesh && !o.children.length)) body.remove(o);
+  root.traverse(o => { if (!o.isMesh) return; const m = o.material;
+    if (m === paint) { if (!own.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.set(tint); own.set(m, c); } o.material = own.get(m); }
+    else if (m.uniforms?.uK === tail) { const c = m.clone(); c.uniforms.uK = k; own.set(m, c); o.material = c; } });
+  scene.add(root); return { root, body, wheels: root.children.slice(1, 5), k, drop() { scene.remove(root); for (const m of own.values()) m.dispose(); } };
+};
+const along = (plan, t) => { // metres covered on the timetable, with smooth speed between its steps
+  const n = plan.length - 1, step = (FINISH - START) / n, T1 = i => plan[i] / 100; if (t <= 0) return 0; if (t >= T1(n)) return FINISH - START + Math.min((t - T1(n)) * 26, RUNOUT - 120);
+  let i = 1; while (T1(i) < t) i++; const v = j => j <= 0 ? 0 : j >= n ? step / (T1(n) - T1(n - 1)) : 2 * step / (T1(j + 1) - T1(j - 1)), w = T1(i) - T1(i - 1), q = (t - T1(i - 1)) / w, q2 = q * q, q3 = q2 * q;
+  return clamp((i - 1) * step + (q3 - 2 * q2 + q) * w * v(i - 1) + (3 * q2 - 2 * q3) * step + (q3 - q2) * w * v(i), (i - 1) * step, i * step);
+};
+const line = (s, i) => clamp(2.9 * clamp(at(K, s + 10) * 60, -1, 1) + 1.1 * Math.sin(s * .012 + i * 2.1), -4.6, 4.6);
+const moveRivals = h => {
+  const now = age();
+  for (const r of rivals) {
+    const s0 = r.s, u0 = r.u;
+    if (r.plan) {
+      const D = along(r.plan, now), s = START + D - r.back * (1 - smooth(0, 250, D)), f = x => lerp(r.lane, line(x, r.i), smooth(START, START + 220, x));
+      const near = Math.abs(s - S.s) < 10 && Math.abs(r.d - S.d) < 2.5 && racing(); r.dodge = damp(r.dodge, near ? (r.d >= S.d ? 1.7 : -1.7) : 0, near ? 3 : 1, h);
+      r.s = s; r.d = clamp(f(s) + r.dodge, -5.3, 5.3); r.yaw = Math.atan((f(s + 2) - f(s - 2)) / 4); r.u = h > 0 ? damp(r.u, (s - s0) / h, 10, h) : r.u; r.brake = r.u - u0 < -5 * h ? 1 : 0; r.st = damp(r.st, clamp(at(K, s + 4) * 9, -.35, .35), 8, h); r.done = now * 100 >= r.plan[r.plan.length - 1];
+    } else if (r.buf.length) {
+      const b = r.buf, t = now - .16; while (b.length > 2 && b[1][0] <= t) b.shift();
+      const p = b[0], n = b[1] || p, w = n[0] - p[0], q = w > 0 ? clamp((t - p[0]) / w, 0, 2.5) : 0, m = i => p[i] + (n[i] - p[i]) * q;
+      const s = b.length > 1 ? m(1) : p[1] + p[4] * clamp(t - p[0], 0, .4), back = s0 - s; r.s = Math.abs(back) > 25 ? s : damp(s0, s, 18, h); r.d = clamp(damp(r.d, m(2), 18, h), -5.8, 5.8); r.yaw = m(3); r.u = n[4]; r.st = damp(r.st, n[5] * .42, 12, h); r.brake = n[6]; r.done = n[8] > 0;
+    }
+    r.gone = r.left || (r.over && !r.home);
+    const c = r.car, on = c.root.visible = !r.gone && Math.abs(r.s - S.s) < 430; r.far = Math.max(r.far, Math.min(r.s, FINISH) - START); if (!on) continue;
+    const hd = at(H, r.s), gr = at(G, r.s), bk = bankAt(r.s), fw = new Vector3(Math.sin(hd), gr, -Math.cos(hd)), up = new Vector3(Math.cos(hd), -bk, Math.sin(hd)).cross(fw).normalize();
+    const y = hd + r.yaw, f = new Vector3(Math.sin(y), 0, -Math.cos(y)); f.addScaledVector(up, -f.dot(up)).normalize(); const rt = new Vector3().crossVectors(f, up);
+    c.root.matrix.makeBasis(rt, up, f.negate()); c.root.quaternion.setFromRotationMatrix(c.root.matrix); P(r.s, r.d, 0, c.root.position);
+    r.spin -= r.u / .345 * h; c.wheels.forEach((w, i) => { if (i < 2) w.rotation.y = -r.st; w.children[0].rotation.x = r.spin; });
+    c.k.value = damp(c.k.value, 2.3 + 3.2 * r.brake, 18, h);
+  }
+};
+const contact = () => { // cars nudge each other instead of passing through
+  for (const r of rivals) {
+    if (r.done || r.gone) continue; const ds = S.s - r.s, dd = S.d - r.d, ox = 1.96 - Math.abs(dd), oz = 4.45 - Math.abs(ds); if (ox <= 0 || oz <= 0) continue;
+    const hd = at(H, S.s), side = dd < 0 ? -1 : 1, rx = Math.cos(hd), rz = Math.sin(hd), fx = Math.sin(hd), fz = -Math.cos(hd);
+    if (ox < oz * .9) { const v = (S.vx * rx + S.vz * rz) * side; S.x += rx * side * ox * .5; S.z += rz * side * ox * .5; if (v < 1.2) { S.vx += rx * side * (1.2 - v); S.vz += rz * side * (1.2 - v); if (v < -.8) game.bump = Math.max(game.bump, -v * 1.4); } }
+    else if (ds < 0) { const v = S.vx * fx + S.vz * fz - r.u; S.x -= fx * oz * .5; S.z -= fz * oz * .5; if (v > 0) { S.vx -= fx * (v + 1.5); S.vz -= fz * (v + 1.5); game.bump = Math.max(game.bump, v); } }
+    [S.s, S.d] = locate(S.x, S.z, S.s);
+  }
+};
+const report = done => { const top = FINISH - START, lim = 100 * (45 + 10 * GATES.filter(g => RACE.far >= g - START).length); tell({ k: 'ride', id: RACE.id, v: { t: clamp(Math.floor(game.run * 100), 0, lim), d: clamp(RACE.far, 0, done && game.won ? top : top - 1), done } }); };
+const clockText = t => `${Math.floor(t / 60)}:${(Math.floor(t * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`;
+const standings = () => {
+  if (RACE.tick++ % 8) return; const top = FINISH - START;
+  const all = rivals.map(r => ({ i: r.i, n: r.name, d: r.home ? top : r.over ? r.at : Math.min(r.far, top - 1), t: r.home, out: r.gone }));
+  if (RACE.seat >= 0) all.push({ i: RACE.seat, n: 'You', me: 1, d: game.won ? top : Math.max(RACE.far, 0), t: game.won ? game.run : 0, out: RACE.over && !game.won });
+  all.sort((a, b) => b.d - a.d || a.t - b.t); const mine = all.find(x => x.me)?.d ?? all[0]?.d ?? 0;
+  $('rank').replaceChildren(...all.map((x, n) => { const e = document.createElement('div'), p = document.createElement('b'), a = document.createElement('span'), v = document.createElement('em'), g = Math.round(x.d - mine);
+    e.className = (x.me ? 'me' : '') + (x.out ? ' out' : ''); e.style.setProperty('--t', TAGS[x.i % 6]); p.textContent = n + 1; a.textContent = x.n; v.textContent = x.t ? clockText(x.t) : x.out ? 'Out' : x.me ? '' : (g > 0 ? '+' : '') + g + ' m'; e.append(p, a, v); return e; }));
+  if (RACE.over) $('wait').lastElementChild.textContent = rivals.some(r => !r.home && !r.over && !r.left) ? 'Waiting for the others' : '';
+};
+const labels = () => {
+  for (const r of rivals) {
+    const e = r.tag, d = cam.position.distanceTo(r.car.root.position); v1.copy(r.car.root.position); v1.y += 1.75; v1.project(cam);
+    const on = r.car.root.visible && d < 170 && v1.z < 1 && Math.abs(v1.x) < 1.05; e.hidden = !on; if (on) e.style.transform = `translate(${((v1.x * .5 + .5) * innerWidth).toFixed(1)}px,${((.5 - v1.y * .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+    r.pip.style.left = clamp((r.s - START) / (FINISH - START)) * 100 + '%'; r.pip.hidden = !!r.gone;
+  }
+};
+const send = () => {
+  const now = performance.now(); if (RACE.seat < 0 || game.mode === 'title') return;
+  if (now - RACE.posed > 85) { RACE.posed = now; const q = v => Math.round(v * 1000) / 1000; tell({ k: 'pose', d: [q(age()), q(S.s), q(S.d), q(wrap(S.yaw - at(H, S.s))), q(S.u), q(S.steer), S.brake > 0 ? 1 : 0, q(S.w), RACE.over ? 1 : 0, 0, 0, 0, 0] }); }
+  if (game.mode === 'race' && now - RACE.told > 2500) { RACE.told = now; report(false); }
+};
+const results = list => { for (const r of rivals) { const v = list[r.i]; if (!v) continue; r.left = !!v.left; r.far = Math.max(r.far, v.d); if (v.done) { r.over = true; r.at = v.d; if (v.d >= FINISH - START) r.home = v.t / 100; } } };
+const clearRivals = () => { for (const r of rivals) { r.car.drop(); r.tag.remove(); r.pip.remove(); } rivals.length = 0; $('rank').replaceChildren(); $('wait').hidden = true; };
+const joinRace = m => {
+  clearRivals(); const n = m.names.length, me = m.racers[m.seat], watch = m.seat < 0 || me.done;
+  Object.assign(RACE, { on: true, id: m.id, t0: performance.now() - m.age, seat: m.seat, far: me ? me.d : 0, posed: 0, told: performance.now(), tick: 0, over: false });
+  m.names.forEach((name, i) => { if (i === m.seat) return; const [lane, row] = slot(i, n), back = m.plans[i] ? -7 : row, tag = document.createElement('div'), pip = document.createElement('u'); tag.className = 'tag'; tag.textContent = name; tag.style.color = pip.style.background = TAGS[i % 6]; $('hud').append(tag); $('bar').append(pip);
+    rivals.push({ i, name, lane, back, tag, pip, plan: m.plans[i], buf: [], car: twin(TINTS[i % 6]), s: START - back, d: lane, u: 0, yaw: 0, st: 0, spin: 0, dodge: 0, brake: 0, far: 0, at: 0, home: 0, over: false, left: false, done: false }); });
+  paint.color.set(TINTS[Math.max(0, m.seat) % 6]); results(m.racers); begin();
+  const [lane, back] = slot(Math.max(0, m.seat), n); place(START - back, lane);
+  if (me && me.d > 0) place(START + me.d, 1.5); // rejoining after a reload
+  gates.forEach((g, i) => { if (S.s >= g.s && !g.last) { g.hit = true; game.passed++; ticks[i].classList.add('done'); } }); $('gateN').textContent = `${game.passed}/${GATES.length}`;
+  if (watch) { game.won = !!me && me.d >= FINISH - START; game.run = me ? me.t / 100 : 0; finish(game.won); if (!me) { $('wait').firstElementChild.textContent = 'Watching this race'; } }
+};
+const idle = () => { if (!RACE.on && game.mode === 'title') return; RACE.on = false; clearRivals(); place(START); Object.assign(game, { mode: 'title', won: false }); release(); $('hud').classList.remove('on', 'over'); $('pad').hidden = true; $('tools').hidden = true; $('count').innerHTML = ''; };
+if (inRoom) {
+  document.body.classList.add('room'); $('title').hidden = $('tools').hidden = true; const b = $('pauseBtn'); b.setAttribute('aria-label', 'Room'); b.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.6 20c0-3.6 2.8-6 6.4-6s6.4 2.4 6.4 6M16 5a3.4 3.4 0 0 1 0 6.200M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg>';
+  addEventListener('message', e => {
+    const m = e.data; if (e.origin !== location.origin || e.source !== parent || !m?.lfg) return;
+    if (m.k === 'race') joinRace(m); else if (m.k === 'idle') idle(); else if (m.k === 'racers' && RACE.on) results(m.racers);
+    else if (m.k === 'pose' && RACE.on) { const r = rivals.find(r => r.name === m.name), l = r?.buf[r.buf.length - 1]; if (r && !r.plan && Array.isArray(m.d) && m.d.length === 13 && (!l || m.d[0] > l[0])) { r.buf.push(m.d); if (r.buf.length > 12) r.buf.shift(); } }
+    else if (m.k === 'sound') { snd.on = m.on; snd.voice = m.voice; snd.want = m.front; mute(); if (snd.ctx || m.front) wake(); }
+  });
+}
 
 /* ------------------------------------------------------------------ chase camera */
 const view = { yaw: 0, roll: 0, fov: 60, dist: 6.4, shake: 0, snap: true, pos: new Vector3(), look: new Vector3() };
@@ -1114,17 +1251,17 @@ const nearLamps = () => {
   const g = gates.find(g => g.s > S.s - 14) || gates[gates.length - 1], f = 1.6 * g.power.value * smooth(190, 120, g.s - S.s) * smooth(-14, -5, g.s - S.s); P(g.s, 0, 6.2, U.uLp.value[NL - 1]); U.uLc.value[NL - 1].copy(g.col).multiplyScalar(f);
 };
 const frame = h => {
-  if (game.mode !== 'pause') { advance(h); pose(h); camera(h); stepParts(h); U.uTime.value += h; }
+  if (game.mode !== 'pause') { advance(h); pose(h); if (RACE.on) moveRivals(h); camera(h); stepParts(h); U.uTime.value += h; }
   for (const g of gates) if (g.hit) g.power.value = damp(g.power.value, .10, 2.5, h);
   game.flash = damp(game.flash || 0, 0, 3, h); nearLamps(); drawTrails(S.u, S.brake);
   far.position.set(car.position.x * .9, 0, car.position.z * .9); ocean.position.set(cam.position.x, 0, cam.position.z); for (const m of mists) { m.position.x = cam.position.x; m.position.z = cam.position.z; }
   const gu = grade.uniforms; gu.sp.value = calm || !racing() ? 0 : smooth(24, 64, S.u); gu.tm.value = game.t * 60 % 997; gu.fl.value = game.flash; gu.ds.value = damp(gu.ds.value, game.mode === 'end' && !game.won ? .7 : 0, 2.5, h);
-  if (racing()) hud(); engine();
+  if (racing()) hud(); if (RACE.on) { cam.updateMatrixWorld(); labels(); standings(); send(); } engine();
 };
 place(START);
 let prev = 0, manual = false; const perf = { t: 0, n: 0, last: 0, lock: false };
 const loop = now => {
-  requestAnimationFrame(loop); if (manual) return; const raw = (now - prev) / 1000; prev = now; const h = clamp(raw, .001, .05);
+  requestAnimationFrame(loop); if (manual) return; const raw = (now - prev) / 1000; prev = now; const h = clamp(raw, .001, RACE.on ? .25 : .05); // a shared clock cannot slow down for a slow phone
   if (resized) { resized = false; size(); } // resize right before drawing, so no blank frame is ever shown
   frame(h); render();
   // lower the resolution only while that really buys speed; a 30 fps cap (low power mode) must not blur the picture
@@ -1132,13 +1269,13 @@ const loop = now => {
   if (perf.last && ms > perf.last * .92) { scale = Math.min(1, scale / .85); perf.lock = resized = true; return; }
   if (ms > 21 && scale > .55) { perf.last = ms; scale *= .85; resized = true; } else perf.last = 0;
 };
-$('start').onclick = $('restart').onclick = begin; $('resume').onclick = resume; $('pauseBtn').onclick = pause;
-const mute = () => { $('mute').classList.toggle('off', !snd.on); if (snd.master) snd.master.gain.setTargetAtTime(snd.on ? .55 : 0, snd.ctx.currentTime, .03); };
-$('mute').onclick = () => { snd.on = !snd.on; try { localStorage.setItem('lfg-mute', snd.on ? '0' : '1'); } catch (e) { /* storage may be blocked */ } mute(); $('mute').blur(); }; mute();
+$('start').onclick = $('restart').onclick = begin; $('resume').onclick = resume; $('pauseBtn').onclick = inRoom ? () => tell({ k: 'room' }) : pause;
+const mute = () => { $('mute').classList.toggle('off', !snd.on); if (snd.master) snd.master.gain.setTargetAtTime(vol(), snd.ctx.currentTime, .03); };
+$('mute').onclick = () => { snd.on = !snd.on; if (!inRoom) try { localStorage.setItem('lfg-mute', snd.on ? '0' : '1'); } catch (e) { /* storage may be blocked */ } mute(); if (snd.want) wake(); $('mute').blur(); }; mute();
 if (coarse) setTouch();
-window.LFG = { S, main, U, game, gates, frame, render, pilot, begin, place, view, cam, scene, R, LEN, START, FINISH, GATES, track: { X, Y, Z, H, K, G }, hold: v => { manual = v; }, scale: v => { scale = v; size(); } };
+window.LFG = { wake, snd, engine, advance, RACE, rivals, along, S, main, U, game, gates, frame, render, pilot, begin, place, view, cam, scene, R, LEN, START, FINISH, GATES, track: { X, Y, Z, H, K, G }, hold: v => { manual = v; }, scale: v => { scale = v; size(); } };
 frame(.016); render();
-$('start').disabled = false; $('start').firstElementChild.textContent = 'Start'; $('start').focus({ preventScroll: true });
+$('start').disabled = false; $('start').firstElementChild.textContent = 'Start'; if (inRoom) tell({ k: 'ready' }); else $('start').focus({ preventScroll: true });
 requestAnimationFrame(t => { prev = t; loop(t); });
 </script>
 </body>

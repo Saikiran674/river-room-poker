@@ -7,6 +7,7 @@ import { total, choices, value } from './night/blackjack.mjs'
 import { declare } from './night/cards.mjs'
 import { snowStep, snowLength, snowTicks, snowBot } from './night/snow.mjs'
 import { surfBot } from './night/surf.mjs'
+import { lfgBot } from './night/lfg.mjs'
 import { gate, step, lengthM } from './night/drive.mjs'
 import { group, cleared, pockets, free, R } from './night/pool.mjs'
 import { Chess } from 'chess.js'
@@ -42,7 +43,7 @@ export function prepareSolo(g, a) {
     r &&
     !r.done &&
     r.players[r.turn]?.startsWith('bot:') &&
-    !['draw', 'act', 'racing', 'snow', 'surf', 'tambola'].includes(r.kind) &&
+    !['draw', 'act', 'racing', 'snow', 'surf', 'lfg', 'tambola'].includes(r.kind) &&
     !(r.kind === 'cricket' && r.phase === 'bat') &&
     !(r.kind === 'lie' && r.options)
   // Store one deadline per decision. Polls, chat and reconnects don't reroll it.
@@ -315,6 +316,7 @@ function action(r, i, difficulty) {
     return
   }
   if (r.kind === 'surf') return surfBot(r, i, difficulty)
+  if (r.kind === 'lfg') return lfgBot(r, i)
   if (r.kind === 'racing') return drive(r, i, difficulty)
   if (r.kind === 'blackjack' && r.stage === 'bets')
     return r.stake[i] === null

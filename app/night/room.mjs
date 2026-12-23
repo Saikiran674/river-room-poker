@@ -8,6 +8,7 @@ import {
   autoStand,
 } from './blackjack.mjs'
 import { pool, poolStart } from './pool.mjs'
+import { lfg, lfgStart, lfgEnd, lfgLeave } from './lfg.mjs'
 import { surf, surfStart, surfEnd, surfLeave } from './surf.mjs'
 import { catalog, valid } from './catalog.mjs'
 import { check, random } from './core.mjs'
@@ -198,6 +199,7 @@ export function night(g, p, a) {
         racing: begin,
         snow: begin,
         surf: (round) => surfStart(round, a.stop),
+        lfg: (round) => lfgStart(round, g.difficulty),
         tambola: begin,
         bowling: begin,
         snakes: begin,
@@ -242,7 +244,7 @@ export function night(g, p, a) {
   check(i >= 0, 'Wait for the next round.')
   if (
     !(['racing','snow'].includes(r.kind) && a.op === 'drive') &&
-    !(r.kind === 'surf' && a.op === 'ride') &&
+    !(['surf', 'lfg'].includes(r.kind) && a.op === 'ride') &&
     !(r.kind === 'blackjack' && a.op === 'wager') &&
     !['pick', 'guess', 'see', 'stroke'].includes(a.op)
   )
@@ -253,6 +255,7 @@ export function night(g, p, a) {
       racing: arcade,
       snow: arcade,
       surf,
+      lfg,
       bowling: arcade,
       snakes: arcade,
       blackjack,
@@ -385,8 +388,8 @@ export function depart(g, p) {
     if (r.done) settle(g, r)
     return
   }
-  if (r.kind === 'surf') {
-    surfLeave(r, r.players.indexOf(p.id))
+  if (['surf', 'lfg'].includes(r.kind)) {
+    ;(r.kind === 'surf' ? surfLeave : lfgLeave)(r, r.players.indexOf(p.id))
     if (r.done) settle(g, r)
     return
   }
@@ -405,9 +408,9 @@ export function depart(g, p) {
 
 export function advanceClock(g) {
   const r = g.round
-  if (r && !r.done && r.kind === 'surf') {
+  if (r && !r.done && ['surf', 'lfg'].includes(r.kind)) {
     if (Date.now() < r.deadline) return false
-    surfEnd(r)
+    ;(r.kind === 'surf' ? surfEnd : lfgEnd)(r)
   } else if (
     r &&
     !r.done &&

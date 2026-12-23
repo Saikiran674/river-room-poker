@@ -9,7 +9,7 @@ import {
   X,
   ChevronRight,
 } from "lucide-react";
-import { catalog } from "./catalog.mjs";
+import { catalog, covers } from "./catalog.mjs";
 import { saved } from "./Hub";
 import Cover from "./Covers";
 import { Medal } from "../Progress";
@@ -39,9 +39,6 @@ export default function ClubHub({ create, join, account, name }) {
       (filter === "All games" || category(key) === filter) &&
       title.toLowerCase().includes(query.toLowerCase().trim()),
   );
-  const lfg =
-    ["All games", "Board & sport"].includes(filter) &&
-    "lfg night racing".includes(query.toLowerCase().trim());
   function openFriends() {
     if (me) document.querySelector<HTMLButtonElement>(".presenceChai")?.click();
     else account.show("Sign in");
@@ -137,30 +134,9 @@ export default function ClubHub({ create, join, account, name }) {
                   {c}
                 </button>
               ))}
-              <span>{games.length + Number(lfg)} games</span>
+              <span>{games.length} games</span>
             </div>
             <div className="clubGameGrid">
-              {lfg && (
-                <button
-                  aria-label="Play LFG night racing"
-                  onClick={() => location.assign("/lfg/index.html")}
-                >
-                  <div className="clubMiniArt">
-                    <img
-                      src="/lfg/cover.webp"
-                      alt=""
-                      loading="lazy"
-                      width="320"
-                      height="145"
-                    />
-                  </div>
-                  <div>
-                    <b>LFG Night Racing</b>
-                    <small>Solo</small>
-                  </div>
-                  <ArrowUpRight size={15} />
-                </button>
-              )}
               {games.map(([key, [title, icon, min, max]]) => (
                 <button
                   key={key}
@@ -168,9 +144,9 @@ export default function ClubHub({ create, join, account, name }) {
                   onClick={() => create(key)}
                 >
                   <div className="clubMiniArt">
-                    {key === "surf" ? (
+                    {covers[key] ? (
                       <img
-                        src="/bigwave/cover.webp"
+                        src={covers[key]}
                         alt=""
                         loading="lazy"
                         width="320"
@@ -191,7 +167,7 @@ export default function ClubHub({ create, join, account, name }) {
                 </button>
               ))}
             </div>
-            {!games.length && !lfg && (
+            {!games.length && (
               <div className="clubEmpty">
                 <Search />
                 <h3>No games match that search.</h3>

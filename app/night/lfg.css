@@ -1,0 +1,65 @@
+/* LFG shares Big Wave's full-page layout from surf.css. These are the night colours. */
+body:has(.lfgA) {
+  background: #070c18;
+}
+.arcA.lfgA {
+  color: #f2f6fb;
+}
+.lfgA .surfGame {
+  background: #070c18;
+}
+.lfgA .surfPanel,
+.clubDesign .lfgA .surfPanel {
+  background: linear-gradient(0deg, #050a14f2, #050a1499 55%, #050a1426);
+}
+.lfgA .surfPanel h3 {
+  color: #f2f6fb;
+}
+.lfgA .surfPanel small {
+  color: #c3cad8;
+}
+.lfgA .surfTable li {
+  background: #111a2ce6;
+}
+.lfgA .surfTable li.me {
+  background: #2b3a5c;
+}
+.lfgGo {
+  margin-top: 16px;
+}
+.lfgTint.t0 { background: #a9bccf; }
+.lfgTint.t1 { background: #f0a12e; }
+.lfgTint.t2 { background: #e2483d; }
+.lfgTint.t3 { background: #3fb6c9; }
+.lfgTint.t4 { background: #9b74e8; }
+.lfgTint.t5 { background: #54b96a; }
+.surfTable .lfgTint {
+  flex: none;
+  width: 12px;
+  height: 30px;
+  border-radius: 6px;
+}
+/* The driving buttons own the bottom edge, so the room's buttons sit below the speed. */
+.lfgA .surfTools {
+  left: auto;
+  right: 14px;
+  top: 92px;
+  bottom: auto;
+  transform: none;
+}
+.lfgA .surfPanel ~ .surfTools {
+  top: 14px;
+}
+@media (max-width: 600px) {
+  .lfgA .surfPanel ~ .surfTools {
+    top: 14px;
+  }
+  .lfgA .surfTools {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
+.lfgA .surfTools button {
+  background: #111a2ce6;
+  color: #f2f6fb;
+}

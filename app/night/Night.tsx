@@ -4,6 +4,7 @@ import { useState, lazy, Suspense } from 'react'
 const Blackjack = lazy(() => import('./Blackjack'))
 const Pool = lazy(() => import('./Pool'))
 const Surf = lazy(() => import('./Surf'))
+const Lfg = lazy(() => import('./Lfg'))
 const Cricket = lazy(() => import('./cricket/Cricket'))
 import { catalog } from './catalog.mjs'
 import { Ludo, Sketch } from './Board'
@@ -307,6 +308,12 @@ export function Night({design=false, g, act, Card, busy, err, aim, send, soundOn
         (g.mode !== 'blackjack' || p.stack > 0),
     )
     .slice(0, max)
+  if (g.mode === 'lfg')
+    return (
+      <Suspense fallback={design?<GameLoading>Opening the road…</GameLoading>:<p>Opening the road…</p>}>
+        <Lfg {...{ g, r, act, busy, soundOn, host, active, min, aim, err }} />
+      </Suspense>
+    )
   if (g.mode === 'surf')
     return (
       <Suspense fallback={design?<GameLoading>Opening the ocean…</GameLoading>:<p>Opening the ocean…</p>}>

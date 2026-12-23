@@ -97,6 +97,15 @@ Run `node render/surf.test.mjs` for heats, score limits, leaving, ties and timeo
 
 ## LFG night racing
 
-LFG is a solo race against the clock down a moonlit coast road. It opens from the lounge at `/lfg/index.html` and does not use a room, chips or an account. The race starts with 45 seconds and each of the eight gates adds 10. The best result is kept in the browser.
+LFG is available in the lounge for 1–6 racers, or against Chintu at three difficulty levels. Everyone drives the same coast road. The race starts with 45 seconds on the clock and each of the eight gates adds 10. The first home wins. If nobody makes it, whoever got furthest wins. Running out of time or leaving does not end the race for the others. A race fills the page; the Room button brings back voice, chat and the host's controls.
 
-The game is a self-contained WebGL 2 page in `public/lfg/` with no build step. Three.js is stored beside it with its version in the file name, because browsers cache it for 30 days. Its tile is added directly in `Hub.tsx` and `ClubHub.tsx` rather than in `catalog.mjs`, which lists room games only.
+The game is a self-contained WebGL 2 page in `public/lfg/` with no build step. In a room `app/night/Lfg.tsx` shows it in a same-origin frame and exchanges messages with it. `/lfg/index.html` on its own is a time trial that keeps the best result in the browser.
+
+- `app/night/lfg.mjs` holds the race rules. Its road length and gate positions must match `PLAN` and `GATES` in the page; the test checks this.
+- Chintu's whole race is a timetable made by the server at the start, so the car can be drawn smoothly and its finish is known in advance.
+- Live positions use the same Socket.IO relay as Big Wave and are never stored. Without Socket.IO, results still work but friends' cars do not move.
+- Driving is simulated in the browser. The server bounds distance, speed and time but does not replay the drive, so results are intended for casual games.
+- Sound starts from a tap. On iPhones the page asks for media playback, because Web Audio is otherwise muted by the ring/silent switch.
+- Three.js is stored beside the page with its version in the file name, because browsers cache it for 30 days.
+
+Run `node render/lfg.test.mjs` for the road, limits, leaving, ties, timeouts and Chintu.

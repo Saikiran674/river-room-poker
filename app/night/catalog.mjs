@@ -1,4 +1,11 @@
 export const catalog = {
+  lfg: [
+    'LFG Night Racing',
+    '🏎️',
+    1,
+    6,
+    'Race down a moonlit coast road. Everyone starts with 45 seconds and each of the eight gates adds 10. First to the finish wins. If nobody makes it, whoever got furthest wins. Drive with the arrow keys or WASD and brake with Space. Brake into a corner to drift. Touch controls available.',
+  ],
   surf: [
     'Big Wave',
     '🏄',
@@ -134,5 +141,10 @@ export const catalog = {
     10,
     'Everyone votes privately. The most popular pick takes the crown.',
   ],
+}
+// Lounge tiles that use a picture instead of the drawn cover.
+export const covers = {
+  lfg: '/lfg/cover.webp',
+  surf: '/bigwave/cover.webp',
 }
 export const valid = (k) => typeof k === 'string' && Object.hasOwn(catalog, k)
