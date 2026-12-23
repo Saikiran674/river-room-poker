@@ -1,4 +1,11 @@
 export const catalog = {
+  business: [
+    'Ind Business',
+    '🏙️',
+    2,
+    6,
+    'Buy cities, build houses and hotels, and collect rent across India. Everyone starts with ₹15,000 of game money and collects ₹1,500 at Start. On Chance and Community Fund your dice total picks the message. Trade, mortgage and bargain on your turn. Last player standing wins, or the richest when the rounds run out. Play chips are not used.',
+  ],
   lfg: [
     'LFG Night Racing',
     '🏎️',
@@ -144,6 +151,7 @@ export const catalog = {
 }
 // Lounge tiles that use a picture instead of the drawn cover.
 export const covers = {
+  business: '/business/cover.webp',
   lfg: '/lfg/cover.webp',
   surf: '/bigwave/cover.webp',
 }

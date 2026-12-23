@@ -7,6 +7,7 @@ import { total, choices, value } from './night/blackjack.mjs'
 import { declare } from './night/cards.mjs'
 import { snowStep, snowLength, snowTicks, snowBot } from './night/snow.mjs'
 import { surfBot } from './night/surf.mjs'
+import { businessBot } from './night/business.mjs'
 import { lfgBot } from './night/lfg.mjs'
 import { gate, step, lengthM } from './night/drive.mjs'
 import { group, cleared, pockets, free, R } from './night/pool.mjs'
@@ -58,6 +59,8 @@ export function prepareSolo(g, a) {
         random(1801) +
         (a.type === 'deal' ? 1800 : 0) +
         (g.price > g.ps[g.turn].bet ? 650 : 0)
+      : r.kind === 'business'
+        ? (r.phase === 'roll' ? 700 : 350) + random(400)
       : r.kind === 'rummy' && r.drawn
         ? 1450 + random(901)
         : 1950 + random(1401)
@@ -317,6 +320,7 @@ function action(r, i, difficulty) {
   }
   if (r.kind === 'surf') return surfBot(r, i, difficulty)
   if (r.kind === 'lfg') return lfgBot(r, i)
+  if (r.kind === 'business') return businessBot(r, i, difficulty)
   if (r.kind === 'racing') return drive(r, i, difficulty)
   if (r.kind === 'blackjack' && r.stage === 'bets')
     return r.stake[i] === null

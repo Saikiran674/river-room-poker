@@ -224,6 +224,7 @@ export function Hub({ children, create, join, name, account }) {
             const category = ['poker', 'rummy', 'teen', 'blackjack'].includes(k)
               ? 1
               : [
+                    'business',
                     'ludo',
                     'cricket',
                     'pool',

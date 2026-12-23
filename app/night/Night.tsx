@@ -5,6 +5,7 @@ const Blackjack = lazy(() => import('./Blackjack'))
 const Pool = lazy(() => import('./Pool'))
 const Surf = lazy(() => import('./Surf'))
 const Lfg = lazy(() => import('./Lfg'))
+const Business = lazy(() => import('./Business'))
 const Cricket = lazy(() => import('./cricket/Cricket'))
 import { catalog } from './catalog.mjs'
 import { Ludo, Sketch } from './Board'
@@ -312,6 +313,15 @@ export function Night({design=false, g, act, Card, busy, err, aim, send, soundOn
     return (
       <Suspense fallback={design?<GameLoading>Opening the road…</GameLoading>:<p>Opening the road…</p>}>
         <Lfg {...{ g, r, act, busy, soundOn, host, active, min, aim, err }} />
+      </Suspense>
+    )
+  if (g.mode === 'business')
+    return (
+      <Suspense fallback={design?<GameLoading>Laying out the board…</GameLoading>:<p>Laying out the board…</p>}>
+        <Business
+          key={r?.id || 'lobby'}
+          {...{ g, r, host, act, busy, aim, err, active, min }}
+        />
       </Suspense>
     )
   if (g.mode === 'surf')

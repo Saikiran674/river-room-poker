@@ -10,6 +10,12 @@ import {
 import { pool, poolStart } from './pool.mjs'
 import { lfg, lfgStart, lfgEnd, lfgLeave } from './lfg.mjs'
 import { surf, surfStart, surfEnd, surfLeave } from './surf.mjs'
+import {
+  business,
+  businessStart,
+  businessTimeout,
+  businessLeave,
+} from './business.mjs'
 import { catalog, valid } from './catalog.mjs'
 import { check, random } from './core.mjs'
 import { cricket, cricketStart, timeout } from './cricket/match.mjs'
@@ -200,6 +206,8 @@ export function night(g, p, a) {
         snow: begin,
         surf: (round) => surfStart(round, a.stop),
         lfg: (round) => lfgStart(round, g.difficulty),
+        business: (round) =>
+          businessStart(round, { limit: a.limit, seconds: g.seconds }),
         tambola: begin,
         bowling: begin,
         snakes: begin,
@@ -256,6 +264,7 @@ export function night(g, p, a) {
       snow: arcade,
       surf,
       lfg,
+      business,
       bowling: arcade,
       snakes: arcade,
       blackjack,
@@ -393,6 +402,11 @@ export function depart(g, p) {
     if (r.done) settle(g, r)
     return
   }
+  if (r.kind === 'business') {
+    businessLeave(r, r.players.indexOf(p.id))
+    if (r.done) settle(g, r)
+    return
+  }
   if (r.kind !== 'teen') {
     if (r.kind === 'tambola') refundTambola(g, r)
     g.round = null
@@ -411,6 +425,11 @@ export function advanceClock(g) {
   if (r && !r.done && ['surf', 'lfg'].includes(r.kind)) {
     if (Date.now() < r.deadline) return false
     ;(r.kind === 'surf' ? surfEnd : lfgEnd)(r)
+  } else if (r && !r.done && r.kind === 'business') {
+    // Solo players can take as long as they like.
+    if (g.solo && !String(r.players[r.turn]).startsWith('bot:')) return false
+    if (Date.now() < r.deadline) return false
+    businessTimeout(r)
   } else if (
     r &&
     !r.done &&
