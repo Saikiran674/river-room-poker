@@ -11,7 +11,7 @@ import './business.css'
 const colours = ['#d3213d', '#1766c2', '#16803c', '#e08a00', '#8a35b5', '#0c8f9b']
 const tint = (s) =>
   s.group ? groups[s.group][1]
-  : { ride: '#46525a', util: '#46525a', chance: '#b8472f', fund: '#1f6f80', income: '#5a646b', wealth: '#5a646b', start: '#a8323f', jail: '#3f4852', club: '#1d6b5c', rest: '#80592c' }[s.kind]
+  : { ride: '#7a5132', util: '#a16a08', chance: '#cf3f22', fund: '#0d7489', income: '#4c6c94', wealth: '#4c6c94', start: '#c2263a', jail: '#566477', club: '#0e7d68', rest: '#a8611a' }[s.kind]
 const photo = (s) => '/business/' + s.name.toLowerCase().replace(/ /g, '-') + '.webp'
 const short = (n) => n.toLocaleString('en-IN')
 const effect = ([, , op, n = 0], tiny = false) =>
