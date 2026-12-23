@@ -320,7 +320,7 @@ export function Night({design=false, g, act, Card, busy, err, aim, send, soundOn
       <Suspense fallback={design?<GameLoading>Laying out the board…</GameLoading>:<p>Laying out the board…</p>}>
         <Business
           key={r?.id || 'lobby'}
-          {...{ g, r, host, act, busy, aim, err, active, min }}
+          {...{ g, r, host, act, busy, aim, err, active, min, soundOn }}
         />
       </Suspense>
     )

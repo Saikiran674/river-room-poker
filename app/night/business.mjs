@@ -4,6 +4,10 @@ export const START_CASH = 15000
 export const SALARY = 1500
 export const BAIL = 500
 export const TREAT = 200
+// Every rupee in play came from this vault, so cash + bank always adds up to VAULT.
+export const VAULT = 1000000
+export const CREDIT = 5000
+export const interest = (owed) => owed / 10
 export const groups = {
   east: ['East', '#0b7a80'],
   central: ['Central', '#c65a10'],
@@ -117,13 +121,29 @@ export function rentFor(r, n, total = 7) {
 export const worth = (r, i) =>
   owned(r, i).reduce(
     (sum, n) => sum + (r.mort[n] ? loan(n) : board[n].price) + (r.level[n] ? r.level[n] * houseCost(n) : 0),
-    r.cash[i],
+    r.cash[i] - (r.loan?.[i] || 0),
   )
-const canRaise = (r, i) =>
+// Everything a player could still put on the counter, including what the bank would lend
+export const canRaise = (r, i) =>
   owned(r, i).reduce(
     (sum, n) => sum + (r.mort[n] ? 0 : loan(n)) + (r.level[n] ? (r.level[n] * houseCost(n)) / 2 : 0),
-    r.cash[i],
+    r.cash[i] + credit(r, i),
   )
+export const credit = (r, i) => CREDIT - (r.loan?.[i] || 0)
+// Positive amounts are paid out by the bank, negative ones are paid in.
+function bank(r, i, amount) {
+  r.cash[i] += amount
+  r.bank -= amount
+}
+// What everyone at the table is shown in the middle of the board.
+function show(r, type, seat, more = {}) {
+  r.event = { k: (r.event?.k || 0) + 1, type, seat, ...more }
+}
+// Games that were already running before the bank opened
+function open(r) {
+  r.loan ??= r.names.map(() => 0)
+  r.bank ??= VAULT - r.cash.reduce((a, b) => a + b, 0)
+}
 const alive = (r) => r.names.flatMap((_, i) => (r.out[i] ? [] : [i]))
 function say(r, text) {
   r.message = text
@@ -138,6 +158,9 @@ export function businessStart(r, { limit, seconds } = {}) {
     first: r.turn,
     pos: each(0),
     cash: each(START_CASH),
+    loan: each(0),
+    bank: VAULT - START_CASH * r.names.length,
+    event: null,
     out: each(false),
     jail: each(0),
     missed: each(0),
@@ -166,6 +189,7 @@ function touch(r) {
 function pay(r, i, to, amount) {
   r.cash[i] -= amount
   const people = Array.isArray(to) ? to : to === null ? [] : [to]
+  if (!people.length) r.bank += amount
   for (const j of people) r.cash[j] += amount / people.length
 }
 // to is a player, a list of players who share equally, or null for the bank
@@ -190,6 +214,7 @@ function toJail(r, i) {
   r.pos[i] = JAIL
   r.jail[i] = 1
   r.again = false
+  show(r, 'jail', i, { n: JAIL })
   if (r.trail.hops.at(-1).to !== JAIL) r.trail.hops.push({ to: JAIL, walk: false })
 }
 function count(r, i) {
@@ -202,25 +227,37 @@ function readNote(r, i, deck, total) {
   const [text, , op, amount, hotel] = notes[deck][total]
   const name = board[r.pos[i]].name
   r.note = { deck, total }
+  const drawn = { deck, total, n: r.pos[i] }
+  show(r, 'note', i, drawn)
   say(r, `${r.names[i]} · ${name} ${total}: ${text}`)
   const others = alive(r).filter((j) => j !== i)
-  if (op === 'cash') r.cash[i] += amount
+  if (op === 'cash') bank(r, i, amount)
   else if (op === 'fine') charge(r, i, amount, null, text)
   else if (op === 'each') collect(r, i, amount)
   else if (op === 'payeach') charge(r, i, amount * others.length, others, text)
   else if (op === 'repair') {
     const { houses, hotels } = count(r, i)
     charge(r, i, houses * amount + hotels * hotel, null, text)
-  } else if (op === 'jail') toJail(r, i)
-  else if (op === 'start') {
+  } else if (op === 'jail') {
+    toJail(r, i)
+    show(r, 'note', i, drawn)
+  } else if (op === 'start') {
     r.pos[i] = 0
-    r.cash[i] += r.salary
+    atStart(r, i)
     r.trail.hops.push({ to: 0, walk: false })
   } else if (op === 'rest') {
     r.pos[i] = REST
     r.trail.hops.push({ to: REST, walk: false })
     collect(r, i, TREAT)
   }
+}
+// Salary in, loan interest out
+function atStart(r, i) {
+  bank(r, i, r.salary)
+  const due = Math.min(interest(r.loan[i]), r.cash[i])
+  bank(r, i, -due)
+  const got = r.salary ? ` collected ${money(r.salary)}` : ' passed Start'
+  r.log = [`${r.names[i]}${got}${due ? ` and paid the bank ${money(due)} interest` : ''}.`, ...r.log].slice(0, 40)
 }
 function land(r, i, total) {
   const n = r.pos[i],
@@ -230,30 +267,36 @@ function land(r, i, total) {
     const o = r.own[n]
     if (o < 0) {
       r.phase = 'buy'
+      show(r, 'sale', i, { n })
       say(r, `${who} landed on ${s.name}. It is for sale at ${money(s.price)}.`)
     } else if (o === i) say(r, `${who} is home at ${s.name}.`)
     else if (r.mort[n]) say(r, `${s.name} is mortgaged, so ${who} pays no rent.`)
     else {
       const due = rentFor(r, n, total)
       say(r, `${who} owes ${r.names[o]} ${money(due)} rent for ${s.name}.`)
+      show(r, 'rent', i, { n, to: o, amount: due })
       charge(r, i, due, o, 'Rent for ' + s.name)
     }
   } else if (s.kind === 'chance' || s.kind === 'fund') readNote(r, i, s.kind, total)
   else if (s.kind === 'income') {
     const due = 200 * owned(r, i).length
     say(r, due ? `${who} pays ${money(due)} Income Tax, ₹200 a property.` : `${who} owns nothing yet, so there is no Income Tax.`)
+    show(r, 'tax', i, { n, amount: due })
     charge(r, i, due, null, 'Income Tax')
   } else if (s.kind === 'wealth') {
     const { houses, hotels } = count(r, i),
       due = 200 * houses + 800 * hotels
     say(r, due ? `${who} pays ${money(due)} Wealth Tax on buildings.` : `${who} has no buildings, so there is no Wealth Tax.`)
+    show(r, 'tax', i, { n, amount: due })
     charge(r, i, due, null, 'Wealth Tax')
   } else if (s.kind === 'club') {
     const others = alive(r).filter((j) => j !== i)
     say(r, `${who} treats everyone at the Club, ${money(TREAT)} each.`)
+    show(r, 'club', i, { n, amount: TREAT * others.length })
     charge(r, i, TREAT * others.length, others, 'Treat at the Club')
   } else if (s.kind === 'rest') {
     const sum = collect(r, i, TREAT)
+    show(r, 'rest', i, { n, amount: sum })
     say(r, `${who} relaxes at the Rest House and collects ${money(sum)} from the others.`)
   } else if (s.kind === 'jail') {
     toJail(r, i)
@@ -289,7 +332,7 @@ export function move(r, i, a, b, total = a + b) {
       say(r, `${who} threw ${total}, not a double, and stays in Jail.`)
       return pace(r, 0)
     }
-    if (a !== b) r.cash[i] -= Math.min(r.cash[i], BAIL)
+    if (a !== b) bank(r, i, -Math.min(r.cash[i], BAIL))
     r.jail[i] = 0
   } else if (a === b) {
     r.doubles++
@@ -304,8 +347,7 @@ export function move(r, i, a, b, total = a + b) {
   }
   const to = (from + total) % board.length
   if (from + total >= board.length) {
-    r.cash[i] += r.salary
-    if (r.salary) r.log = [`${who} passed Start and collected ${money(r.salary)}.`, ...r.log].slice(0, 40)
+    atStart(r, i)
   }
   r.pos[i] = to
   r.trail.hops.push({ to, walk: true })
@@ -320,6 +362,7 @@ function pace(r, walked) {
 function bust(r, i, to) {
   const heirs = Array.isArray(to) ? null : to
   say(r, `${r.names[i]} is out of cash and out of the game.`)
+  show(r, 'bust', i)
   for (const n of owned(r, i)) {
     r.level[n] = 0
     r.own[n] = heirs ?? -1
@@ -329,8 +372,10 @@ function bust(r, i, to) {
   if (people.length) {
     const share = Math.floor(r.cash[i] / people.length)
     for (const j of people) r.cash[j] += share
+    r.cash[i] -= share * people.length
   }
-  r.cash[i] = 0
+  bank(r, i, -r.cash[i])
+  r.loan[i] = 0
   r.out[i] = true
   r.jail[i] = 0
   r.debt = null
@@ -367,32 +412,36 @@ function nextTurn(r) {
 function sellHouse(r, i, n) {
   check(r.own[n] === i && r.level[n] > 0, 'There is nothing to sell there.')
   r.level[n]--
-  r.cash[i] += houseCost(n) / 2
+  bank(r, i, houseCost(n) / 2)
 }
 function mortgage(r, i, n) {
   check(r.own[n] === i && !r.mort[n], 'You cannot mortgage that.')
   check(!r.level[n], 'Sell the buildings on it first.')
   r.mort[n] = true
-  r.cash[i] += loan(n)
+  bank(r, i, loan(n))
 }
-// Mortgages the cheapest plots first, then sells buildings.
-function raise(r, i, amount) {
+function borrow(r, i, amount) {
+  check(Number.isInteger(amount) && amount > 0 && amount % 1000 === 0 && amount <= credit(r, i), `The bank lends up to ${money(CREDIT)}, in thousands.`)
+  r.loan[i] += amount
+  bank(r, i, amount)
+}
+// Mortgages the cheapest plots first, then borrows, then sells buildings.
+function raise(r, i, amount, lend = true) {
   while (r.cash[i] < amount) {
     const mine = owned(r, i).sort((a, b) => board[a].price - board[b].price)
     const plot = mine.find((n) => !r.mort[n] && !r.level[n])
+    const built = mine.find((n) => r.level[n])
     if (plot !== undefined) mortgage(r, i, plot)
-    else {
-      const built = mine.find((n) => r.level[n])
-      if (built === undefined) return false
-      sellHouse(r, i, built)
-    }
+    else if (lend && credit(r, i) > 0) borrow(r, i, Math.min(credit(r, i), Math.ceil((amount - r.cash[i]) / 1000) * 1000))
+    else if (built !== undefined) sellHouse(r, i, built)
+    else return false
   }
   return true
 }
 function settleDebt(r, i) {
   const { amount, to } = r.debt
   if (canRaise(r, i) < amount) {
-    raise(r, i, Infinity)
+    raise(r, i, Infinity, false)
     bust(r, i, to)
     return nextTurn(r)
   }
@@ -420,6 +469,7 @@ function checkOffer(r, o) {
   check(o.cash <= r.cash[o.from] && -o.cash <= r.cash[o.to], 'There is not enough cash for that.')
 }
 export function business(r, i, a) {
+  open(r)
   const n = a.value,
     who = r.names[i]
   check(!r.out[i], 'You are out of this game.')
@@ -432,6 +482,7 @@ export function business(r, i, a) {
       for (const m of o.want) r.own[m] = o.from
       r.cash[o.from] -= o.cash
       r.cash[o.to] += o.cash
+      show(r, 'deal', o.from, { to: o.to, give: o.give, want: o.want, amount: o.cash })
       say(r, `Deal! ${r.names[o.from]} and ${who} traded.`)
     } else say(r, `${who} said no to ${r.names[o.from]}’s offer.`)
     r.offer = null
@@ -451,15 +502,16 @@ function step(r, i, op, n, who) {
       return roll(r, i)
     case 'bail':
       check(r.phase === 'roll' && r.jail[i] && r.cash[i] >= BAIL, 'Bail costs ' + money(BAIL) + '.')
-      r.cash[i] -= BAIL
+      bank(r, i, -BAIL)
       r.jail[i] = 0
       return say(r, `${who} paid ${money(BAIL)} bail.`)
     case 'buy': {
       const at = r.pos[i]
       check(r.phase === 'buy' && r.own[at] < 0)
       check(r.cash[i] >= board[at].price, 'You need more cash.')
-      r.cash[i] -= board[at].price
+      bank(r, i, -board[at].price)
       r.own[at] = i
+      show(r, 'sold', i, { n: at, set: hasSet(r, i, at) })
       say(r, `${who} bought ${board[at].name} for ${money(board[at].price)}.`)
       r.phase = 'end'
       return settleMove(r)
@@ -471,8 +523,9 @@ function step(r, i, op, n, who) {
       return settleMove(r)
     case 'build':
       check(free && ownable(n) && canBuild(r, i, n), 'You cannot build there now.')
-      r.cash[i] -= houseCost(n)
+      bank(r, i, -houseCost(n))
       r.level[n]++
+      show(r, 'build', i, { n })
       return say(r, `${who} built a ${r.level[n] > 3 ? 'hotel' : 'house'} in ${board[n].name}.`)
     case 'sell':
       check(r.phase !== 'moving' && ownable(n))
@@ -484,9 +537,19 @@ function step(r, i, op, n, who) {
       return say(r, `${who} mortgaged ${board[n].name} for ${money(loan(n))}.`)
     case 'redeem':
       check(free && ownable(n) && r.own[n] === i && r.mort[n] && r.cash[i] >= redeemCost(n), 'You need more cash.')
-      r.cash[i] -= redeemCost(n)
+      bank(r, i, -redeemCost(n))
       r.mort[n] = false
       return say(r, `${who} paid off the mortgage on ${board[n].name}.`)
+    case 'borrow':
+      check(r.phase !== 'moving')
+      borrow(r, i, n)
+      show(r, 'loan', i, { amount: n })
+      return say(r, `${who} borrowed ${money(n)} from the bank.`)
+    case 'repay':
+      check(free && Number.isInteger(n) && n > 0 && n % 1000 === 0 && n <= r.loan[i] && n <= r.cash[i], 'You need more cash.')
+      r.loan[i] -= n
+      bank(r, i, -n)
+      return say(r, `${who} paid back ${money(n)} to the bank.`)
     case 'offer': {
       check(free && !r.offer, 'Finish this move first.')
       const o = { from: i, to: n?.to, give: n?.give, want: n?.want, cash: n?.cash }
@@ -511,6 +574,7 @@ function step(r, i, op, n, who) {
 }
 // A player who has gone quiet is played for, one step at a time, so the table never stalls.
 export function businessTimeout(r) {
+  open(r)
   const i = r.turn
   if (r.offer) r.offer = null
   if (!r.auto) r.missed[i]++
@@ -522,6 +586,7 @@ export function businessTimeout(r) {
   else r.deadline = Math.max(Date.now(), r.readyAt || 0) + 2000
 }
 export function businessLeave(r, i) {
+  open(r)
   if (i < 0 || r.out[i] || r.done) return
   const mine = r.turn === i
   if (r.offer && [r.offer.from, r.offer.to].includes(i)) r.offer = null
@@ -594,6 +659,7 @@ export function businessBot(r, i, difficulty = 'Medium') {
   if (plan !== undefined) return { op: 'build', value: plan }
   const back = mine.find((n) => r.mort[n] && cash - redeemCost(n) > reserve * 2)
   if (back !== undefined) return { op: 'redeem', value: back }
+  if (r.loan?.[i] && cash - 1000 > reserve * 1.6) return { op: 'repay', value: 1000 }
   if (r.phase === 'roll') return { op: 'roll' }
   if (difficulty !== 'Easy' && r.lap - r.asked[i] >= 4) {
     for (const g of Object.keys(sites)) {

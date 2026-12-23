@@ -155,6 +155,42 @@ for (const deck of ['chance', 'fund'])
   for (const bad of [-1, 99, 0, 1.5, '1', null, {}, '__proto__'])
     for (const op of ['build', 'sell', 'mortgage', 'redeem']) assert.throws(() => run(g, 0, op, bad))
 }
+// The bank: loans, interest, repayment and running games from before it opened
+{
+  const g = table(),
+    r = g.round
+  r.turn = 0
+  assert.equal(r.bank, B.VAULT - 45000)
+  for (const bad of [0, 500, -1000, 6000, 1.5, '1000', null]) assert.throws(() => run(g, 0, 'borrow', bad))
+  run(g, 0, 'borrow', 3000)
+  assert.deepEqual([r.cash[0], r.loan[0], r.bank], [18000, 3000, B.VAULT - 48000])
+  assert.throws(() => run(g, 0, 'borrow', 3000), 'credit limit')
+  assert.throws(() => run(g, 1, 'borrow', 1000), 'own turn only')
+  assert.equal(B.worth(r, 0), 15000)
+  r.pos[0] = 35
+  B.move(r, 0, 1, 2) // passes Start and lands on Bhubaneswar
+  assert.equal(r.cash[0], 18000 + 1500 - 300)
+  run(g, 0, 'pass')
+  assert.throws(() => run(g, 0, 'repay', 4000))
+  run(g, 0, 'repay', 3000)
+  assert.deepEqual([r.cash[0], r.loan[0]], [16200, 0])
+  assert.equal(r.bank + r.cash.reduce((a, b) => a + b, 0), B.VAULT)
+  // a debt is covered by the bank before anyone goes bust
+  r.own[35] = 1
+  r.level[35] = 1
+  r.cash[0] = 0
+  at(g, 0, 35, 1, 2)
+  run(g, 0, 'pay')
+  assert(!r.out[0] && r.loan[0] === 3000)
+  const old = table(),
+    o = old.round
+  delete o.bank
+  delete o.loan
+  delete o.event
+  o.turn = 0
+  run(old, 0, 'roll')
+  assert(Number.isInteger(o.bank) && o.loan.length === 3)
+}
 // Trades
 {
   const g = table(),
@@ -289,6 +325,8 @@ for (let k = 0; k < 120; k++) {
     assert(a, r.phase)
     run(g, who, a.op, a.value)
     assert(r.cash.every((c) => Number.isInteger(c) && c >= 0), 'cash ' + r.cash)
+    assert.equal(r.bank + r.cash.reduce((a, b) => a + b, 0), B.VAULT, 'money leaks after ' + a.op)
+    assert(r.loan.every((l) => l >= 0 && l <= B.CREDIT && l % 1000 === 0))
     assert(r.own.every((o, m) => o === -1 || (board[m].price && !r.out[o])))
     assert(r.level.every((l, m) => !l || (r.own[m] >= 0 && !r.mort[m])))
   }
