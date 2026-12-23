@@ -140,7 +140,7 @@ const server = createServer(async (req, res) => {
     /^\/assets\/.+-[a-zA-Z0-9_-]{8}\.(js|css)$/.test(path)
       ? 'public, max-age=31536000, immutable'
       : // Big Wave art is requested with ?v=N; raise N in public/bigwave when it changes
-        path.startsWith('/bigwave/assets/')
+        path.startsWith('/bigwave/assets/') || path.startsWith('/lfg/three-')
         ? 'public, max-age=2592000'
         : 'no-cache',
   )

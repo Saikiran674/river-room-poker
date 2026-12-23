@@ -154,7 +154,7 @@ export function Hub({ children, create, join, name, account }) {
           <small>THE LOUNGE</small>
           <h2>What are we playing?</h2>
         </div>
-        <p>{Object.keys(catalog).length} games. One place to hang out.</p>
+        <p>{Object.keys(catalog).length + 1} games. One place to hang out.</p>
       </div>
       <div className="tabsN" aria-label="Game categories">
         {categories.map((x) => (
@@ -220,6 +220,18 @@ export function Hub({ children, create, join, name, account }) {
         </section>
       ) : (
         <section className="shelf">
+          {/* A solo page of its own in public/lfg, so it is not a room mode in the catalog */}
+          {(filter === categories[0] || filter === categories[2]) && (
+            <button
+              aria-label="Play LFG night racing"
+              onClick={() => location.assign('/lfg/index.html')}
+            >
+              <img src="/lfg/cover.webp" width="640" height="290" alt="" />
+              <ArrowUpRight />
+              <b>LFG Night Racing</b>
+              <span>Solo</span>
+            </button>
+          )}
           {Object.entries(catalog).map(([k, [title, icon, min, max]], i) => {
             const category = ['poker', 'rummy', 'teen', 'blackjack'].includes(k)
               ? 1

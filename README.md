@@ -94,3 +94,9 @@ The game is a self-contained WebGL 2 page in `public/bigwave/` with no build ste
 - `assets/` holds pre-rendered sky, cliffs, foam and spray, made for this game. The surfer is derived from MakeHuman base assets (CC0). Art is cached for 30 days, so raise the `?v=` number in `index.html` and `game.js` when changing it.
 
 Run `node render/surf.test.mjs` for heats, score limits, leaving, ties and timeouts.
+
+## LFG night racing
+
+LFG is a solo race against the clock down a moonlit coast road. It opens from the lounge at `/lfg/index.html` and does not use a room, chips or an account. The race starts with 45 seconds and each of the eight gates adds 10. The best result is kept in the browser.
+
+The game is a self-contained WebGL 2 page in `public/lfg/` with no build step. Three.js is stored beside it with its version in the file name, because browsers cache it for 30 days. Its tile is added directly in `Hub.tsx` and `ClubHub.tsx` rather than in `catalog.mjs`, which lists room games only.
